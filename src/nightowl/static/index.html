@@ -44,7 +44,7 @@
       <div class="card"><div class="label">Oxygen</div><div class="big oxygen skel" id="t-ox">—</div><div class="sub" id="s-ox"></div></div>
     </div>
     <div class="sub3">
-      <div class="card"><div class="label">Skin</div><b id="t-skin">—</b><div class="sub">°C converted (assumed)</div></div>
+      <div class="card"><div class="label">Skin</div><b id="t-skin">—</b><div class="sub">converted to °F</div></div>
       <div class="card"><div class="label">Sleep</div><b id="t-sleep">—</b><div class="sub" id="s-sleep"></div></div>
       <div class="card"><div class="label">Battery</div><b id="t-bat">—</b><div class="sub" id="s-bat"></div></div>
     </div>
@@ -72,11 +72,12 @@
       <svg id="chart-night" viewBox="0 0 1000 300" role="img" aria-label="Chosen night: heart rate, oxygen and sleep state"></svg>
     </div>
     <div id="night-compare"></div>
+    <div id="night-notes"></div>
     <div class="row"><span class="sub">Send this night to someone</span><button id="night-share" class="chip">Share this night</button></div>
     <div id="night-sheet"></div>
     <div class="tiles" id="night-summary"></div>
     <div class="card"><div class="row"><h2>Restlessness</h2><span class="sub">movement reported by the sock</span></div><svg id="chart-move" role="img" aria-label="Movement through the night"></svg></div>
-    <div class="card"><div class="row"><h2>Skin temperature</h2><span class="sub">°F, converted from °C (assumed)</span></div><svg id="chart-skin" role="img" aria-label="Skin temperature through the night"></svg></div>
+    <div class="card"><div class="row"><h2>Skin temperature</h2><span class="sub">°F, unit set on the Device page</span></div><svg id="chart-skin" role="img" aria-label="Skin temperature through the night"></svg></div>
     <div class="card"><div class="row"><h2>Body position</h2><span class="sub" id="pos-note"></span></div><svg id="chart-pos" role="img" aria-label="Body position through the night"></svg></div>
   </section>
 
@@ -91,6 +92,8 @@
     <p class="sub" id="history-note" hidden>Nights imported from Owlet's stored history are sparse, so nights with less than an hour of readings are left out of these numbers.</p>
     <div class="card empty" id="trend-empty" hidden><b>Not enough nights yet</b>Trends need nights with at least an hour of readings. Wear the sock for a night or two and check back.</div>
     <div class="tiles" id="trend-summary"></div>
+    <div id="trend-changes"></div>
+    <div id="trend-notes"></div>
     <div class="two">
       <div class="card"><div class="row"><h2>Bedtime</h2><span class="sub">when the first long sleep began</span></div><svg id="chart-bed" role="img" aria-label="Bedtime per night"></svg></div>
       <div class="card"><div class="row"><h2>Wake time</h2><span class="sub">end of the last long sleep</span></div><svg id="chart-wake" role="img" aria-label="Wake time per night"></svg></div>
@@ -103,6 +106,7 @@
   <section id="review" hidden>
     <div class="review-wrap">
       <div class="row"><div class="picker"><button id="rv-prev" aria-label="Previous month">‹</button><b id="rv-month"></b><button id="rv-next" aria-label="Next month">›</button></div>
+        <button id="rv-picture" class="chip">Save as picture</button>
         <button id="rv-share" class="primary">Share</button></div>
       <div id="rv-deck"></div>
       <div id="rv-sheet"></div>

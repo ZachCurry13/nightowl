@@ -31,6 +31,9 @@ CREATE TABLE IF NOT EXISTS api_keys (   -- access keys: only a hash of the key i
   id INTEGER PRIMARY KEY AUTOINCREMENT, key_hash TEXT NOT NULL UNIQUE, name TEXT NOT NULL, scopes TEXT NOT NULL,
   created INTEGER NOT NULL, expires INTEGER NOT NULL, revoked INTEGER NOT NULL DEFAULT 0, last_used INTEGER
 );
+CREATE TABLE IF NOT EXISTS night_notes (   -- tags and a note for one night (the date the night starts on)
+  night TEXT PRIMARY KEY, tags TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS tests (   -- signal tests: one place, one time window
   id INTEGER PRIMARY KEY AUTOINCREMENT, location TEXT NOT NULL,
   start_ts INTEGER NOT NULL, end_ts INTEGER NOT NULL, stopped INTEGER NOT NULL DEFAULT 0
@@ -176,6 +179,11 @@ class DB:
     def clear_report(self, report_id: int) -> bool:
         with self._lock, self._conn:
             return self._conn.execute("UPDATE reports SET status = 'cleared' WHERE id = ? AND status = 'open'", (report_id,)).rowcount == 1
+
+    def backup_bytes(self) -> bytes:
+        """The whole database as one consistent file image."""
+        with self._lock:
+            return self._conn.serialize()
 
     def close(self) -> None:
         self._conn.close()

@@ -16,6 +16,8 @@ from .collector import Collector, Status
 from .db import DB
 from .owlet import Reader, TokenFileError, TokenStore
 from .logstore import DBLogHandler
+from .mqtt import Publisher
+from .nudges import Nudger
 from .web import make_app
 
 log = logging.getLogger("nightowl")
@@ -58,7 +60,7 @@ async def main() -> int:
     elif can_write:
         try:
             store.load()
-            reader = Reader(cfg.region, cfg.owlet_email, cfg.owlet_password, store)
+            reader = Reader(cfg.region, cfg.owlet_email, cfg.owlet_password, store, cfg.sock_number)
             collector = Collector(cfg.poll_seconds, reader, db, status,
                                   on_fail=lambda: reports.maybe_auto_report(cfg, db, status, started))
         except TokenFileError as err:
@@ -78,9 +80,12 @@ async def main() -> int:
     for sig in (signal.SIGINT, signal.SIGTERM):
         asyncio.get_running_loop().add_signal_handler(sig, stop.set)
     task = asyncio.create_task(collector.run()) if collector else None
+    extras = [asyncio.create_task(Nudger(db).run())] if db and can_write else []
+    if db and cfg.mqtt_host:
+        extras.append(asyncio.create_task(Publisher(cfg, db).run()))
     history = asyncio.create_task(run_backfill(cfg, reader, db, status)) if collector and cfg.backfill else None
     await stop.wait()
-    for t in (task, history):
+    for t in (task, history, *extras):
         if t:
             t.cancel()
     if reader:

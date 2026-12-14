@@ -1,7 +1,7 @@
 # Copy .env.example to .env and fill it in. Pin the image tag. "latest" exists but some hosts do not re-pull it.
 services:
   nightowl:
-    image: ghcr.io/zachcurry13/nightowl:0.6.0
+    image: ghcr.io/zachcurry13/nightowl:0.7.0
     # build: .          # uncomment to build here instead (not possible in the TrueNAS app form)
     container_name: nightowl
     restart: unless-stopped
@@ -20,6 +20,12 @@ services:
       NIGHTOWL_TRUST_PROXY: ${NIGHTOWL_TRUST_PROXY:-}
       NIGHTOWL_SESSION_DAYS: ${NIGHTOWL_SESSION_DAYS:-30}
       NIGHTOWL_OLLAMA_URL: ${NIGHTOWL_OLLAMA_URL:-}
+      OWLET_SOCK: ${OWLET_SOCK:-1}
+      NIGHTOWL_MQTT_HOST: ${NIGHTOWL_MQTT_HOST:-}
+      NIGHTOWL_MQTT_PORT: ${NIGHTOWL_MQTT_PORT:-1883}
+      NIGHTOWL_MQTT_USER: ${NIGHTOWL_MQTT_USER:-}
+      NIGHTOWL_MQTT_PASSWORD: ${NIGHTOWL_MQTT_PASSWORD:-}
+      NIGHTOWL_MQTT_PREFIX: ${NIGHTOWL_MQTT_PREFIX:-nightowl}
       NIGHTOWL_OLLAMA_MODEL: ${NIGHTOWL_OLLAMA_MODEL:-}
     volumes:
       - ${CONFIG_DIR:-./config}:/config   # saved Owlet login; must be writable by PUID:PGID

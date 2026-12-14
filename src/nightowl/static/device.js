@@ -4,6 +4,8 @@ import { copyText, reportText } from "./report.js";
 import { keysCard } from "./keycard.js";
 import { compareSettingsCard } from "./comparecard.js";
 import { aiCard } from "./aicard.js";
+import { nudgeCard } from "./nudgecard.js";
+import { dataCard, skinCard } from "./datacard.js";
 
 const LABELS = ["back", "side", "tummy", "off", "unsure"];
 const ago = (s) => (s == null ? "never" : s < 90 ? `${s} s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`);
@@ -65,7 +67,7 @@ export async function loadDevice() {
   cards.push(info,
     chartCard("Battery", "last 48 hours, %", dev.battery.map((p) => ({ t: p.t, v: p.v })), "--good", (v) => v.toFixed(0)),
     chartCard("Signal strength", "last 48 hours; scale unverified", dev.signal.map((p) => ({ t: p.t, v: p.v })), "--line-oxygen", (v) => v.toFixed(0)),
-    positionCard(await api("/api/position")), compareSettingsCard(await api("/api/compare/settings"), loadDevice), aiCard(loadDevice));
+    positionCard(await api("/api/position")), compareSettingsCard(await api("/api/compare/settings"), loadDevice), aiCard(loadDevice), nudgeCard(await api("/api/nudges"), loadDevice), await skinCard(loadDevice), dataCard());
   cards.push(reportsCard(await api("/api/reports")), keysCard(await api("/api/keys"), loadDevice));
   const logs = await api("/api/logs?n=100"), box = make("details", "card");
   box.append(make("summary", "", `Recent log (${logs.length} lines)`));

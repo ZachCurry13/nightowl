@@ -1,5 +1,5 @@
 import { $, api, make } from "./api.js";
-import { ago, num } from "./format.js";
+import { ago, num, skinF } from "./format.js";
 import { nightChart } from "./charts.js";
 import { saved } from "./store.js";
 
@@ -46,7 +46,7 @@ export function renderStatus(s, band, extra = "") {
   setBig("#t-hr", r ? num(r.hr) : "—", "bpm");
   setBig("#t-ox", r ? num(r.ox) : "—", "%");
   // The sock reports whole degrees, assumed Celsius (the library accepts 1 to 60); shown in Fahrenheit.
-  $("#t-skin").textContent = r && r.skin != null ? `${num((r.skin * 9) / 5 + 32, 1)}°F` : "—";
+  $("#t-skin").textContent = r && r.skin != null ? `${num(skinF(r.skin), 1)}°F` : "—";
   $("#s-hr").textContent = r && r.hr == null ? "no reading" : band ? `usual ${Math.round(band.lo)}–${Math.round(band.hi)}` : "";
   $("#s-ox").textContent = r && r.ox10 != null ? `10-min avg ${num(r.ox10)}` : "";
   const sn = r && r.sleep_name && r.sleep_name !== "unknown" ? r.sleep_name : null;

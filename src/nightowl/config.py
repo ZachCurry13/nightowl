@@ -32,6 +32,12 @@ class Config:
     session_days: int = 30
     ollama_url: str = ""      # a model on your own network; empty means the AI explanation is unavailable
     ollama_model: str = ""
+    mqtt_host: str = ""        # a broker on your own network; empty means no MQTT
+    mqtt_port: int = 1883
+    mqtt_user: str = field(default="", repr=False)
+    mqtt_password: str = field(default="", repr=False)
+    mqtt_prefix: str = "nightowl"
+    sock_number: int = 1       # which sock on the Owlet account to follow, counting from 1
 
     @property
     def owlet_ready(self) -> bool:
@@ -72,6 +78,9 @@ def load(env: dict | None = None) -> Config:
     theme = env.get("NIGHTOWL_THEME", "").strip() or "night"
     if not re.fullmatch(r"[a-z0-9_-]+", theme):
         raise ConfigError("NIGHTOWL_THEME may only use a-z, 0-9, - and _")
+    mqtt_prefix = env.get("NIGHTOWL_MQTT_PREFIX", "").strip() or "nightowl"
+    if not re.fullmatch(r"[A-Za-z0-9_-]+(/[A-Za-z0-9_-]+)*", mqtt_prefix):
+        raise ConfigError("NIGHTOWL_MQTT_PREFIX may only use letters, digits, - _ and /")
     since = env.get("BACKFILL_SINCE", "").strip()
     since_ts = None
     if since:
@@ -98,4 +107,10 @@ def load(env: dict | None = None) -> Config:
         session_days=_int(env, "NIGHTOWL_SESSION_DAYS", 30, 1, 90),
         ollama_url=env.get("NIGHTOWL_OLLAMA_URL", "").strip(),
         ollama_model=env.get("NIGHTOWL_OLLAMA_MODEL", "").strip(),
+        mqtt_host=env.get("NIGHTOWL_MQTT_HOST", "").strip(),
+        mqtt_port=_int(env, "NIGHTOWL_MQTT_PORT", 1883, 1, 65535),
+        mqtt_user=env.get("NIGHTOWL_MQTT_USER", "").strip(),
+        mqtt_password=env.get("NIGHTOWL_MQTT_PASSWORD", ""),
+        mqtt_prefix=mqtt_prefix,
+        sock_number=_int(env, "OWLET_SOCK", 1, 1, 10),
     )

@@ -6,6 +6,7 @@ import os
 import aiohttp
 
 from owletapi.api import OwletAPI
+from owletapi.exceptions import OwletError
 from owletapi.sock import Sock
 
 ALERT_KEYS = (
@@ -95,8 +96,10 @@ def age_seconds(row: dict, now: float) -> float | None:
 class Reader:
     """Owns the Owlet login. Uses the first sock on the account."""
 
-    def __init__(self, region: str, email: str, password: str, store: TokenStore):
+    def __init__(self, region: str, email: str, password: str, store: TokenStore, sock_number: int = 1):
         self._args = (region, email, password)
+        self._number = sock_number
+        self._count = 0
         self._store = store
         self._session: aiohttp.ClientSession | None = None
         self._api: OwletAPI | None = None
@@ -114,7 +117,10 @@ class Reader:
         )
         await self._api.authenticate()
         devices = (await self._api.get_devices())["response"]
-        self._sock = Sock(self._api, devices[0]["device"])
+        self._count = len(devices)
+        if not 1 <= self._number <= len(devices):
+            raise OwletError(f"OWLET_SOCK is {self._number} but the account has {len(devices)} sock(s)")
+        self._sock = Sock(self._api, devices[self._number - 1]["device"])
         self._persist()
 
     def _persist(self) -> None:
@@ -140,7 +146,7 @@ class Reader:
     def info(self) -> dict | None:
         """Model and firmware of the sock, once connected."""
         s = self._sock
-        return None if s is None else {"model": s.model, "firmware": s.sw_version, "generation": s.version}
+        return None if s is None else {"model": s.model, "firmware": s.sw_version, "generation": s.version, "socks_on_account": self._count, "following": self._number}
 
     def property_probe(self) -> list[dict]:
         """What the account's sock offers beyond live vitals: each property's name, type, size and, for JSON text, its key
