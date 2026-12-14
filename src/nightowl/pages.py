@@ -1,0 +1,34 @@
+"""HTML pages with the theme filled in."""
+import os
+import re
+
+from aiohttp import web
+
+from .webcommon import CFG
+
+STATIC = os.path.join(os.path.dirname(__file__), "static")
+THEMES = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "themes"))
+
+
+def theme_of(cfg) -> tuple[str, str]:
+    """Theme name and file; an unknown name falls back to "night"."""
+    path = os.path.join(THEMES, cfg.theme + ".css")
+    return (cfg.theme, path) if os.path.isfile(path) else ("night", os.path.join(THEMES, "night.css"))
+
+
+def page_color(path: str) -> str:
+    """The theme's --page color, reused for the browser bar and the app splash screen."""
+    try:
+        with open(path, encoding="utf-8") as f:
+            m = re.search(r"--page:\s*(#[0-9a-fA-F]{3,8})", f.read())
+    except OSError:
+        m = None
+    return m.group(1) if m else "#000000"
+
+
+def render(request: web.Request, filename: str) -> web.Response:
+    with open(os.path.join(STATIC, filename), encoding="utf-8") as f:
+        html = f.read()
+    name, path = theme_of(request.app[CFG])
+    html = html.replace("{{THEME}}", name).replace("{{PAGE_COLOR}}", page_color(path))
+    return web.Response(text=html, content_type="text/html")

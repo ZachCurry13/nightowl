@@ -66,6 +66,8 @@ async def main() -> int:
             log.error("%s Collector is off.", err)
     if not cfg.web_ready:
         log.error("NIGHTOWL_USERNAME and NIGHTOWL_PASSWORD are not set; the dashboard stays locked.")
+    elif len(cfg.web_password) < 12:
+        log.warning("NIGHTOWL_PASSWORD is shorter than 12 characters; use a longer one before exposing this online.")
 
     runner = web.AppRunner(make_app(cfg, db, status, started), access_log=None)
     await runner.setup()

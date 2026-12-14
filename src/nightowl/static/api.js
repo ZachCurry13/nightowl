@@ -4,6 +4,7 @@ export async function api(path, body) {
   const opts = body === undefined ? { cache: "no-store" }
     : { method: "POST", headers: { "Content-Type": "application/json", "X-NightOwl": "1" }, body: JSON.stringify(body) };
   const r = await fetch(path, opts);
+  if (r.status === 401) { location.replace("/login"); throw new Error("signed out"); }
   if (!r.ok) throw new Error((await r.text()) || String(r.status));
   return r.json();
 }

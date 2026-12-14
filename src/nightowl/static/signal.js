@@ -51,7 +51,7 @@ function startCard(data) {
 function compareCard(data) {
   const card = make("div", "card");
   card.append(make("h2", "", "Spots compared"));
-  if (!data.spots.length) { card.append(make("p", "sub", "No finished tests yet. A test counts once it covers at least 80% of its time.")); return card; }
+  if (!data.spots.length) { card.className = "card empty"; card.replaceChildren(make("b", "", "No signal tests yet"), make("span", "", "Put the sock on, place the base station, and run a 10-minute test in each room you might use. A test counts once it covers at least 80% of its time.")); return card; }
   const labels = data.spots.map((s) => s.location);
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   card.append(make("p", "sub", data.best ? `Best so far: ${data.best} (fewest dropouts, then stronger signal).` : "Test a second spot to compare."), svg);

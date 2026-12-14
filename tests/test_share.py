@@ -1,5 +1,4 @@
 """Month review and share links. Fakes only."""
-import base64
 import datetime as dt
 import os
 import sys
@@ -14,9 +13,9 @@ from nightowl import review, share_routes, shares, stats  # noqa: E402
 from nightowl.config import Config  # noqa: E402
 from nightowl.db import DB  # noqa: E402
 from nightowl.web import make_app  # noqa: E402
+from tests.helpers import sign_in  # noqa: E402
 
 UTC = ZoneInfo("UTC")
-AUTH = {"Authorization": "Basic " + base64.b64encode(b"u:p").decode()}
 WRITE = {"X-NightOwl": "1"}
 
 
@@ -108,39 +107,42 @@ class ShareWebTests(unittest.IsolatedAsyncioTestCase):
         cfg = Config("me@example.com", "pw", "world", 60, "/x", UTC, 8080, "u", "p")
         self.client = TestClient(TestServer(make_app(cfg, self.db, col.Status(), 1.0)))
         await self.client.start_server()
+        await sign_in(self.client)
+        self.anon = TestClient(self.client.server)      # a visitor with no login
 
     async def asyncTearDown(self):
         await self.client.close()
         self.db.close()
 
     async def make(self, **body):
-        r = await self.client.post("/api/shares", json=body, headers={**AUTH, **WRITE})
+        r = await self.client.post("/api/shares", json=body, headers=WRITE)
         return r
 
     async def test_share_flow_without_login(self):
         r = await self.make(kind="review", month="2026-11", days=7)
         path = (await r.json())["path"]
-        page = await self.client.get(path)                         # no login needed
+        page = await self.anon.get(path)                           # no login needed
         self.assertEqual(page.status, 200)
         self.assertIn("noindex", page.headers["X-Robots-Tag"])
-        data = await (await self.client.get(path + "/data")).json()
+        data = await (await self.anon.get(path + "/data")).json()
         self.assertEqual((data["kind"], data["data"]["nights_used"]), ("review", 3))
-        self.assertEqual((await self.client.get("/static/share.js")).status, 200)
-        self.assertEqual((await self.client.get("/api/status")).status, 401)   # nothing else opens up
-        listing = await (await self.client.get("/api/shares", headers=AUTH)).json()
+        self.assertEqual((await self.anon.get("/static/share.js")).status, 200)
+        self.assertEqual((await self.anon.get("/api/status")).status, 401)   # nothing else opens up
+        self.assertEqual((await self.anon.get("/api/shares")).status, 401)
+        listing = await (await self.client.get("/api/shares")).json()
         self.assertNotIn(path.split("/")[-1], str(listing))
-        await self.client.post(f"/api/shares/{listing[0]['id']}/revoke", headers={**AUTH, **WRITE})
-        self.assertEqual((await self.client.get(path + "/data")).status, 404)
+        await self.client.post(f"/api/shares/{listing[0]['id']}/revoke", headers=WRITE)
+        self.assertEqual((await self.anon.get(path + "/data")).status, 404)
 
     async def test_night_share_keeps_only_safe_fields(self):
         r = await self.make(kind="night", date="2026-11-03", days=1)
         path = (await r.json())["path"]
-        point = (await (await self.client.get(path + "/data")).json())["data"]["series"][0]
+        point = (await (await self.anon.get(path + "/data")).json())["data"]["series"][0]
         self.assertEqual(set(point), set(share_routes.KEEP))        # no body-position code or signal
 
     async def test_creating_needs_login_header_and_good_input(self):
-        self.assertEqual((await self.client.post("/api/shares", json={}, headers=WRITE)).status, 401)
-        self.assertEqual((await self.client.post("/api/shares", json={"kind": "review", "month": "2026-11"}, headers=AUTH)).status, 403)
+        self.assertEqual((await self.anon.post("/api/shares", json={}, headers=WRITE)).status, 401)
+        self.assertEqual((await self.client.post("/api/shares", json={"kind": "review", "month": "2026-11"})).status, 403)
         self.assertEqual((await self.make(kind="review", month="2026-13", days=7)).status, 400)
         self.assertEqual((await self.make(kind="review", month="2026-01", days=7)).status, 400)   # no data
         self.assertEqual((await self.make(kind="night", date="nope", days=7)).status, 400)
@@ -149,12 +151,12 @@ class ShareWebTests(unittest.IsolatedAsyncioTestCase):
     async def test_wrong_codes_are_slowed_then_blocked(self):
         for _ in range(share_routes.MISS_LIMIT):
             share_routes._misses.setdefault("127.0.0.1", []).append(__import__("time").time())
-        self.assertEqual((await self.client.get("/s/whatever/data")).status, 429)
+        self.assertEqual((await self.anon.get("/s/whatever/data")).status, 429)
 
     async def test_review_endpoint(self):
-        out = await (await self.client.get("/api/review?month=2026-11", headers=AUTH)).json()
+        out = await (await self.client.get("/api/review?month=2026-11")).json()
         self.assertTrue(out["enough"])
-        self.assertEqual((await self.client.get("/api/review?month=bad", headers=AUTH)).status, 400)
+        self.assertEqual((await self.client.get("/api/review?month=bad")).status, 400)
 
 
 if __name__ == "__main__":

@@ -2,14 +2,13 @@
 import asyncio
 import datetime as dt
 import time
-from pathlib import Path
 
 from aiohttp import web
 
-from . import review, shares, stats
+from . import pages, review, shares, stats
+from .secure import client_ip
 from .webcommon import CFG, db_of, json_body, require_admin
 
-PAGE = Path(__file__).parent / "static" / "share.html"
 MISS_LIMIT, MISS_WINDOW = 20, 600
 _misses: dict[str, list[float]] = {}   # per address; resets on restart (shortcut: in memory only)
 KEEP = ("t", "hr", "ox", "sleep", "skin", "movement")
@@ -70,7 +69,7 @@ async def shares_revoke(request):
 
 
 def _quiet(request: web.Request) -> None:
-    now, who = time.time(), request.remote or "?"
+    now, who = time.time(), client_ip(request)
     recent = [t for t in _misses.get(who, []) if now - t < MISS_WINDOW]
     _misses[who] = recent
     if len(recent) >= MISS_LIMIT:
@@ -81,7 +80,7 @@ async def _find(request):
     _quiet(request)
     found = await asyncio.to_thread(shares.lookup, db_of(request), request.match_info["token"])
     if found is None:
-        _misses.setdefault(request.remote or "?", []).append(time.time())
+        _misses.setdefault(client_ip(request), []).append(time.time())
         await asyncio.sleep(1)
         raise web.HTTPNotFound(text="This link does not exist or has expired.")
     return found
@@ -92,8 +91,9 @@ _HEADERS = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Po
 
 async def share_page(request):
     await _find(request)
-    html = PAGE.read_text(encoding="utf-8").replace("{{THEME}}", request.app[CFG].theme)
-    return web.Response(text=html, content_type="text/html", headers=_HEADERS)
+    resp = pages.render(request, "share.html")
+    resp.headers.update(_HEADERS)
+    return resp
 
 
 async def share_data(request):
@@ -105,4 +105,4 @@ ROUTES = [
     web.get("/api/shares", shares_get), web.post("/api/shares", shares_post), web.post("/api/shares/{id}/revoke", shares_revoke),
     web.get("/s/{token}", share_page), web.get("/s/{token}/data", share_data),
 ]
-PUBLIC_FILES = tuple(f"/static/{n}" for n in ("style.css", "charts.js", "share.js", "slides.js", "format.js"))   # the share page needs these without a login
+PUBLIC_FILES = tuple(f"/static/{n}" for n in ("style.css", "parts.css", "charts.js", "readout.js", "share.js", "slides.js", "format.js"))   # the share page needs these without a login

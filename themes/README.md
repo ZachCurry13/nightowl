@@ -4,6 +4,8 @@ One file per theme, named `<theme>.css`. Pick one with the `NIGHTOWL_THEME` sett
 A theme only defines the names below; pages never use raw colors or font names. To make a new theme,
 copy `night.css`, change the values, and keep every name.
 
+`day.css` is a light theme. On the Live page, More, then Theme, lets each device choose Night, Day, or follow the phone's light or dark setting (saved on that device).
+
 `redlight.css` is a second theme the page switches to in bedside mode (dim red on black, easy on the eyes in a dark room). It is not chosen with `NIGHTOWL_THEME`.
 
 | Name | What it colors |
