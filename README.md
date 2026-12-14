@@ -86,10 +86,14 @@ Open `http://<host>:8080`. `/healthz` answers `ok` without a login.
 
 ## TrueNAS SCALE (untested; menu names vary by version)
 
-The app form cannot build images, so build on a computer with Docker and load the image onto the NAS:
+The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.1.0`. It is not verified
+that it starts correctly yet. If the package is private, make it public in its GitHub package settings, or sign in
+to `ghcr.io` on the NAS with a token that can read packages.
 
-1. `docker build -t nightowl:0.1.0 .` then `docker save nightowl:0.1.0 | gzip > nightowl.tar.gz`
-2. Copy the file to the NAS and run `docker load < nightowl.tar.gz` in its shell.
+1. Nothing to build: the compose file already points at the published image.
+   (To build it yourself instead: `docker build -t nightowl:0.1.0 .`, `docker save nightowl:0.1.0 | gzip > nightowl.tar.gz`,
+   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.1.0`.)
+2. Check that the image can be pulled before continuing.
 3. Create two folders (datasets) for `/config` and `/data` and give your chosen user and group write access
    (TrueNAS docs use `568:568`, the `apps` user). Do not open the folder to everyone.
 4. Apps, Discover Apps, Custom App, install via YAML. Paste `docker-compose.yml`, replace the
