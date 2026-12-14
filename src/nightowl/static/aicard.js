@@ -42,7 +42,29 @@ export function aiCard(reload) {
       rows.push(make("p", "sub", p.error ? `Download of ${p.model} failed: ${p.error}` : p.done ? `${p.model} installed.` : `Downloading ${p.model}: ${p.status} ${p.total ? gb(p.completed) + " of " + gb(p.total) : ""}`));
       if (!p.done) { rows.push(bar); timer = setTimeout(() => card.isConnected && draw(), 2000); } else if (!p.error && !s.installed.some((i) => i.name.startsWith(p.model))) timer = setTimeout(() => card.isConnected && draw(), 1500);
     }
+    if (s.model && s.reachable) {
+      const upd = make("button", "chip", "Check for a newer version"), go = make("button", "chip", "Update (keeps a copy)");
+      upd.onclick = async () => {
+        const r = await call("/api/ai/update-check", {});
+        say(!r.ok ? r.error : r.newer ? `A newer version of ${s.model} exists. Press Update; the current one is kept first.` : `${s.model} is up to date.`);
+        go.hidden = !(r.ok && r.newer);
+      };
+      go.hidden = true;
+      go.onclick = async () => {
+        if (!confirm(`Download the newer ${s.model}? The current version is kept under another name first, and the answers are checked again afterward.`)) return;
+        sessionStorage.setItem("nightowl-ai-updating", "1"); await call("/api/ai/update", { confirm: true }); draw();
+      };
+      rows.push(make("div", "chips"));
+      rows.at(-1).append(upd, go);
+      if (s.backup) {
+        const back = make("button", "chip", `Go back to ${s.backup}`);
+        back.disabled = s.model === s.backup;
+        back.onclick = async () => { await call("/api/ai/choose", { url: s.url, model: s.backup }); reload(); };
+        rows.at(-1).append(back);
+      }
+    }
     body.replaceChildren(...rows);
+    if (p.done && !p.error && sessionStorage.getItem("nightowl-ai-updating")) { sessionStorage.removeItem("nightowl-ai-updating"); check.onclick(); }
   }
 
   const find = make("button", "primary", "Find AI on my network"), addr = make("input"), test = make("button", "chip", "Test"), check = make("button", "chip", "Check on my nights");

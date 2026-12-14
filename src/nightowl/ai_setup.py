@@ -128,9 +128,12 @@ class Puller:
         self.state: dict = {}
         self.task = None
 
-    def start(self, url: str, model: str) -> None:
+    def check_free(self) -> None:
         if self.task and not self.task.done():
             raise ValueError("A download is already running")
+
+    def start(self, url: str, model: str) -> None:
+        self.check_free()
         self.state = {"model": model, "status": "starting", "total": 0, "completed": 0, "error": "", "done": False}
         self.task = asyncio.create_task(self._run(url, model))
 

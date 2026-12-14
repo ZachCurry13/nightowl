@@ -6,7 +6,7 @@ import time
 
 from aiohttp import web
 
-from . import ai_setup, recap, stats
+from . import ai_setup, ai_updates, recap, stats
 from .compare_routes import _compare, ai_choice
 from .webcommon import CFG, db_of, json_body, require_admin
 
@@ -33,7 +33,7 @@ async def state_get(request):
     catalog = [{"name": n, "label": label, "size_gb": gb, "note": note, "installed": n in have,
                 "fit": ai_setup.fit_of(gb, vram)} for n, label, gb, note in ai_setup.CATALOG]
     return web.json_response({"url": url, "model": model, "reachable": models is not None, "installed": models or [], "gpu_gb": vram,
-                              "catalog": catalog, "catalog_date": ai_setup.CATALOG_DATE, "pull": request.app[PULLER].state})
+                              "backup": db.get_meta("ai_backup") or "", "catalog": catalog, "catalog_date": ai_setup.CATALOG_DATE, "pull": request.app[PULLER].state})
 
 
 async def find_post(request):
@@ -105,5 +105,45 @@ async def check_post(request):
     return web.json_response({"nights": out})
 
 
+async def update_check_post(request):
+    require_admin(request)
+    url, model = ai_choice(db_of(request), request.app[CFG])
+    if not (url and model):
+        raise web.HTTPBadRequest(text="Choose a server and a model first.")
+    return web.json_response(await ai_updates.check(url, model))
+
+
+async def update_post(request):
+    """Keep a copy of the current version, then download the newer one. Nothing is switched or deleted."""
+    require_admin(request)
+    body, db = await json_body(request), db_of(request)
+    if body.get("confirm") is not True:
+        raise web.HTTPBadRequest(text="Updates must be confirmed.")
+    url, model = ai_choice(db, request.app[CFG])
+    if not (url and model):
+        raise web.HTTPBadRequest(text="Choose a server and a model first.")
+    backup = ai_updates.backup_name(model)
+    try:
+        request.app[PULLER].check_free()
+        await ai_updates.copy(url, model, backup)
+        request.app[PULLER].start(url, model)
+    except ValueError as err:
+        _bad(err)
+    await asyncio.to_thread(db.set_meta, "ai_backup", backup)
+    return web.json_response(request.app[PULLER].state)
+
+
+async def rollback_post(request):
+    """Go back to the kept copy of the old version."""
+    require_admin(request)
+    db = db_of(request)
+    backup = db.get_meta("ai_backup")
+    if not backup:
+        raise web.HTTPBadRequest(text="No earlier version was kept.")
+    await asyncio.to_thread(db.set_meta, "ai_model", backup)
+    return web.json_response({"model": backup})
+
+
 ROUTES = [web.get("/api/ai/state", state_get), web.post("/api/ai/find", find_post), web.post("/api/ai/choose", choose_post),
-          web.post("/api/ai/install", install_post), web.post("/api/ai/test", test_post), web.post("/api/ai/check", check_post)]
+          web.post("/api/ai/install", install_post), web.post("/api/ai/test", test_post), web.post("/api/ai/check", check_post),
+          web.post("/api/ai/update-check", update_check_post), web.post("/api/ai/update", update_post), web.post("/api/ai/rollback", rollback_post)]

@@ -61,6 +61,17 @@ class CollectorTests(unittest.IsolatedAsyncioTestCase):
         await c.step()
         self.assertEqual(self.db.latest(), None)
 
+    async def test_property_shapes_are_kept_and_a_broken_probe_never_stops_polling(self):
+        c = self.make(row(), row())
+        self.reader.property_probe = lambda: [{"name": "SLEEP_SUMMARY", "type": "string", "chars": 40, "keys": ["start", "end"], "updated": ""}]
+        await c.step()
+        self.assertIn("SLEEP_SUMMARY", self.db.get_meta("property_probe"))
+        def boom():
+            raise RuntimeError("x")
+        self.reader.property_probe = boom
+        await c.step()
+        self.assertEqual(self.st.state, "ok")
+
     async def test_rate_limit_honors_retry_after(self):
         c = self.make(OwletRateLimitError("x", retry_after=900))
         self.assertGreaterEqual(await c.step(), 900)
