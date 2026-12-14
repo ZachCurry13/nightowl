@@ -115,6 +115,18 @@ A key works only on three read-style addresses, sent as `Authorization: Bearer <
 
 A key cannot sign in, open the dashboard, make keys or share links, or change settings. Wrong keys count toward the same lockout as wrong passwords. A key sent over plain http can be read by anyone on the network path, so use keys on your home network or over https. Not independently security-reviewed.
 
+## Compare to typical for his age (optional)
+
+Off by default. On the Device page, switch on **Compare to typical**, enter the birthdate, and the Night page shows last night's average sleeping heart rate and oxygen next to published usual ranges for his age. The birthdate is kept only in this server's own database: it is never in a report, share link or access-key output, and never sent to the AI.
+
+This is a rough guide, not medical advice, and the sock's numbers are not clinical readings. The ranges are a short hand-entered table (see `src/nightowl/norms.py`, with the date it was looked up and its sources). Heart-rate ranges come from a pediatric vital-signs table that was not checked against the original manual; the oxygen range is a general guide because no per-age table was found. It does not compare to other NightOwl users: there is no shared server.
+
+**Optional plain-words explanation:** set `NIGHTOWL_OLLAMA_URL` and `NIGHTOWL_OLLAMA_MODEL` to a model running on your own network ([Ollama](https://ollama.com)), then tick the AI box on the Device page. Only age in months, the averages and the ranges are sent. The app refuses addresses outside your own network. Not tested against a real model yet, so check its wording before trusting it.
+
+## Which version am I on?
+
+The page footer shows `NightOwl <version>` once Live has loaded. A phone's installed copy can lag the server: close and reopen the app (or pull to refresh) after updating.
+
 ## Run with Docker Compose
 
 ```

@@ -18,6 +18,9 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
 
+## Unreleased (branch compare-typical)
+Compare to typical for his age (off by default, birthdate kept in the database only), optional local-AI explanation (off by default, own-network addresses only, untested against a real model), version in the page footer. Heart-rate table not checked against the original manual.
+
 ## Not built
 Import of Owlet's own nightly summaries, local AI recap (would ship off by default), GitHub-issue reporting option.
 

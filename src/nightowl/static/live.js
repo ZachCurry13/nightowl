@@ -77,6 +77,7 @@ export async function refreshLive() {
   if (first) { first = false; const e = saved.get("live"); if (e) paintSaved(e, false); }
   try {
     const [s, night] = await Promise.all([api("/api/status"), api("/api/night")]);
+    document.getElementById("version").textContent = s.version ? `NightOwl ${s.version}` : "";
     renderStatus(s, bandNow(night));
     nightChart($("#chart-live"), night);
     saved.set("live", { status: s, night });

@@ -30,6 +30,8 @@ class Config:
     https: bool = False        # true when users reach the app over https (marks cookies Secure, sends HSTS)
     trust_proxy: bool = False  # true only when a reverse proxy or tunnel is the only way in
     session_days: int = 30
+    ollama_url: str = ""      # a model on your own network; empty means the AI explanation is unavailable
+    ollama_model: str = ""
 
     @property
     def owlet_ready(self) -> bool:
@@ -94,4 +96,6 @@ def load(env: dict | None = None) -> Config:
         https=_flag(env, "NIGHTOWL_HTTPS"),
         trust_proxy=_flag(env, "NIGHTOWL_TRUST_PROXY"),
         session_days=_int(env, "NIGHTOWL_SESSION_DAYS", 30, 1, 90),
+        ollama_url=env.get("NIGHTOWL_OLLAMA_URL", "").strip(),
+        ollama_model=env.get("NIGHTOWL_OLLAMA_MODEL", "").strip(),
     )
