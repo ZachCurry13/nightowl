@@ -168,7 +168,8 @@ class WebTests(unittest.IsolatedAsyncioTestCase):
     async def test_page_theme_manifest_and_icons(self):
         c = await self.client()
         html = await (await c.get("/")).text()
-        self.assertIn("/themes/night.css", html)
+        self.assertIn("/themes/v/", html)
+        self.assertIn("/night.css", html)
         self.assertNotIn("{{", html)
         m = await (await c.get("/manifest.webmanifest")).json()
         self.assertEqual(m["display"], "standalone")

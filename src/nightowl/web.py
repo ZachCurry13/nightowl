@@ -76,7 +76,7 @@ async def trends(request):
 
 
 async def index(request):
-    return pages.render(request, "index.html")
+    return pages.render(request, "index.html", versioned=True)
 
 
 async def service_worker(request):
@@ -105,6 +105,6 @@ def make_app(cfg, db, status_obj, started: float = 0.0) -> web.Application:
         web.get("/", index), web.get("/api/status", status),
         web.get("/api/night", night), web.get("/api/trends", trends),
         web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *AI_ROUTES, *EXTRA_ROUTES, *NUDGE_ROUTES, *PUSH_ROUTES, web.get("/sw.js", service_worker), *auth.ROUTES,
-        web.static("/static/", pages.STATIC), web.static("/themes/", pages.THEMES),
+        web.static(f"/static/v/{__version__}/", pages.STATIC), web.static("/static/", pages.STATIC), web.static(f"/themes/v/{__version__}/", pages.THEMES), web.static("/themes/", pages.THEMES),
     ])
     return app

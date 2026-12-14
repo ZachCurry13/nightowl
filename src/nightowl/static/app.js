@@ -13,6 +13,7 @@ import { refreshLive } from "./live.js";
 import "./errors.js";
 import { setupNav } from "./nav.js";
 import { setupBell } from "./bell.js";
+import { watchForUpdates } from "./updatebar.js";
 import { openReport } from "./report.js";
 import { compareNightCard } from "./comparecard.js";
 
@@ -121,6 +122,7 @@ async function loadTrends() {
 const loaders = { live: refreshLive, night: () => loadNight(nightDate), trends: loadTrends, review: loadReview, signal: loadSignal, device: loadDevice };
 let tab = "live";
 setupBell();
+watchForUpdates();
 const show = setupNav(loaders, (name) => { tab = name; });
 $("#prev").addEventListener("click", () => loadNight(shift(nightDate, -1)));
 $("#next").addEventListener("click", () => loadNight(shift(nightDate, 1)));

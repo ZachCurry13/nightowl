@@ -295,3 +295,25 @@ class RhythmTests(unittest.TestCase):
         start = stats.night_window(TODAY - dt.timedelta(days=1), UTC)[0]
         rows = [{"ts": start + 9 * 3600 + i * 30, "sleep": 8, "hr": 120.0} for i in range(0, 2400) if not (1200 <= i < 1220)]   # a 10 min hole, sock off
         self.assertEqual(rhythm.wakeups(rows), [])
+
+
+class UpdateTests(unittest.IsolatedAsyncioTestCase):
+    async def test_pages_use_per_release_file_addresses(self):
+        from nightowl import __version__
+        db = DB(":memory:")
+        cfg = Config("me@example.com", "pw", "world", 60, "/x", UTC, 8080, "u", "p")
+        client = TestClient(TestServer(make_app(cfg, db, col.Status(), 1.0)))
+        await client.start_server()
+        path = f"/static/v/{__version__}/app.js"
+        self.assertEqual((await client.get(path, allow_redirects=False)).status, 401)       # not public
+        await sign_in(client)
+        page = await (await client.get("/")).text()
+        self.assertIn(f'src="{path}"', page)
+        self.assertIn(f'name="nightowl-version" content="{__version__}"', page)
+        self.assertNotIn('"/static/app.js"', page)
+        self.assertIn(f'href="/themes/v/{__version__}/', page)
+        r = await client.get(path)
+        self.assertEqual((r.status, r.headers["Cache-Control"]), (200, "no-cache"))
+        self.assertEqual((await client.get("/static/v/0.0.0/app.js")).status, 404)           # only the running version
+        await client.close()
+        db.close()
