@@ -1,6 +1,7 @@
 import { $, api, make } from "./api.js";
 import { ago, num } from "./format.js";
 import { nightChart } from "./charts.js";
+import { saved } from "./store.js";
 
 const ALERTS = {
   low_heart_rate_alert: "Low heart rate", high_heart_rate_alert: "High heart rate",
@@ -35,11 +36,11 @@ function setBig(id, value, unit) {
   if (unit && value !== "—") { const u = make("small", "", unit); e.appendChild(u); }
 }
 
-export function renderStatus(s, band) {
+export function renderStatus(s, band, extra = "") {
   const r = s.latest, [cls, text, detail] = heroState(s);
   $("#h-state").parentElement.className = "card hero " + cls;
   $("#h-text").textContent = text;
-  $("#h-detail").textContent = detail + (s.backfill ? ` · ${s.backfill}` : "");
+  $("#h-detail").textContent = detail + (s.backfill ? ` · ${s.backfill}` : "") + (extra ? ` · ${extra}` : "");
   const note = $("#history-note");
   if (note) note.hidden = !s.has_history;
   setBig("#t-hr", r ? num(r.hr) : "—", "bpm");
@@ -61,13 +62,28 @@ export function renderStatus(s, band) {
   if (!active.length) { const p = make("span", "pill ok"); p.append(make("b", "", "✓ "), r ? "No active alerts" : "Waiting for a reading"); box.appendChild(p); }
 }
 
+const bandNow = (night) => (night.band || []).find((b) => b.t0 <= Date.now() / 1000 && Date.now() / 1000 < b.t1);
+
+// Show the copy saved on this phone, with its age, while fresh data loads (or when the server cannot be reached).
+function paintSaved(entry, offline) {
+  const age = Math.round((Date.now() - entry.t) / 1000), { status, night } = entry.v;
+  renderStatus({ ...status, latest_age: status.latest_age == null ? null : status.latest_age + age }, bandNow(night),
+    `saved copy from ${ago(age)}${offline ? ", can't reach NightOwl" : ", refreshing"}`);
+  nightChart($("#chart-live"), night);
+}
+
+let first = true;
 export async function refreshLive() {
+  if (first) { first = false; const e = saved.get("live"); if (e) paintSaved(e, false); }
   try {
     const [s, night] = await Promise.all([api("/api/status"), api("/api/night")]);
-    const now = Date.now() / 1000, band = (night.band || []).find((b) => b.t0 <= now && now < b.t1);
-    renderStatus(s, band);
+    renderStatus(s, bandNow(night));
     nightChart($("#chart-live"), night);
+    saved.set("live", { status: s, night });
   } catch (e) {
+    if (e.message === "signed out") return;
+    const entry = saved.get("live");
+    if (entry) return paintSaved(entry, true);
     $("#h-state").parentElement.className = "card hero bad";
     $("#h-text").textContent = "Can't reach NightOwl";
     $("#h-detail").textContent = "Check that the server is running. Trying again soon.";

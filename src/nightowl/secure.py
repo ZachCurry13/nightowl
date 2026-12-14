@@ -7,6 +7,7 @@ from .webcommon import CFG
 
 CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
        "connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
+COMPRESSIBLE = ("text/", "application/json", "application/javascript", "image/svg", "application/manifest")
 BASE = {
     "Content-Security-Policy": CSP, "X-Content-Type-Options": "nosniff", "X-Frame-Options": "DENY",
     "Referrer-Policy": "no-referrer", "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Resource-Policy": "same-origin",
@@ -38,7 +39,9 @@ def same_origin(request: web.Request) -> bool:
 def _apply(headers, request: web.Request) -> None:
     for k, v in BASE.items():
         headers.setdefault(k, v)
-    if not request.path.startswith(("/static/", "/themes/")):
+    if request.path.startswith(("/static/", "/themes/")):
+        headers.setdefault("Cache-Control", "no-cache")   # the browser keeps a copy but asks first (ETag), so updates show at once
+    else:
         headers.setdefault("Cache-Control", "no-store")
     if request.app[CFG].https:
         headers.setdefault("Strict-Transport-Security", "max-age=15552000")
@@ -52,4 +55,8 @@ async def headers_mw(request: web.Request, handler):
         _apply(ex.headers, request)
         raise
     _apply(resp.headers, request)
+    # Only GETs are compressed: a compressed response that carries a secret (a new share link) next to
+    # attacker-influenced text can leak through its size.
+    if request.method == "GET" and resp.status == 200 and resp.content_type.startswith(COMPRESSIBLE) and not resp.prepared:
+        resp.enable_compression()
     return resp
