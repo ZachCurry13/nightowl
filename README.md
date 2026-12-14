@@ -143,6 +143,7 @@ The page footer shows `NightOwl <version>` once Live has loaded. A phone's insta
 ## Notes, changes, nudges, export, MQTT, more than one sock
 
 - **Night notes:** on the Night page, tap tags (teething, sick, travel, and so on) and add a note. Tagged nights are listed on Trends, and notes appear in access-key diagnostics.
+- **Sleep and feeding rhythm:** on Trends, when he usually falls asleep, the times he usually wakes in the night (the likely feeding times), wake-ups per night, and the longest unbroken sleep, over the last 14 days. A wake-up is 10 or more minutes awake between two sleeps, taken from the sock's own awake/asleep reading, so it is a guess; compare it with nights you remember. Needs 4 nights with enough data.
 - **What changed this week:** on Trends, the last seven nights against the seven before (bedtime, time asleep, heart rate, oxygen). Needs at least three nights with enough data in each week. Not medical advice.
 - **Settings page:** the old Device page is now **Settings**, with sections: Device, Alerts, Insights, Data, Access. Cards are collapsed with a one-line status; tap to open (one at a time). Save buttons stay off until you change something, long help text opens with "More", the section bar stays visible, a green or red dot marks a section that is on or needs a look, and revoke buttons sit in a marked Danger zone.
 - **Alerts and phone notifications (off by default):** Settings, Alerts. Switch on the alert rules (low sock battery while not charging, no readings, Owlet rejecting the login). Each alert goes in the bell at the top and to every phone you turned on under **Phone notifications**, which uses standard Web Push (VAPID, encrypted per phone, no outside account). It needs the https:// address; on iPhone, add NightOwl to the Home Screen first. The server's key is made on first use in the config folder (`vapid.pem`) and never leaves it; phones may only register with the browsers' own push services. An optional ntfy-style address still works too. Messages hold no health values. It never replaces the Owlet app's alarms.
@@ -164,13 +165,13 @@ Open `http://<host>:8080`. `/healthz` answers `ok` without a login.
 
 ## TrueNAS SCALE (untested; menu names vary by version)
 
-The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.9.0`. It is not verified
+The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.10.0`. It is not verified
 that it starts correctly yet. If the package is private, make it public in its GitHub package settings, or sign in
 to `ghcr.io` on the NAS with a token that can read packages.
 
 1. Nothing to build: the compose file already points at the published image.
-   (To build it yourself instead: `docker build -t nightowl:0.9.0 .`, `docker save nightowl:0.9.0 | gzip > nightowl.tar.gz`,
-   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.9.0`.)
+   (To build it yourself instead: `docker build -t nightowl:0.10.0 .`, `docker save nightowl:0.10.0 | gzip > nightowl.tar.gz`,
+   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.10.0`.)
 2. Check that the image can be pulled before continuing.
 3. Create two folders (datasets) for `/config` and `/data` and give your chosen user and group write access
    (TrueNAS docs use `568:568`, the `apps` user). Do not open the folder to everyone.

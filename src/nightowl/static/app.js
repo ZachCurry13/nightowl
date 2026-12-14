@@ -3,6 +3,7 @@ import { $, api } from "./api.js";
 import { hm, num, clockOfNight, skinF, setSkinUnit } from "./format.js";
 import { notesCard, trendNotesCard } from "./notescard.js";
 import { changesCard } from "./changescard.js";
+import { rhythmCard } from "./rhythmcard.js";
 import { loadSignal } from "./signal.js";
 import { loadDevice } from "./device.js";
 import { loadReview } from "./review.js";
@@ -97,6 +98,7 @@ async function loadTrends() {
   $("#trend-empty").hidden = used > 0;
   const sum = $("#trend-summary");
   sum.replaceChildren();
+  rhythmCard().then((c) => $("#trend-rhythm").replaceChildren(c)).catch(() => $("#trend-rhythm").replaceChildren());
   changesCard().then((c) => $("#trend-changes").replaceChildren(c)).catch(() => $("#trend-changes").replaceChildren());
   trendNotesCard(rows).then((c) => $("#trend-notes").replaceChildren(...(c ? [c] : []))).catch(() => $("#trend-notes").replaceChildren());
   if (!used) return document.querySelectorAll("#trends svg").forEach((s) => s.replaceChildren());

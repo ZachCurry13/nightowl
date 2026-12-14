@@ -255,3 +255,43 @@ class SettingsLayoutTests(unittest.TestCase):
             self.assertIn(needle, dev)
         self.assertIn("saveOnChange(save", read("nudgecard.js"))
         self.assertIn(".fold.open .fold-body", read("parts.css"))
+
+
+class RhythmTests(unittest.TestCase):
+    def night(self, db, days_back, wakes_at=(), bed_h=21):
+        """Sleeps from bed_h to 6 am with awake stretches (20 min) starting at each hour offset in wakes_at."""
+        start = stats.night_window(TODAY - dt.timedelta(days=days_back), UTC)[0]
+        t0, t1 = start + (bed_h - 12) * 3600, start + 18 * 3600
+        rows = []
+        for ts in range(t0, t1, 30):
+            awake = any(start + w * 3600 <= ts < start + w * 3600 + 1200 for w in wakes_at)
+            rows.append({"ts": ts, "hr": 120.0, "ox": 97.0, "sleep": 1 if awake else 8, "movement": 1, "skin": 33, "battery": 80, "charging": 0})
+        db.insert_many(rows)
+
+    def test_needs_enough_nights(self):
+        from nightowl import rhythm
+        db = DB(":memory:")
+        self.addCleanup(db.close)
+        self.night(db, 1)
+        self.assertFalse(rhythm.summary(db, TODAY, UTC)["enough"])
+
+    def test_finds_the_usual_bedtime_and_the_repeating_wakeups(self):
+        from nightowl import rhythm
+        db = DB(":memory:")
+        self.addCleanup(db.close)
+        for d in range(1, 9):
+            self.night(db, d, wakes_at=(15.0,) if d % 4 else (15.0, 11.5))   # 3 am every night, 11:30 pm on two
+        r = rhythm.summary(db, TODAY, UTC)
+        self.assertTrue(r["enough"])
+        self.assertEqual(r["bed_median"], 9 * 60)                              # 9 pm is 9 hours after noon
+        self.assertAlmostEqual([w["minutes"] for w in r["usual_wakes"]][-1], 15 * 60, delta=1)
+        self.assertEqual(r["usual_wakes"][-1]["nights"], 8)
+        self.assertNotIn(11.5 * 60, [w["minutes"] for w in r["usual_wakes"]])  # only on 2 of 8 nights: not usual
+
+    def test_short_awake_blips_and_missing_readings_do_not_count(self):
+        from nightowl import rhythm
+        db = DB(":memory:")
+        self.addCleanup(db.close)
+        start = stats.night_window(TODAY - dt.timedelta(days=1), UTC)[0]
+        rows = [{"ts": start + 9 * 3600 + i * 30, "sleep": 8, "hr": 120.0} for i in range(0, 2400) if not (1200 <= i < 1220)]   # a 10 min hole, sock off
+        self.assertEqual(rhythm.wakeups(rows), [])

@@ -7,7 +7,7 @@ import time
 
 from aiohttp import web
 
-from . import changes, notes, skin, stats
+from . import changes, notes, rhythm, skin, stats
 from .db import COLUMNS
 from .webcommon import CFG, db_of, json_body, require_admin
 
@@ -35,6 +35,12 @@ async def notes_post(request):
         return web.json_response(await asyncio.to_thread(notes.save, db_of(request), body.get("date"), body.get("tags", []), body.get("note", "")))
     except (ValueError, TypeError) as err:
         _bad(err)
+
+
+async def rhythm_get(request):
+    require_admin(request, write=False)
+    cfg = request.app[CFG]
+    return web.json_response(await asyncio.to_thread(rhythm.summary, db_of(request), stats.current_night(time.time(), cfg.tz), cfg.tz))
 
 
 async def changes_get(request):
@@ -119,6 +125,6 @@ async def backup(request):
     return web.Response(body=data, content_type="application/octet-stream", headers={"Content-Disposition": 'attachment; filename="nightowl-backup.db"'})
 
 
-ROUTES = [web.get("/api/notes", notes_get), web.post("/api/notes", notes_post), web.get("/api/changes", changes_get),
+ROUTES = [web.get("/api/notes", notes_get), web.post("/api/notes", notes_post), web.get("/api/changes", changes_get), web.get("/api/rhythm", rhythm_get),
           web.get("/api/skin", skin_get), web.post("/api/skin", skin_post),
           web.get("/api/export/readings.csv", export_csv), web.post("/api/import/readings", import_csv), web.get("/api/export/backup.db", backup)]
