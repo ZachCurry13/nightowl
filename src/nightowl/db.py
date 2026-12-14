@@ -27,6 +27,10 @@ CREATE TABLE IF NOT EXISTS shares (   -- share links: only a hash of the secret 
   id INTEGER PRIMARY KEY AUTOINCREMENT, token_hash TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, title TEXT NOT NULL,
   created INTEGER NOT NULL, expires INTEGER, revoked INTEGER NOT NULL DEFAULT 0, snapshot TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS api_keys (   -- access keys: only a hash of the key is kept
+  id INTEGER PRIMARY KEY AUTOINCREMENT, key_hash TEXT NOT NULL UNIQUE, name TEXT NOT NULL, scopes TEXT NOT NULL,
+  created INTEGER NOT NULL, expires INTEGER NOT NULL, revoked INTEGER NOT NULL DEFAULT 0, last_used INTEGER
+);
 CREATE TABLE IF NOT EXISTS tests (   -- signal tests: one place, one time window
   id INTEGER PRIMARY KEY AUTOINCREMENT, location TEXT NOT NULL,
   start_ts INTEGER NOT NULL, end_ts INTEGER NOT NULL, stopped INTEGER NOT NULL DEFAULT 0

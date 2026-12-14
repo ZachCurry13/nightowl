@@ -24,7 +24,7 @@ def signed_in(request: web.Request) -> bool:
 
 
 def _public(cfg, path: str) -> bool:
-    return path in PUBLIC or path.startswith("/s/") or path in {f"/themes/{n}.css" for n in ("night", "day", cfg.theme)}
+    return path in PUBLIC or path.startswith("/s/") or path.startswith("/api/access/") or path in {f"/themes/{n}.css" for n in ("night", "day", cfg.theme)}
 
 
 @web.middleware

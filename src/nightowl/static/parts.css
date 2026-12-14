@@ -103,3 +103,4 @@ section > * { min-width: 0; }
 .overlay[hidden] { display: none; }
 .report-panel { width: min(520px, 100%); max-height: 90vh; overflow: auto; }
 .report-panel textarea, .report-text { width: 100%; max-width: none; font: 12px/1.4 ui-monospace, monospace; }
+label.check { display: block; margin: 6px 0; font-size: 14px; }

@@ -103,6 +103,18 @@ Not verified on a worn sock yet: the sock was on the charger in every run so far
 
 Not built yet: importing Owlet's own nightly summaries (format unknown) and a local AI recap (off until it can be checked on real data).
 
+## Access keys (let Claude read diagnostics)
+
+On the Device page, **Access keys** makes a key you can hand to Claude (or anyone you trust). The key is shown once; the app keeps only a hash. Each key has a name, an expiry (1, 7, 30 or 90 days) and can be revoked at any time.
+
+A key works only on three read-style addresses, sent as `Authorization: Bearer <key>`:
+
+- `GET /api/access/diagnostics` (always): app version and status, settings without secrets, counts, signal tests, recent scrubbed log lines, open problem reports.
+- `GET /api/access/summaries?days=30` (only if ticked): one summary per night. This is health data, so it is off by default. Minute-by-minute readings are never returned.
+- `POST /api/access/reports/<id>/clear` (only if ticked): closes a report after it is fixed.
+
+A key cannot sign in, open the dashboard, make keys or share links, or change settings. Wrong keys count toward the same lockout as wrong passwords. A key sent over plain http can be read by anyone on the network path, so use keys on your home network or over https. Not independently security-reviewed.
+
 ## Run with Docker Compose
 
 ```
