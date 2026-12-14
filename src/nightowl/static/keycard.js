@@ -1,5 +1,6 @@
 import { api, make } from "./api.js";
 import { copyText } from "./report.js";
+import { fold } from "./fold.js";
 
 const SCOPES = [["summaries", "Nightly totals (time asleep, average heart rate, bedtime)"], ["clear", "Clear problem reports"]];
 
@@ -25,12 +26,15 @@ export function keysCard(list, reload) {
     go.disabled = false;
   };
   card.append(name, days, ...boxes.map(([, l]) => l), go, msg, out);
+  const danger = make("div", "danger");
+  if (list.length) danger.append(make("p", "sub", "Danger zone: a revoked key stops working at once."));
   for (const k of list) {
     const row = make("div", "test-row"), revoke = make("button", "chip", "Revoke");
     revoke.onclick = async () => { await api(`/api/keys/${k.id}/revoke`, {}); reload(); };
     const used = k.last_used ? `last used ${new Date(k.last_used * 1000).toLocaleDateString()}` : "never used";
     row.append(make("b", "", k.name), make("span", "sub", `${k.scopes.split(",").join(", ")} · expires ${new Date(k.expires * 1000).toLocaleDateString()} · ${used}`), revoke);
-    card.append(row);
+    danger.append(row);
   }
-  return card;
+  card.append(danger);
+  return fold(card, list.length ? `${list.length} key${list.length === 1 ? "" : "s"}` : "No keys");
 }

@@ -242,3 +242,16 @@ class WebPushTests(unittest.IsolatedAsyncioTestCase):
         self.db.insert_many([{"ts": int(time.time()), "hr": None, "battery": 5, "charging": 0}])
         self.assertEqual(await nudges.Nudger(self.db).tick(), ["battery"])
         self.assertEqual(self.db.rows("SELECT kind FROM notices")[0]["kind"], "battery")
+
+
+class SettingsLayoutTests(unittest.TestCase):
+    def test_settings_pieces_are_wired(self):
+        base = os.path.join(os.path.dirname(__file__), "..", "src", "nightowl", "static")
+        read = lambda n: open(os.path.join(base, n), encoding="utf-8").read()
+        for name in ("export function fold", "export function field", "export function saveOnChange", "export function toast"):
+            self.assertIn(name, read("fold.js"))
+        dev = read("device.js")
+        for needle in ("tabs-bar", "nightowl-settings-section", "fold(aiCard", "dots"):
+            self.assertIn(needle, dev)
+        self.assertIn("saveOnChange(save", read("nudgecard.js"))
+        self.assertIn(".fold.open .fold-body", read("parts.css"))
