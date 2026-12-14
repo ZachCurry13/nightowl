@@ -1,0 +1,51 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NightOwl: Material 3 mock-up (not the app)</title>
+<style>
+/* Mock-up only. Names follow the themes README job names; new roles marked NEW. */
+:root[data-t=night]{--page:#0f1424;--card:#171d33;--card-raised:#1e2540;/*NEW*/--card-edge:#2a3150;--text:#e8ebf7;--text-muted:#a2a9c6;--main-button:#f0b44c;--main-button-text:#2a1c00;--tonal:#2d3555;/*NEW tonal button + nav indicator*/--tonal-text:#dfe3ff;--good:#4cc38a;--warning:#ff8a80;--line-heart:#ff8fa3;--line-oxygen:#5cc8ff;--deep:#4a5bd8;--light:#8091f0;--awake:#3a4160}
+:root[data-t=day]{--page:#fbf8f3;--card:#f3eee6;--card-raised:#ebe5da;--card-edge:#d9d1c3;--text:#1c1b1f;--text-muted:#5d5a52;--main-button:#8a5a00;--main-button-text:#fff;--tonal:#ffddb0;--tonal-text:#2b1700;--good:#146c43;--warning:#b3261e;--line-heart:#b3261e;--line-oxygen:#00629d;--deep:#3b4cc0;--light:#7a88e0;--awake:#cfc8ba}
+*{box-sizing:border-box}body{margin:0;background:#000;color:var(--text);font:16px/1.5 Roboto,system-ui,sans-serif}
+.bar{display:flex;gap:12px;align-items:center;padding:12px 16px;background:#111;color:#ddd;font:14px system-ui}.bar button{background:#333;color:#fff;border:0;border-radius:20px;padding:8px 16px;cursor:pointer}
+.stage{display:flex;gap:24px;flex-wrap:wrap;justify-content:center;padding:24px;background:#1a1a1a}
+.phone{width:390px;height:800px;background:var(--page);border-radius:32px;overflow:hidden;position:relative;display:flex;flex-direction:column;border:6px solid #333}
+.top{display:flex;align-items:center;gap:8px;padding:16px 16px 8px;font-size:22px;font-weight:500}.top .sp{flex:1}
+.icon{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:transparent;color:var(--text-muted)}
+.body{flex:1;overflow:auto;padding:8px 16px 16px;display:flex;flex-direction:column;gap:12px}
+.status{align-self:flex-start;display:flex;gap:8px;align-items:center;background:var(--tonal);color:var(--tonal-text);border-radius:8px;padding:6px 12px;font-size:14px;font-weight:500}.dot{width:8px;height:8px;border-radius:50%;background:var(--good)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.card{background:var(--card);border-radius:20px;padding:16px}.card.raised{background:var(--card-raised)}
+.lbl{font-size:12px;letter-spacing:.5px;color:var(--text-muted);font-weight:500}.big{font:500 44px/1.1 ui-rounded,Roboto,sans-serif}.big small{font-size:16px;color:var(--text-muted)}.sub{font-size:14px;color:var(--text-muted)}
+h2{font:500 22px/1.3 Roboto,sans-serif;margin:0 0 4px}
+.row{display:flex;align-items:center;gap:16px;min-height:56px}.row .t{flex:1}.row .t b{display:block;font-weight:500}
+.sw{width:52px;height:32px;border-radius:16px;background:var(--card-edge);position:relative;flex:none}.sw::after{content:"";position:absolute;top:8px;left:8px;width:16px;height:16px;border-radius:50%;background:var(--text-muted);transition:.2s}
+.sw.on{background:var(--main-button)}.sw.on::after{left:24px;top:4px;width:24px;height:24px;background:var(--main-button-text)}
+.field{border:1px solid var(--text-muted);border-radius:4px;padding:8px 16px;position:relative;margin-top:12px}.field span{position:absolute;top:-9px;left:12px;background:var(--card);padding:0 4px;font-size:12px;color:var(--text-muted)}
+.btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}.btn{border-radius:20px;height:40px;padding:0 24px;display:grid;place-items:center;font-weight:500;font-size:14px}
+.filled{background:var(--main-button);color:var(--main-button-text)}.tonal{background:var(--tonal);color:var(--tonal-text)}.outl{border:1px solid var(--text-muted);color:var(--main-button)}
+.seg{display:flex;border:1px solid var(--text-muted);border-radius:20px;overflow:hidden;font-size:14px;margin-top:8px}.seg div{flex:1;text-align:center;padding:8px 0}.seg .on{background:var(--tonal);color:var(--tonal-text)}.seg div+div{border-left:1px solid var(--text-muted)}
+.nav{display:flex;background:var(--card);padding:12px 8px 16px}.nav div{flex:1;text-align:center;font-size:12px;font-weight:500;color:var(--text-muted)}
+.nav i{display:block;width:64px;height:32px;border-radius:16px;margin:0 auto 4px;display:grid;place-items:center;font-style:normal;font-size:18px}.nav .on{color:var(--text)}.nav .on i{background:var(--tonal)}
+svg{width:100%;height:110px}
+</style></head><body>
+<div class="bar">Material 3 mock-up. Not the real app; fake numbers. <button onclick="document.documentElement.dataset.t='night'">Night</button><button onclick="document.documentElement.dataset.t='day'">Day</button></div>
+<div class="stage" id="s"></div>
+<script>
+document.documentElement.dataset.t='night';
+const chart=`<svg viewBox="0 0 340 110" preserveAspectRatio="none"><rect x="0" y="86" width="340" height="14" rx="7" fill="var(--awake)"/><rect x="30" y="86" width="150" height="14" rx="7" fill="var(--light)"/><rect x="90" y="86" width="60" height="14" rx="7" fill="var(--deep)"/><path d="M0 40 C40 30 70 50 110 38 S190 28 230 42 300 34 340 40" fill="none" stroke="var(--line-heart)" stroke-width="3" stroke-linecap="round"/><path d="M0 20 C60 18 120 24 180 19 S290 22 340 18" fill="none" stroke="var(--line-oxygen)" stroke-width="3" stroke-linecap="round"/></svg>`;
+const nav=(a)=>`<div class="nav">${[["Live","♡"],["Night","☾"],["Trends","▥"],["More","⋯"]].map(([n,i])=>`<div class="${n==a?'on':''}"><i>${i}</i>${n}</div>`).join("")}</div>`;
+const live=`<div class="phone"><div class="top">NightOwl<span class="sp"></span><div class="icon">☾</div></div><div class="body">
+<div class="status"><span class="dot"></span>Updated 12 s ago</div>
+<div class="card raised"><div class="lbl">HEART RATE</div><div class="big" style="color:var(--line-heart)">118 <small>bpm</small></div><div class="sub">usual range for his age: 75 to 160</div></div>
+<div class="grid"><div class="card"><div class="lbl">OXYGEN</div><div class="big" style="color:var(--line-oxygen)">98<small>%</small></div></div><div class="card"><div class="lbl">SKIN</div><div class="big">93.4<small>°F</small></div></div></div>
+<div class="card"><h2>Tonight</h2>${chart}</div></div>${nav("Live")}</div>`;
+const dev=`<div class="phone"><div class="top">Device<span class="sp"></span></div><div class="body">
+<div class="card"><h2>Compare to typical</h2><div class="sub">A rough guide from published ranges. Not medical advice.</div>
+<div class="row"><div class="t"><b>Show the comparison</b></div><div class="sw on"></div></div>
+<div class="field"><span>Birthdate</span>08/10/2026</div>
+<div class="row"><div class="t"><b>Plain-words AI explanation</b><div class="sub">Not set up</div></div><div class="sw"></div></div>
+<div class="btns"><div class="btn filled">Save</div><div class="btn tonal">Copy report</div><div class="btn outl">Revoke</div></div></div>
+<div class="card"><h2>Theme</h2><div class="seg"><div>Auto</div><div class="on">Night</div><div>Day</div></div></div>
+<div class="card"><h2>Access keys</h2><div class="sub">Claude · diagnostics · expires Jan 13</div></div></div>${nav("More")}</div>`;
+document.getElementById("s").innerHTML=live+dev;
+</script></body></html>
