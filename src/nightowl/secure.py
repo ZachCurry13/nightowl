@@ -39,7 +39,7 @@ def same_origin(request: web.Request) -> bool:
 def _apply(headers, request: web.Request) -> None:
     for k, v in BASE.items():
         headers.setdefault(k, v)
-    if request.path.startswith(("/static/", "/themes/")):
+    if request.path.startswith(("/static/", "/themes/")):   # (files under /static/v/<version>/ are the same files at a per-release address)
         headers.setdefault("Cache-Control", "no-cache")   # the browser keeps a copy but asks first (ETag), so updates show at once
     else:
         headers.setdefault("Cache-Control", "no-store")

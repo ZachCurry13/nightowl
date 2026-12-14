@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.10.1. Read this first when picking the project up.
+State as of release 0.10.2. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -18,7 +18,10 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
 
-## 0.10.1 adds
+## 0.10.2 adds
+Per-release file addresses (/static/v/<version>/, /themes/v/<version>/) and an update bar (updatebar.js) with a Reload button. Reason: Cloudflare was overriding no-cache with a 4 hour max-age, so updates did not show. The first load after upgrading from 0.10.1 or older may still need a hard refresh once, because those pages hold old files and no update bar. NOT tried: through the real Cloudflare, on a phone, the Home Screen app.
+
+## 0.10.1 added
 Keys with the summaries scope can read /api/access/rhythm (rhythm and week changes). Notes and body-position data were already in diagnostics.
 
 ## 0.10.0 added

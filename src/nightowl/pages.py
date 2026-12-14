@@ -4,6 +4,7 @@ import re
 
 from aiohttp import web
 
+from . import __version__
 from .webcommon import CFG
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
@@ -26,9 +27,11 @@ def page_color(path: str) -> str:
     return m.group(1) if m else "#000000"
 
 
-def render(request: web.Request, filename: str) -> web.Response:
+def render(request: web.Request, filename: str, versioned: bool = False) -> web.Response:
     with open(os.path.join(STATIC, filename), encoding="utf-8") as f:
         html = f.read()
     name, path = theme_of(request.app[CFG])
-    html = html.replace("{{THEME}}", name).replace("{{PAGE_COLOR}}", page_color(path))
+    html = html.replace("{{VERSION}}", __version__).replace("{{THEME}}", name).replace("{{PAGE_COLOR}}", page_color(path))
+    if versioned:   # new address for every release, so a cache (browser or CDN) cannot keep serving old files
+        html = html.replace('"/static/', f'"/static/v/{__version__}/').replace('"/themes/', f'"/themes/v/{__version__}/')
     return web.Response(text=html, content_type="text/html")
