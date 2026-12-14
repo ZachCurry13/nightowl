@@ -93,9 +93,11 @@ class KeyRouteTests(unittest.IsolatedAsyncioTestCase):
     async def test_scopes(self):
         plain = self.bearer(await self.make())
         self.assertEqual((await self.anon.get("/api/access/summaries", headers=plain)).status, 403)
+        self.assertEqual((await self.anon.get("/api/access/rhythm", headers=plain)).status, 403)
         self.assertEqual((await self.anon.post(f"/api/access/reports/{self.rid}/clear", headers=plain)).status, 403)
         full = self.bearer(await self.make(["summaries", "clear"]))
         self.assertEqual((await self.anon.get("/api/access/summaries?days=3", headers=full)).status, 200)
+        self.assertEqual(set(await (await self.anon.get("/api/access/rhythm", headers=full)).json()), {"rhythm", "changes"})
         r = await self.anon.post(f"/api/access/reports/{self.rid}/clear", headers=full)
         self.assertEqual((await r.json()), {"cleared": True})
         self.assertEqual(self.db.get_report(self.rid)["status"], "cleared")
