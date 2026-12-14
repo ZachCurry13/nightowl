@@ -68,7 +68,7 @@ svg.readable { touch-action: pan-y; cursor: crosshair; }
 .chip { background: var(--card); border: 1px solid var(--card-edge); border-radius: 99px; padding: 5px 14px; cursor: pointer; color: var(--text); }
 .chips { display: flex; gap: 8px; margin: 8px 0; flex-wrap: wrap; }
 form.card { display: grid; gap: 10px; justify-items: start; }
-input:not([type=date]), select, textarea { background: var(--page); border: 1px solid var(--card-edge); border-radius: 8px; padding: 8px 12px; font: inherit; color: var(--text); width: 100%; max-width: 360px; }
+input:not([type=date], [type=checkbox]), select, textarea { background: var(--page); border: 1px solid var(--card-edge); border-radius: 8px; padding: 8px 12px; font: inherit; color: var(--text); width: 100%; max-width: 360px; }
 textarea { max-width: 100%; margin: 8px 0; }
 .warn-text { color: var(--warning); margin: 0; }
 .test-row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; padding: 8px 0; border-top: 1px solid var(--card-edge); }
@@ -103,5 +103,6 @@ section > * { min-width: 0; }
 .overlay[hidden] { display: none; }
 .report-panel { width: min(520px, 100%); max-height: 90vh; overflow: auto; }
 .report-panel textarea, .report-text { width: 100%; max-width: none; font: 12px/1.4 ui-monospace, monospace; }
-label.check { display: block; margin: 6px 0; font-size: 14px; }
 .version { text-align: center; margin: 24px 0 80px; }
+input[type=checkbox] { width: 20px; height: 20px; margin: 0 10px 0 0; accent-color: var(--main-button); vertical-align: middle; flex: none; }
+label.check { display: flex; align-items: center; min-height: 44px; margin: 0; cursor: pointer; }
