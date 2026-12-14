@@ -1,5 +1,6 @@
 """Dashboard server: JSON data, session login, /healthz."""
 import asyncio
+import os
 import datetime as dt
 import time
 
@@ -15,6 +16,7 @@ from .compare_routes import ROUTES as COMPARE_ROUTES
 from .extra_routes import ROUTES as EXTRA_ROUTES
 from .key_routes import ROUTES as KEY_ROUTES
 from .nudge_routes import ROUTES as NUDGE_ROUTES
+from .push_routes import ROUTES as PUSH_ROUTES
 from .share_routes import ROUTES as SHARE_ROUTES
 from .stats import SLEEP_NAMES
 from .webcommon import CFG, DBK, STARTED, STATUS, db_of
@@ -77,6 +79,12 @@ async def index(request):
     return pages.render(request, "index.html")
 
 
+async def service_worker(request):
+    """Public (the browser fetches it before sign-in works for the worker); it holds no data."""
+    with open(os.path.join(pages.STATIC, "sw.js"), "rb") as f:
+        return web.Response(body=f.read(), content_type="application/javascript", headers={"Cache-Control": "no-cache"})
+
+
 async def manifest(request):
     color = pages.page_color(pages.theme_of(request.app[CFG])[1])
     return web.json_response({
@@ -96,7 +104,7 @@ def make_app(cfg, db, status_obj, started: float = 0.0) -> web.Application:
     app.add_routes([
         web.get("/", index), web.get("/api/status", status),
         web.get("/api/night", night), web.get("/api/trends", trends),
-        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *AI_ROUTES, *EXTRA_ROUTES, *NUDGE_ROUTES, *auth.ROUTES,
+        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *AI_ROUTES, *EXTRA_ROUTES, *NUDGE_ROUTES, *PUSH_ROUTES, web.get("/sw.js", service_worker), *auth.ROUTES,
         web.static("/static/", pages.STATIC), web.static("/themes/", pages.THEMES),
     ])
     return app

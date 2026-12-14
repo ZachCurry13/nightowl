@@ -133,7 +133,7 @@ class AsyncTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_nudge_settings_hide_the_address_and_send_once(self):
         r = await self.client.post("/api/nudges", json={"on": True}, headers=WRITE)
-        self.assertEqual(r.status, 400)                                               # no address yet
+        self.assertEqual(r.status, 200)                                               # the bell and phones need no address
         s = await (await self.client.post("/api/nudges", json={"url": "https://ntfy.example.com/secret-topic", "on": True, "battery": 25}, headers=WRITE)).json()
         self.assertNotIn("secret-topic", str(s))
         self.assertEqual((await self.client.post("/api/nudges", json={"battery": 1}, headers=WRITE)).status, 400)
@@ -169,3 +169,76 @@ class AsyncTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn(b"nightowl/state", got[1])
         with self.assertRaises(ValueError):
             await mqtt.publish("8.8.8.8", 1883, "", "", [])                           # not on your own network
+
+
+class WebPushTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        import tempfile
+        self.tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.tmp.cleanup)
+        self.db = DB(":memory:")
+        cfg = Config("me@example.com", "pw", "world", 60, self.tmp.name, UTC, 8080, "u", "p")
+        self.client = TestClient(TestServer(make_app(cfg, self.db, col.Status(), 1.0)))
+        await self.client.start_server()
+        await sign_in(self.client)
+
+    async def asyncTearDown(self):
+        await self.client.close()
+        self.db.close()
+
+    def phone(self):
+        from cryptography.hazmat.primitives.asymmetric import ec
+        from nightowl import webpush as w
+        key, auth = ec.generate_private_key(ec.SECP256R1()), os.urandom(16)
+        return key, auth, {"endpoint": "https://fcm.googleapis.com/fcm/send/abc", "keys": {"p256dh": w.b64(w.public_bytes(key)), "auth": w.b64(auth)}}
+
+    def test_encryption_round_trip_and_vapid(self):
+        from nightowl import webpush as w
+        key, auth, _ = self.phone()
+        self.assertEqual(w.decrypt(w.encrypt(b"hello", w.public_bytes(key), auth), key, auth), b"hello")
+        with self.assertRaises(ValueError):
+            w.encrypt(b"x" * 4000, w.public_bytes(key), auth)
+        header = w.vapid_header(w.load_or_make_key(self.tmp.name), "https://fcm.googleapis.com/x")
+        self.assertTrue(header.startswith("vapid t=") and ", k=" in header)
+        self.assertEqual(oct(os.stat(os.path.join(self.tmp.name, "vapid.pem")).st_mode & 0o777), "0o600")
+
+    def test_only_browser_push_services_are_allowed(self):
+        from nightowl import webpush as w
+        for ok in ("https://fcm.googleapis.com/x", "https://web.push.apple.com/x", "https://updates.push.services.mozilla.com/x"):
+            self.assertTrue(w.allowed_endpoint(ok), ok)
+        for bad in ("http://fcm.googleapis.com/x", "https://evil.example.com/x", "https://fcm.googleapis.com.evil.com/x", "https://u:p@fcm.googleapis.com/x", "https://127.0.0.1/x"):
+            self.assertFalse(w.allowed_endpoint(bad), bad)
+
+    async def test_subscribe_test_and_bell(self):
+        state = await (await self.client.get("/api/push/state")).json()
+        self.assertTrue(state["key"])
+        _, _, sub = self.phone()
+        self.assertEqual((await self.client.post("/api/push/subscribe", json=sub)).status, 403)         # needs the header
+        self.assertEqual((await self.client.post("/api/push/subscribe", json=sub, headers=WRITE)).status, 200)
+        bad = {**sub, "endpoint": "https://evil.example.com/x"}
+        self.assertEqual((await self.client.post("/api/push/subscribe", json=bad, headers=WRITE)).status, 400)
+        calls = []
+
+        async def fake(key, s, message):
+            calls.append(message)
+            return 410 if len(calls) == 2 else 201
+        with mock.patch("nightowl.webpush.send", fake):
+            self.assertEqual((await (await self.client.post("/api/push/test", json={}, headers=WRITE)).json())["sent"], 1)
+            self.assertEqual((await (await self.client.post("/api/push/test", json={}, headers=WRITE)).json())["gone"], 1)   # unsubscribed phone is forgotten
+        self.assertEqual((await (await self.client.get("/api/push/state")).json())["phones"], 0)
+        self.db.run("INSERT INTO notices (ts, kind, text) VALUES (1, 'battery', 'Low')")
+        self.assertEqual((await (await self.client.get("/api/notices")).json())["unseen"], 1)
+        await self.client.post("/api/notices/seen", json={}, headers=WRITE)
+        self.assertEqual((await (await self.client.get("/api/notices")).json())["unseen"], 0)
+
+    async def test_service_worker_is_public_and_nudger_writes_a_bell_notice(self):
+        anon = TestClient(TestServer(make_app(Config("me@example.com", "pw", "world", 60, self.tmp.name, UTC, 8080, "u", "p"), self.db, col.Status(), 1.0)))
+        await anon.start_server()
+        r = await anon.get("/sw.js")
+        self.assertEqual(r.status, 200)
+        self.assertNotIn("addEventListener(\"fetch\"", await r.text())                                     # no caching of pages or data
+        await anon.close()
+        self.db.set_meta("nudge_on", "1")
+        self.db.insert_many([{"ts": int(time.time()), "hr": None, "battery": 5, "charging": 0}])
+        self.assertEqual(await nudges.Nudger(self.db).tick(), ["battery"])
+        self.assertEqual(self.db.rows("SELECT kind FROM notices")[0]["kind"], "battery")

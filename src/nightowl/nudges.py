@@ -29,11 +29,11 @@ def clean_url(text) -> str:
     return text.strip()[:300]
 
 
-def due(latest: dict | None, now: float, silent_min: int = SILENT_MIN, battery_low: int = BATTERY_LOW) -> dict[str, str]:
-    """Which nudges apply right now, as {name: message}. Charging sock: no nudges (it is on the dock)."""
+def due(latest: dict | None, now: float, silent_min: int = SILENT_MIN, battery_low: int = BATTERY_LOW, state: str = "") -> dict[str, str]:
+    """Which nudges apply right now, as {name: message}. Charging sock: no nudges about it (it is on the dock)."""
+    out = {"login": "Owlet rejected the login. Check the email and password."} if state == "login_rejected" else {}
     if not latest or (latest.get("charging") or 0) > 0:
-        return {}
-    out = {}
+        return out
     if latest.get("battery") is not None and latest["battery"] <= battery_low:
         out["battery"] = f"Sock battery is {round(latest['battery'])}%. Put it on the charger."
     if now - latest["ts"] > silent_min * 60:
@@ -49,27 +49,37 @@ async def send(url: str, message: str) -> None:
 
 
 class Nudger:
-    def __init__(self, db, now=time.time):
-        self.db, self.now, self.sent = db, now, {}
+    def __init__(self, db, status=None, now=time.time, push_key=None):
+        self.db, self.status, self.now, self.push_key, self.sent = db, status, now, push_key, {}
 
     async def tick(self) -> list[str]:
         """One look: send what is due and not recently sent; forget nudges whose cause has cleared."""
-        if self.db.get_meta("nudge_on") != "1" or not self.db.get_meta("nudge_url"):
+        if self.db.get_meta("nudge_on") != "1":
             return []
         now = self.now()
         latest = await asyncio.to_thread(self.db.latest)
-        todo = due(latest, now, int(self.db.get_meta("nudge_silent_min") or SILENT_MIN), int(self.db.get_meta("nudge_battery") or BATTERY_LOW))
+        todo = due(latest, now, int(self.db.get_meta("nudge_silent_min") or SILENT_MIN), int(self.db.get_meta("nudge_battery") or BATTERY_LOW), getattr(self.status, "state", ""))
         self.sent = {k: t for k, t in self.sent.items() if k in todo}
         sent = []
         for name, message in todo.items():
             if now - self.sent.get(name, 0) >= REPEAT_S:
-                try:
-                    await send(self.db.get_meta("nudge_url"), message)
-                    self.sent[name] = now
-                    sent.append(name)
-                except (aiohttp.ClientError, ValueError, TimeoutError) as err:
-                    log.warning("nudge not sent: %s", type(err).__name__)
+                self.sent[name] = now
+                sent.append(name)
+                await asyncio.to_thread(self.db.run, "INSERT INTO notices (ts, kind, text) VALUES (?, ?, ?)", (int(now), name, message))
+                await self._deliver(message)
         return sent
+
+    async def _deliver(self, message: str) -> None:
+        """The bell already has it; also try the push address and every phone. One failing never blocks the others."""
+        url = self.db.get_meta("nudge_url")
+        if url:
+            try:
+                await send(url, message)
+            except (aiohttp.ClientError, ValueError, TimeoutError) as err:
+                log.warning("nudge not sent to the push address: %s", type(err).__name__)
+        if self.push_key:
+            from .push_send import push_all
+            await push_all(self.push_key(), self.db, {"title": "NightOwl", "body": message})
 
     async def run(self) -> None:
         while True:

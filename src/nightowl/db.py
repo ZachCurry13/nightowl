@@ -34,6 +34,12 @@ CREATE TABLE IF NOT EXISTS api_keys (   -- access keys: only a hash of the key i
 CREATE TABLE IF NOT EXISTS night_notes (   -- tags and a note for one night (the date the night starts on)
   night TEXT PRIMARY KEY, tags TEXT NOT NULL DEFAULT '', note TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS push_subs (   -- phones that turned on notifications (the keys are secrets: keep them out of reports)
+  id INTEGER PRIMARY KEY AUTOINCREMENT, endpoint TEXT NOT NULL UNIQUE, p256dh TEXT NOT NULL, auth TEXT NOT NULL, created INTEGER NOT NULL
+);
+CREATE TABLE IF NOT EXISTS notices (   -- the bell: what NightOwl noticed
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL, seen INTEGER NOT NULL DEFAULT 0
+);
 CREATE TABLE IF NOT EXISTS tests (   -- signal tests: one place, one time window
   id INTEGER PRIMARY KEY AUTOINCREMENT, location TEXT NOT NULL,
   start_ts INTEGER NOT NULL, end_ts INTEGER NOT NULL, stopped INTEGER NOT NULL DEFAULT 0

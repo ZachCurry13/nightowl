@@ -18,6 +18,7 @@ from .owlet import Reader, TokenFileError, TokenStore
 from .logstore import DBLogHandler
 from .mqtt import Publisher
 from .nudges import Nudger
+from .push_routes import push_key
 from .web import make_app
 
 log = logging.getLogger("nightowl")
@@ -71,7 +72,8 @@ async def main() -> int:
     elif len(cfg.web_password) < 12:
         log.warning("NIGHTOWL_PASSWORD is shorter than 12 characters; use a longer one before exposing this online.")
 
-    runner = web.AppRunner(make_app(cfg, db, status, started), access_log=None)
+    app = make_app(cfg, db, status, started)
+    runner = web.AppRunner(app, access_log=None)
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", cfg.port).start()
     log.info("NightOwl running: poll every %d s, dashboard on port %d", cfg.poll_seconds, cfg.port)
@@ -80,7 +82,7 @@ async def main() -> int:
     for sig in (signal.SIGINT, signal.SIGTERM):
         asyncio.get_running_loop().add_signal_handler(sig, stop.set)
     task = asyncio.create_task(collector.run()) if collector else None
-    extras = [asyncio.create_task(Nudger(db).run())] if db and can_write else []
+    extras = [asyncio.create_task(Nudger(db, status, push_key=lambda: push_key(app)).run())] if db and can_write else []
     if db and cfg.mqtt_host:
         extras.append(asyncio.create_task(Publisher(cfg, db).run()))
     history = asyncio.create_task(run_backfill(cfg, reader, db, status)) if collector and cfg.backfill else None

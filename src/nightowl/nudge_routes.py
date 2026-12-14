@@ -32,8 +32,6 @@ async def nudges_post(request):
     except (ValueError, TypeError) as err:
         raise web.HTTPBadRequest(text=str(err)) from None
     if "on" in body:
-        if body["on"] is True and not db.get_meta("nudge_url"):
-            raise web.HTTPBadRequest(text="Add a push address first.")
         await asyncio.to_thread(db.set_meta, "nudge_on", "1" if body["on"] is True else "0")
     return web.json_response(await asyncio.to_thread(_state, db))
 
