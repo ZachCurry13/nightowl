@@ -3,8 +3,8 @@ import { api, make } from "./api.js";
 // Device page: optional push messages for a low sock battery and for missing readings.
 export function nudgeCard(s, reload) {
   const card = make("div", "card");
-  card.append(make("h2", "", "Phone nudges (optional)"),
-    make("p", "sub", "Sends a short push message through a service such as ntfy when the sock battery is low or readings stop. Messages hold no health values. It never replaces the Owlet app's alarms. The address is sent to whatever service you choose, so use a secret topic name."));
+  card.append(make("h2", "", "Alert rules and push address"),
+    make("p", "sub", "Turns on the alerts (the bell and Phone notifications above) for a low sock battery, no readings, and a rejected Owlet login. The push address is optional: a service such as ntfy. It is sent to whatever service you choose, so use a secret topic name. Messages hold no health values. This never replaces the Owlet app's alarms."));
   const on = make("input"); on.type = "checkbox"; on.checked = s.on;
   const l = make("label", "check"); l.append("Send nudges", on);
   const url = make("input"); url.placeholder = s.url_set ? "Address saved (type a new one to replace it)" : "https://ntfy.sh/your-secret-topic"; url.setAttribute("aria-label", "Push address");

@@ -12,7 +12,7 @@ from .webcommon import CFG, json_body
 
 log = logging.getLogger("nightowl")
 SESSIONS, LOGINS = web.AppKey("sessions"), web.AppKey("logins")
-PUBLIC = {"/healthz", "/login", "/api/login", "/static/login.js", "/static/theme.js", "/static/icon-192.png"} | set(share_routes.PUBLIC_FILES)
+PUBLIC = {"/healthz", "/login", "/api/login", "/static/login.js", "/static/theme.js", "/static/icon-192.png", "/sw.js"} | set(share_routes.PUBLIC_FILES)
 
 
 def cookie_name(cfg) -> str:

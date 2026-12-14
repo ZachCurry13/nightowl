@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.7.0. Read this first when picking the project up.
+State as of release 0.8.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -18,7 +18,10 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
 
-## 0.7.0 adds
+## 0.8.0 adds
+Settings page (Device renamed, five sections), Web Push phone notifications (new dependency `cryptography`; sw.js; vapid.pem in the config folder; push_subs and notices tables), the bell, and a rejected-login alert. Encryption checked against an independent library (http_ece) and by round trip. NOT tried: delivery to a real phone (Android battery saver, iPhone Home Screen), the real FCM/Apple services, the container build with the new dependency.
+
+## 0.7.0 added
 Night notes and tags, what-changed-this-week, phone nudges (ntfy style, off), CSV export/import and database backup, skin-unit check, month picture card, MQTT/Home Assistant publisher (off unless NIGHTOWL_MQTT_HOST), OWLET_SOCK to pick a sock. Tested offline plus a browser check on made-up nights. NOT tried: a real push service, a real broker or Home Assistant, a second sock, a real thermometer check, real downloads of the CSV/backup, real phone. Side-by-side babies are not built (run two copies).
 
 ## 0.6.0 added

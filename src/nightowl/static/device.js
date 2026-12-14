@@ -5,6 +5,7 @@ import { keysCard } from "./keycard.js";
 import { compareSettingsCard } from "./comparecard.js";
 import { aiCard } from "./aicard.js";
 import { nudgeCard } from "./nudgecard.js";
+import { phoneCard } from "./phonecard.js";
 import { dataCard, skinCard } from "./datacard.js";
 
 const LABELS = ["back", "side", "tummy", "off", "unsure"];
@@ -57,6 +58,8 @@ function reportsCard(reps) {
   return card;
 }
 
+let section = "Device";
+
 export async function loadDevice() {
   const [dev, st] = await Promise.all([api("/api/device"), api("/api/status")]);
   const cards = [];
@@ -64,14 +67,18 @@ export async function loadDevice() {
   info.append(make("h2", "", "Sock and base station"),
     make("p", "sub", d ? `Model ${d.model || "?"} · firmware ${d.firmware || "?"} · generation ${d.generation ?? "?"}` : "Not connected yet."),
     make("p", "sub", `Last reading ${ago(dev.latest_age)} · app status: ${st.state}`));
-  cards.push(info,
-    chartCard("Battery", "last 48 hours, %", dev.battery.map((p) => ({ t: p.t, v: p.v })), "--good", (v) => v.toFixed(0)),
-    chartCard("Signal strength", "last 48 hours; scale unverified", dev.signal.map((p) => ({ t: p.t, v: p.v })), "--line-oxygen", (v) => v.toFixed(0)),
-    positionCard(await api("/api/position")), compareSettingsCard(await api("/api/compare/settings"), loadDevice), aiCard(loadDevice), nudgeCard(await api("/api/nudges"), loadDevice), await skinCard(loadDevice), dataCard());
-  cards.push(reportsCard(await api("/api/reports")), keysCard(await api("/api/keys"), loadDevice));
   const logs = await api("/api/logs?n=100"), box = make("details", "card");
   box.append(make("summary", "", `Recent log (${logs.length} lines)`));
   box.append(make("pre", "log", logs.map((l) => `${clockTime(l.ts)} ${l.level} ${l.msg}`).join("\n") || "Nothing logged yet."));
-  cards.push(box);
-  $("#device").replaceChildren(...cards);
+  const groups = {
+    Device: [info, chartCard("Battery", "last 48 hours, %", dev.battery.map((p) => ({ t: p.t, v: p.v })), "--good", (v) => v.toFixed(0)),
+      chartCard("Signal strength", "last 48 hours; scale unverified", dev.signal.map((p) => ({ t: p.t, v: p.v })), "--line-oxygen", (v) => v.toFixed(0)), positionCard(await api("/api/position")), await skinCard(loadDevice), box],
+    Alerts: [await phoneCard(loadDevice), nudgeCard(await api("/api/nudges"), loadDevice)],
+    Insights: [compareSettingsCard(await api("/api/compare/settings"), loadDevice), aiCard(loadDevice)],
+    Data: [dataCard()],
+    Access: [reportsCard(await api("/api/reports")), keysCard(await api("/api/keys"), loadDevice)],
+  };
+  const bar = make("div", "chips");
+  for (const name of Object.keys(groups)) { const b = make("button", "chip" + (name === section ? " on" : ""), name); b.onclick = () => { section = name; loadDevice(); }; bar.append(b); }
+  $("#device").replaceChildren(bar, ...groups[section]);
 }

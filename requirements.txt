@@ -1,2 +1,3 @@
 aiohttp==3.14.5
 tzdata
+cryptography==51.0.1
