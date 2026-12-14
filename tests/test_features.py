@@ -292,3 +292,7 @@ class FrontEndWiringTests(unittest.TestCase):
         for needle in ('id="report-btn"', 'id="report-top"', 'id="report"'):
             self.assertIn(needle, html)
         self.assertIn("Copy report", open(os.path.join(self.base, "report.js"), encoding="utf-8").read())
+
+    def test_height_only_resize_does_not_rebuild_the_page(self):   # the phone keyboard opening wiped typed text and checkboxes
+        text = open(os.path.join(self.base, "app.js"), encoding="utf-8").read()
+        self.assertIn("innerWidth === lastWidth", text)

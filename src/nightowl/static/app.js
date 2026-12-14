@@ -115,11 +115,16 @@ $("#date").addEventListener("change", (e) => e.target.value && loadNight(e.targe
 $("#days").addEventListener("change", loadTrends);
 $("#night-share").addEventListener("click", () => openShare($("#night-sheet"), { kind: "night", date: nightDate }, `the night of ${nightDate}`));
 
-// Charts are drawn at the screen width, so redraw when the window or phone orientation changes.
-let resizeTimer;
+// Charts are drawn at the screen width, so redraw when the width changes (a window resize or turning the phone).
+// Height-only changes (the phone keyboard opening, the address bar hiding) must not redraw: that rebuilt the page and wiped what was typed.
+let resizeTimer, lastWidth = innerWidth;
 window.addEventListener("resize", () => {
   clearTimeout(resizeTimer);
-  resizeTimer = setTimeout(() => loaders[tab]().catch(() => {}), 250);
+  resizeTimer = setTimeout(() => {
+    if (innerWidth === lastWidth) return;
+    lastWidth = innerWidth;
+    loaders[tab]().catch(() => {});
+  }, 250);
 });
 
 $("#bedside-on").addEventListener("click", startBedside);
