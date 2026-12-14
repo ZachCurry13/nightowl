@@ -9,10 +9,16 @@ from . import norms, recap, stats
 from .webcommon import CFG, db_of, json_body, require_admin
 
 
+def ai_choice(db, cfg) -> tuple[str, str]:
+    """The AI server and model: the ones chosen in the app win over the environment settings."""
+    return db.get_meta("ai_url") or cfg.ollama_url, db.get_meta("ai_model") or cfg.ollama_model
+
+
 def _settings(request) -> dict:
     db, cfg = db_of(request), request.app[CFG]
+    url, model = ai_choice(db, cfg)
     return {"on": db.get_meta("compare_on") == "1", "birthdate": db.get_meta("compare_birthdate") or "",
-            "ai": db.get_meta("compare_ai") == "1", "ai_available": bool(cfg.ollama_url and cfg.ollama_model and recap.is_local(cfg.ollama_url))}
+            "ai": db.get_meta("compare_ai") == "1", "ai_available": bool(url and model and recap.is_local(url))}
 
 
 async def settings_get(request):
@@ -65,13 +71,14 @@ async def compare_get(request):
 async def explain_post(request):
     require_admin(request)
     db, cfg = db_of(request), request.app[CFG]
-    if db.get_meta("compare_ai") != "1" or not (cfg.ollama_url and cfg.ollama_model):
+    url, model = ai_choice(db, cfg)
+    if db.get_meta("compare_ai") != "1" or not (url and model):
         raise web.HTTPBadRequest(text="The AI explanation is switched off or not set up.")
     result = await asyncio.to_thread(_compare, request, _day(request))
     if not result or not result["enough"]:
         raise web.HTTPBadRequest(text="Not enough sleep data for that night.")
     try:
-        text = await recap.explain(cfg.ollama_url, cfg.ollama_model, result)
+        text = await recap.explain(url, model, result)
     except (ValueError, OSError, asyncio.TimeoutError) as err:
         raise web.HTTPBadGateway(text=f"AI explanation failed: {err}") from None
     except Exception as err:   # aiohttp client errors and bad JSON from the model server
