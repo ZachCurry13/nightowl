@@ -5,9 +5,10 @@ import time
 
 from aiohttp import web
 
-from . import auth, cache, insights, pages, stats
+from . import __version__, auth, cache, insights, pages, stats
 from .api_routes import ROUTES
 from .secure import headers_mw
+from .compare_routes import ROUTES as COMPARE_ROUTES
 from .key_routes import ROUTES as KEY_ROUTES
 from .share_routes import ROUTES as SHARE_ROUTES
 from .stats import SLEEP_NAMES
@@ -24,7 +25,7 @@ async def status(request):
     latest = await asyncio.to_thread(db_of(request).latest)
     now = time.time()
     return web.json_response({
-        "state": st.state, "detail": st.detail, "poll_seconds": cfg.poll_seconds,
+        "version": __version__, "state": st.state, "detail": st.detail, "poll_seconds": cfg.poll_seconds,
         "test_running": st.fast_until > now,
         "backfill": st.backfill, "has_history": await asyncio.to_thread(db_of(request).has_history),
         "seconds_since_ok": None if st.last_ok is None else round(now - st.last_ok),
@@ -89,7 +90,7 @@ def make_app(cfg, db, status_obj, started: float = 0.0) -> web.Application:
     app.add_routes([
         web.get("/", index), web.get("/api/status", status),
         web.get("/api/night", night), web.get("/api/trends", trends),
-        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *auth.ROUTES,
+        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *auth.ROUTES,
         web.static("/static/", pages.STATIC), web.static("/themes/", pages.THEMES),
     ])
     return app

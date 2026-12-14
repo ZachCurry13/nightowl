@@ -10,6 +10,7 @@ import { refreshLive } from "./live.js";
 import "./errors.js";
 import { setupNav } from "./nav.js";
 import { openReport } from "./report.js";
+import { compareNightCard } from "./comparecard.js";
 
 function tile(parent, label, value, sub = "", cls = "") {
   const card = document.createElement("div");
@@ -39,6 +40,13 @@ function fillLegend() {
 let nightDate = null;
 const shift = (iso, days) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + days); return d.toLocaleDateString("en-CA"); };
 
+async function showCompare(date) {
+  try {
+    const card = await compareNightCard(date, (await api("/api/compare/settings")).ai);
+    if (date === nightDate) $("#night-compare").replaceChildren(...(card ? [card] : []));
+  } catch { $("#night-compare").replaceChildren(); }
+}
+
 async function loadNight(date) {
   const data = await api("/api/night" + (date ? `?date=${date}` : ""));
   nightDate = data.date;
@@ -48,6 +56,7 @@ async function loadNight(date) {
   nightChart($("#chart-night"), data);
   nightExtras(data);
   $("#night-sheet").replaceChildren();
+  showCompare(nightDate);
   const sum = $("#night-summary"), m = data.summary;
   sum.replaceChildren();
   tile(sum, "Time asleep", hm(m.asleep_min));
