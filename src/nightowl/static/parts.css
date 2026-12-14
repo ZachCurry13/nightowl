@@ -98,3 +98,8 @@ section > * { min-width: 0; }
 .link-box { font: 13px ui-monospace, monospace; word-break: break-all; background: var(--page); padding: 8px; border-radius: 8px; user-select: all; }
 .chip.on { border-color: var(--main-button); color: var(--main-button); }
 .shared-note { text-align: center; color: var(--text-muted); font-size: 13px; margin: 0 0 8px; }
+/* Report a problem */
+.overlay { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, .6); display: grid; place-items: center; padding: 16px; }
+.overlay[hidden] { display: none; }
+.report-panel { width: min(520px, 100%); max-height: 90vh; overflow: auto; }
+.report-panel textarea, .report-text { width: 100%; max-width: none; font: 12px/1.4 ui-monospace, monospace; }
