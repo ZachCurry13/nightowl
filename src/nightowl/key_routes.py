@@ -6,7 +6,7 @@ import time
 
 from aiohttp import web
 
-from . import keys, reports, signal_test, stats
+from . import insights, keys, reports, signal_test, stats
 from .auth import LOGINS
 from .secure import client_ip
 from .webcommon import CFG, STARTED, STATUS, db_of, json_body, require_admin
@@ -69,6 +69,13 @@ def _diagnostics(request) -> dict:
         bundle["recent_log"] = bundle.get("recent_log", [])[-60:]
         open_reports.append({**r, "bundle": bundle})
     out["open_reports"] = open_reports
+    today = stats.current_night(now, app[CFG].tz)
+    out["body_position"] = {"start_of_sleep": insights.start_of_sleep_codes(db, today, app[CFG].tz), "by_code": insights.code_profile(db, today, app[CFG].tz),
+                            "labels": insights.get_labels(db)}
+    try:
+        out["owlet_properties"] = json.loads(db.get_meta("property_probe") or "[]")   # names and shapes only, never values
+    except ValueError:
+        out["owlet_properties"] = []
     return out
 
 

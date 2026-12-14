@@ -62,3 +62,25 @@ def set_label(db, code: int, label: str) -> dict:
     labels[str(int(code))] = label
     db.set_meta("bp_labels", json.dumps(labels))
     return labels
+
+
+def code_profile(db, today: dt.date, tz, nights: int = 30) -> dict:
+    """Per `bp` code, what the other numbers look like while it is showing: how often a heart rate is present, the average heart
+    rate and movement, and how often he is asleep. Totals only, no readings. Helps tell "on his back" from "off" from "tummy"."""
+    acc: dict[int, dict] = {}
+    for i in range(nights):
+        for r in db.between(*stats.night_window(today - dt.timedelta(days=i), tz)):
+            if r["bp"] is None:
+                continue
+            a = acc.setdefault(r["bp"], {"n": 0, "hr_n": 0, "hr": 0.0, "mv_n": 0, "mv": 0.0, "asleep": 0})
+            a["n"] += 1
+            a["asleep"] += r["sleep"] in stats.ASLEEP
+            if r["hr"] is not None:
+                a["hr_n"] += 1
+                a["hr"] += r["hr"]
+            if r["movement"] is not None:
+                a["mv_n"] += 1
+                a["mv"] += r["movement"]
+    return {str(k): {"readings": a["n"], "with_heart_rate": round(a["hr_n"] / a["n"], 2), "avg_hr": round(a["hr"] / a["hr_n"], 1) if a["hr_n"] else None,
+                     "avg_movement": round(a["mv"] / a["mv_n"], 2) if a["mv_n"] else None, "asleep_share": round(a["asleep"] / a["n"], 2)}
+            for k, a in sorted(acc.items())}

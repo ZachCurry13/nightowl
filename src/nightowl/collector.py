@@ -1,5 +1,6 @@
 """The poll loop. Gentle by design: errors slow it down, bad logins stop it for an hour."""
 import asyncio
+import json
 import logging
 import random
 import time
@@ -44,6 +45,7 @@ class Collector:
         self.base, self.reader, self.db, self.status, self.now = base, reader, db, status, now
         self.on_fail = on_fail
         self._relogged = False
+        self._probe = ""
 
     def _fail(self, state: str, detail: str, wait: float) -> float:
         self.status.failures += 1
@@ -55,6 +57,17 @@ class Collector:
             except Exception:  # reporting must never stop polling
                 log.exception("could not open an automatic report")
         return wait
+
+    async def _remember_properties(self) -> None:
+        """Keep the shape of the sock's properties (names only) so we can see what Owlet offers; never stops polling."""
+        probe = getattr(self.reader, "property_probe", None)
+        try:
+            text = json.dumps(probe()) if probe else ""
+            if text and text != self._probe and self.db and not self.db.read_only:
+                await asyncio.to_thread(self.db.set_meta, "property_probe", text)
+                self._probe = text
+        except Exception:
+            log.exception("could not record the property list")
 
     async def step(self) -> float:
         """One poll. Returns how many seconds to wait before the next."""
@@ -69,6 +82,7 @@ class Collector:
                 st.state, st.detail, st.failures, st.last_ok = "ok", "", 0, self.now()
             self._relogged = False
             st.device = getattr(self.reader, "info", None)
+            await self._remember_properties()
             return next_delay(min(self.base, FAST) if self.now() < st.fast_until else self.base, 0)
         except OwletRateLimitError as err:
             return self._fail("error", "Owlet asked us to slow down",

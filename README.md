@@ -123,7 +123,16 @@ This is a rough guide, not medical advice, and the sock's numbers are not clinic
 
 **Optional plain-words explanation, with guided setup:** on the Device page, **AI setup** finds an [Ollama](https://ollama.com) server on your own network (it tries `ollama`, `host.docker.internal`, `127.0.0.1` and the container's gateway on ports 11434 and 30068, or an address you type), lists the models it has, marks which suggested models fit its graphics card (a model needs its file size plus about 1.5 GB spare to run fast), installs one with a progress bar after you confirm the download, runs a tiny **Test**, and offers **Check on my nights**, which runs the explanation on up to three real recent nights and flags invented numbers, empty or long answers, and a missing doctor mention. Then tick the AI box in the comparison card. Only age in months, the averages and the ranges are sent; the app refuses addresses outside your own network. `NIGHTOWL_OLLAMA_URL` and `NIGHTOWL_OLLAMA_MODEL` still work as a starting choice; what you pick in the app wins.
 
+**Model update check:** with a model chosen, **Check for a newer version** asks Ollama's public model library (`registry.ollama.ai`) whether a newer version exists; only the model's name leaves your network. Nothing updates by itself. **Update (keeps a copy)** first copies the current version under a second name (`<model>-nightowl-backup`), downloads the newer one, then runs **Check on my nights** automatically. **Go back to ...** switches to the kept copy. The copy uses disk only for what changed and is never deleted by NightOwl.
+
 What this does not do: it never swaps or updates models by itself, the suggested-model list is hand-written (reviewed 2026-09-24, sizes not rechecked), and the checks catch only the mistakes listed, so read the answers yourself. It was tried against one real 7B model on made-up nights only.
+
+## Owlet summaries and body position (for diagnosing)
+
+Two read-only extras appear in `GET /api/access/diagnostics`:
+
+- `owlet_properties`: the names, types, sizes and (for JSON text) key names of everything the sock's cloud account exposes, never values. It is recorded while polling. Its purpose is to learn whether Owlet's own nightly summaries are reachable at all; they are not imported yet because their format is unknown.
+- `body_position`: for each `bp` code, how often a heart rate is present, average heart rate and movement, and how often he is asleep, plus which codes show first when he is put down on his back. Totals only, no readings. This is the evidence for naming the codes (the labels are still set by hand on the Device page).
 
 ## Which version am I on?
 
@@ -141,13 +150,13 @@ Open `http://<host>:8080`. `/healthz` answers `ok` without a login.
 
 ## TrueNAS SCALE (untested; menu names vary by version)
 
-The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.5.0`. It is not verified
+The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.6.0`. It is not verified
 that it starts correctly yet. If the package is private, make it public in its GitHub package settings, or sign in
 to `ghcr.io` on the NAS with a token that can read packages.
 
 1. Nothing to build: the compose file already points at the published image.
-   (To build it yourself instead: `docker build -t nightowl:0.5.0 .`, `docker save nightowl:0.5.0 | gzip > nightowl.tar.gz`,
-   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.5.0`.)
+   (To build it yourself instead: `docker build -t nightowl:0.6.0 .`, `docker save nightowl:0.6.0 | gzip > nightowl.tar.gz`,
+   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.6.0`.)
 2. Check that the image can be pulled before continuing.
 3. Create two folders (datasets) for `/config` and `/data` and give your chosen user and group write access
    (TrueNAS docs use `568:568`, the `apps` user). Do not open the folder to everyone.

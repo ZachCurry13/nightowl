@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.5.0. Read this first when picking the project up.
+State as of release 0.6.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -18,7 +18,10 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
 
-## 0.5.0 adds
+## 0.6.0 adds
+Model update check with a kept backup copy and go-back (manual; nothing automatic; checked against the real library once: reported up to date for an installed model, so the digest logic matches). Property-shape probe and body-position profile in access-key diagnostics, to decide the Owlet-summary import and the bp names from real data. NOT built: the summary import itself (format unknown) and bp decoding (needs real nights read through the diagnostics). A real model update/pull and the backup copy were only tested against a fake server.
+
+## 0.5.0 added
 Guided local AI setup on the Device page (find Ollama, fit labels, install with progress after confirm, test, check on real nights). Tried against one real local model (qwen2.5:7b) on made-up nights: 6 of 6 answers passed the checks after the prompt was tightened; an earlier prompt had 1 of 3 garble the age. Not tried: other models, real nights, a Docker network. No auto-swap or auto-update of models exists.
 
 ## 0.4.0 added

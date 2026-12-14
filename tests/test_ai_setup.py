@@ -12,7 +12,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 from aiohttp import web  # noqa: E402
 from aiohttp.test_utils import TestClient, TestServer  # noqa: E402
 
-from nightowl import ai_setup, recap, stats  # noqa: E402
+from nightowl import ai_setup, ai_updates, recap, stats  # noqa: E402
 from nightowl import collector as col  # noqa: E402
 from nightowl.config import Config  # noqa: E402
 from nightowl.db import DB  # noqa: E402
@@ -54,11 +54,16 @@ class FakeOllama:
     def __init__(self):
         self.loaded = []
         app = web.Application()
-        app.add_routes([web.get("/api/tags", self.tags), web.get("/api/ps", self.ps), web.post("/api/generate", self.generate), web.post("/api/pull", self.pull)])
+        app.add_routes([web.get("/api/tags", self.tags), web.get("/api/ps", self.ps), web.post("/api/generate", self.generate), web.post("/api/pull", self.pull), web.post("/api/copy", self.copy)])
+        self.copies = []
         self.server = TestServer(app)
 
     async def tags(self, request):
-        return web.json_response({"models": [{"name": "llama3.2:latest", "size": 2 * GIB}]})
+        return web.json_response({"models": [{"name": "llama3.2:latest", "size": 2 * GIB, "digest": "sha256:old"}]})
+
+    async def copy(self, request):
+        self.copies.append(await request.json())
+        return web.Response(status=200)
 
     async def ps(self, request):
         return web.json_response({"models": self.loaded})
@@ -142,6 +147,19 @@ class SetupRouteTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(out[0]["problems"], [])
         r = await self.post(f"/api/compare/explain?date={DAY}")
         self.assertEqual(r.status, 200)
+
+    async def test_update_check_keeps_a_copy_and_can_go_back(self):
+        await self.post("/api/ai/choose", url=self.fake.url, model="llama3.2")
+        with mock.patch.object(ai_updates, "remote_digest", mock.AsyncMock(return_value="new")):
+            self.assertEqual(await (await self.post("/api/ai/update-check")).json(), {"ok": True, "newer": True})
+        with mock.patch.object(ai_updates, "remote_digest", mock.AsyncMock(return_value="old")):
+            self.assertFalse((await (await self.post("/api/ai/update-check")).json())["newer"])
+        self.assertEqual((await self.post("/api/ai/update")).status, 400)                    # needs confirm
+        self.assertEqual((await self.post("/api/ai/rollback")).status, 400)                  # nothing kept yet
+        self.assertEqual((await self.post("/api/ai/update", confirm=True)).status, 200)
+        self.assertEqual(self.fake.copies, [{"source": "llama3.2", "destination": "llama3.2-nightowl-backup"}])
+        self.assertEqual((await (await self.post("/api/ai/rollback")).json())["model"], "llama3.2-nightowl-backup")
+        self.assertEqual((await (await self.client.get("/api/ai/state")).json())["model"], "llama3.2-nightowl-backup")
 
     async def test_needs_login(self):
         anon = TestClient(self.client.server)

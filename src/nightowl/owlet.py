@@ -142,6 +142,24 @@ class Reader:
         s = self._sock
         return None if s is None else {"model": s.model, "firmware": s.sw_version, "generation": s.version}
 
+    def property_probe(self) -> list[dict]:
+        """What the account's sock offers beyond live vitals: each property's name, type, size and, for JSON text, its key
+        names. Never values, so nothing private is kept. Used to learn whether Owlet's own nightly summaries are reachable."""
+        out = []
+        for name, prop in sorted((self._sock.raw_properties if self._sock else {}).items())[:80]:
+            if not isinstance(prop, dict):
+                continue
+            value, keys = prop.get("value"), None
+            if isinstance(value, str) and value[:1] in "{[":
+                try:
+                    data = json.loads(value)
+                    keys = sorted(data)[:40] if isinstance(data, dict) else f"list of {len(data)}"
+                except ValueError:
+                    pass
+            out.append({"name": str(name)[:60], "type": str(prop.get("base_type", ""))[:20], "chars": len(str(value)) if value is not None else 0,
+                        "keys": keys, "updated": str(prop.get("data_updated_at", ""))[:25]})
+        return out
+
     @property
     def ready(self) -> bool:
         return self._sock is not None
