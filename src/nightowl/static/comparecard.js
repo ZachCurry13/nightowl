@@ -1,4 +1,5 @@
 import { api, make } from "./api.js";
+import { field, fold, saveOnChange, toast } from "./fold.js";
 
 const WORDS = { inside: "inside the usual range", below: "below the usual range", above: "above the usual range" };
 
@@ -6,7 +7,7 @@ const WORDS = { inside: "inside the usual range", below: "below the usual range"
 export function compareSettingsCard(s, reload) {
   const card = make("div", "card");
   card.append(make("h2", "", "Compare to typical for his age"),
-    make("p", "sub", "Off by default. Compares last night's sleeping heart rate and oxygen with published usual ranges for his age. A rough guide, not medical advice. The birthdate stays on this server only."));
+    make("p", "sub", "A rough guide, not medical advice. Off by default. Compares last night's sleeping heart rate and oxygen with published usual ranges for his age. A rough guide, not medical advice. The birthdate stays on this server only."));
   const on = make("input"); on.type = "checkbox"; on.checked = s.on;
   const date = make("input"); date.type = "date"; date.value = s.birthdate; date.setAttribute("aria-label", "Birthdate");
   const ai = make("input"); ai.type = "checkbox"; ai.checked = s.ai; ai.disabled = !s.ai_available;
@@ -15,11 +16,12 @@ export function compareSettingsCard(s, reload) {
   l1.append(on, " Show the comparison");
   l2.append(ai, s.ai_available ? " Add a plain-words explanation from the AI on your own network (only numbers are sent, never his birthdate)" : " Plain-words AI explanation (not set up; see the README)");
   save.onclick = async () => {
-    try { await api("/api/compare/settings", { on: on.checked, birthdate: date.value, ai: ai.checked }); msg.textContent = "Saved."; reload(); }
+    try { await api("/api/compare/settings", { on: on.checked, birthdate: date.value, ai: ai.checked }); toast("Saved"); reload(); }
     catch (e) { msg.textContent = e.message; }
   };
-  card.append(l1, make("label", "sub", "Birthdate "), date, l2, save, msg);
-  return card;
+  saveOnChange(save, on, date, ai);
+  card.append(l1, field("Birthdate", date), l2, save, msg);
+  return fold(card, s.on ? "On" : "Off");
 }
 
 // Night page: null when the option is off.

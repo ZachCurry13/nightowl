@@ -6,6 +6,7 @@ import { compareSettingsCard } from "./comparecard.js";
 import { aiCard } from "./aicard.js";
 import { nudgeCard } from "./nudgecard.js";
 import { phoneCard } from "./phonecard.js";
+import { fold } from "./fold.js";
 import { dataCard, skinCard } from "./datacard.js";
 
 const LABELS = ["back", "side", "tummy", "off", "unsure"];
@@ -58,7 +59,7 @@ function reportsCard(reps) {
   return card;
 }
 
-let section = "Device";
+let section = localStorage.getItem("nightowl-settings-section") || "Device";
 
 export async function loadDevice() {
   const [dev, st] = await Promise.all([api("/api/device"), api("/api/status")]);
@@ -70,15 +71,21 @@ export async function loadDevice() {
   const logs = await api("/api/logs?n=100"), box = make("details", "card");
   box.append(make("summary", "", `Recent log (${logs.length} lines)`));
   box.append(make("pre", "log", logs.map((l) => `${clockTime(l.ts)} ${l.level} ${l.msg}`).join("\n") || "Nothing logged yet."));
+  const [pos, nud, reps, skin, push] = await Promise.all([api("/api/position"), api("/api/nudges"), api("/api/reports"), skinCard(loadDevice), api("/api/push/state").catch(() => ({ phones: 0 }))]);
   const groups = {
     Device: [info, chartCard("Battery", "last 48 hours, %", dev.battery.map((p) => ({ t: p.t, v: p.v })), "--good", (v) => v.toFixed(0)),
-      chartCard("Signal strength", "last 48 hours; scale unverified", dev.signal.map((p) => ({ t: p.t, v: p.v })), "--line-oxygen", (v) => v.toFixed(0)), positionCard(await api("/api/position")), await skinCard(loadDevice), box],
-    Alerts: [await phoneCard(loadDevice), nudgeCard(await api("/api/nudges"), loadDevice)],
-    Insights: [compareSettingsCard(await api("/api/compare/settings"), loadDevice), aiCard(loadDevice)],
-    Data: [dataCard()],
-    Access: [reportsCard(await api("/api/reports")), keysCard(await api("/api/keys"), loadDevice)],
+      chartCard("Signal strength", "last 48 hours; scale unverified", dev.signal.map((p) => ({ t: p.t, v: p.v })), "--line-oxygen", (v) => v.toFixed(0)), fold(positionCard(pos), `${Object.keys(pos.labels).length} of ${Object.keys(pos.totals).length} codes labeled`), fold(skin, "Check the unit with a thermometer"), box],
+    Alerts: [await phoneCard(loadDevice), nudgeCard(nud, loadDevice)],
+    Insights: [compareSettingsCard(await api("/api/compare/settings"), loadDevice), fold(aiCard(loadDevice), "Optional")],
+    Data: [fold(dataCard(), "Export, import, backup")],
+    Access: [fold(reportsCard(reps), reps.length ? `${reps.length} open` : "None open"), keysCard(await api("/api/keys"), loadDevice)],
   };
-  const bar = make("div", "chips");
-  for (const name of Object.keys(groups)) { const b = make("button", "chip" + (name === section ? " on" : ""), name); b.onclick = () => { section = name; loadDevice(); }; bar.append(b); }
+  const dots = { Device: st.state === "ok" ? "good" : "warn", Alerts: nud.on ? (push.phones || nud.url_set ? "good" : "warn") : null, Access: reps.length ? "warn" : null };
+  const bar = make("div", "chips tabs-bar");
+  for (const name of Object.keys(groups)) {
+    const b = make("button", "chip" + (name === section ? " on" : ""), name);
+    if (dots[name]) b.append(make("i", "dot" + (dots[name] === "warn" ? " warn" : "")));
+    b.onclick = () => { section = name; localStorage.setItem("nightowl-settings-section", name); loadDevice(); }; bar.append(b);
+  }
   $("#device").replaceChildren(bar, ...groups[section]);
 }

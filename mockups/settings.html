@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NightOwl: Settings layout mock-up (not the app)</title>
+<style>
+/* Mock-up only. Same role names as the themes README. */
+:root{--page:#0f1424;--card:#171d33;--card-edge:#2a3150;--text:#e8ebf7;--text-muted:#a2a9c6;--main-button:#f0b44c;--main-button-text:#2a1c00;--tonal:#2d3555;--good:#5ed39a;--warning:#ff6b6b}
+*{box-sizing:border-box}body{margin:0;background:#1a1a1a;color:var(--text);font:16px/1.5 Roboto,system-ui,sans-serif}
+.stage{display:flex;gap:28px;flex-wrap:wrap;justify-content:center;padding:24px}
+figure{margin:0;color:#ccc;font:14px system-ui;max-width:390px}figcaption{margin:8px 4px}
+.phone{width:390px;min-height:760px;background:var(--page);border-radius:28px;border:6px solid #333;padding:14px;position:relative}
+.tabs{display:flex;gap:8px;overflow-x:auto;position:sticky;top:0;background:var(--page);padding:4px 0 10px;margin-bottom:6px}
+.chip{border:0;background:var(--tonal);color:var(--text);border-radius:20px;height:36px;padding:0 16px;white-space:nowrap;font-size:14px;display:flex;align-items:center;gap:6px}
+.chip.on{background:var(--main-button);color:var(--main-button-text)}.dot{width:8px;height:8px;border-radius:50%;background:var(--good)}.dot.warn{background:var(--warning)}
+.card{background:var(--card);border-radius:20px;margin:10px 0;overflow:hidden}
+.rowhead{display:flex;align-items:center;gap:12px;padding:14px 16px;min-height:64px}.rowhead .t{flex:1}.rowhead b{display:block;font-weight:500}.rowhead small{color:var(--text-muted);font-size:13px}
+.chev{color:var(--text-muted);font-size:20px}
+.body{padding:0 16px 16px;border-top:1px solid var(--card-edge)}
+.help{color:var(--text-muted);font-size:13px;margin:10px 0}
+.field{display:grid;gap:4px;margin:12px 0}.field label{font-size:13px;color:var(--text-muted)}
+.field input{background:transparent;border:1px solid var(--card-edge);border-radius:12px;color:var(--text);height:44px;padding:0 12px;font-size:16px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.sw{width:48px;height:28px;border-radius:14px;background:var(--main-button);position:relative}.sw::after{content:"";position:absolute;right:3px;top:3px;width:22px;height:22px;border-radius:50%;background:var(--main-button-text)}.sw.off{background:var(--tonal)}.sw.off::after{right:auto;left:3px;background:var(--text-muted)}
+.btn{border:0;border-radius:20px;height:40px;padding:0 20px;font-weight:500}.primary{background:var(--main-button);color:var(--main-button-text)}.tonal{background:var(--tonal);color:var(--text)}.btn:disabled{opacity:.4}
+.actions{display:flex;gap:8px;margin-top:12px}
+.danger{border-top:1px solid var(--card-edge);margin-top:16px;padding-top:12px}.danger .btn{background:transparent;color:var(--warning);border:1px solid var(--warning)}
+.toast{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);background:var(--tonal);padding:10px 18px;border-radius:20px;font-size:14px}
+.old .card{padding:14px 16px}.old h2{font-size:18px;margin:0 0 6px}.old p{font-size:13px;color:var(--text-muted);margin:6px 0}.old input{display:block;width:100%;background:transparent;border:1px solid var(--card-edge);border-radius:12px;color:var(--text);height:44px;padding:0 12px;margin:6px 0}
+</style></head><body><div class="stage">
+
+<figure><div class="phone old"><div class="tabs"><span class="chip">Device</span><span class="chip on">Alerts</span><span class="chip">Insights</span></div>
+<div class="card"><h2>Phone notifications</h2><p>Short messages when the sock battery is low, readings stop, or Owlet rejects the login. No health values in them. This does not replace the Owlet app's alarms. Needs the https:// address; on iPhone, add NightOwl to the Home Screen first.</p><p>1 phone subscribed. This device: off.</p><span class="btn primary" style="display:inline-block;line-height:40px">Turn on for this device</span></div>
+<div class="card"><h2>Alert rules and push address</h2><p>Turns on the alerts (the bell and Phone notifications above) for a low sock battery, no readings, and a rejected Owlet login. The push address is optional: a service such as ntfy…</p><input placeholder="https://ntfy.sh/your-secret-topic"><input value="20"><input value="30"></div></div><figcaption><b>Now:</b> every card is open, long explanations first, fields without clear labels, no sense of what is on or off.</figcaption></figure>
+
+<figure><div class="phone"><div class="tabs"><span class="chip">Device</span><span class="chip on"><i class="dot"></i>Alerts</span><span class="chip">Insights<i class="dot warn"></i></span><span class="chip">Data</span><span class="chip">Access</span></div>
+<div class="card"><div class="rowhead"><div class="t"><b>Phone notifications</b><small>On · 1 phone</small></div><span class="chev">⌄</span></div>
+<div class="body"><p class="help">Short messages, never health values. Not a replacement for the Owlet app's alarms. <u>More</u></p><div class="rowhead" style="padding:8px 0"><div class="t"><b>This phone</b><small>Allowed</small></div><div class="sw"></div></div><div class="actions"><span class="btn tonal" style="line-height:40px">Send a test</span></div></div></div>
+<div class="card"><div class="rowhead"><div class="t"><b>Alert rules</b><small>Battery ≤ 20% · no readings 30 min</small></div><div class="sw"></div></div></div>
+<div class="card"><div class="rowhead"><div class="t"><b>Push address (optional)</b><small>Not set</small></div><span class="chev">›</span></div></div>
+<div class="card"><div class="rowhead"><div class="t"><b>Alert rules, edit</b><small>Tap to change the numbers</small></div><span class="chev">⌄</span></div>
+<div class="body"><div class="two"><div class="field"><label>Battery at or below (%)</label><input value="20"></div><div class="field"><label>No readings for (min)</label><input value="30"></div></div><div class="actions"><button class="btn primary" disabled>Save</button></div></div></div>
+<div class="toast">Saved</div></div><figcaption><b>Proposed:</b> collapsed cards with a status line, labeled fields in a grid, one switch per row, Save only enabled after a change, short help with "More", status dots on the section tabs, a "Saved" toast.</figcaption></figure>
+
+<figure><div class="phone"><div class="tabs"><span class="chip">Device</span><span class="chip">Alerts</span><span class="chip">Insights</span><span class="chip">Data</span><span class="chip on">Access</span></div>
+<div class="card"><div class="rowhead"><div class="t"><b>Access keys</b><small>2 keys · last used today</small></div><span class="chev">⌄</span></div>
+<div class="body"><div class="rowhead" style="padding:8px 0"><div class="t"><b>Claude diagnostics</b><small>Diagnostics · created Dec 14</small></div><span class="btn tonal" style="line-height:40px">Revoke</span></div><div class="actions"><span class="btn primary" style="line-height:40px">New key</span></div></div></div>
+<div class="card"><div class="rowhead"><div class="t"><b>Problem reports</b><small>None open</small></div><span class="chev">›</span></div></div>
+<div class="danger" style="padding:0 6px"><p class="help">Danger zone</p><button class="btn">Clear all reports</button></div></div><figcaption><b>Proposed:</b> destructive buttons gathered in a clearly marked spot at the bottom, away from everyday ones.</figcaption></figure>
+</div></body></html>
