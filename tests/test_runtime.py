@@ -161,7 +161,8 @@ class WebTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(m["theme_color"], "#0f1424")
         for url in ["/themes/night.css", "/static/app.js", "/static/charts.js", "/static/icon-192.png"]:
             self.assertEqual((await c.get(url, headers=auth())).status, 200, url)
-        self.assertEqual((await c.get("/themes/night.css")).status, 401)  # theme files need the login too
+        self.assertEqual((await c.get("/themes/redlight.css")).status, 401)  # only the chosen theme is public (for share pages)
+        self.assertEqual((await c.get("/static/app.js")).status, 401)
         self.assertEqual((await c.get("/themes/../README.md", headers=auth())).status, 404)
 
     async def test_no_storage_is_503_not_crash(self):

@@ -3,6 +3,8 @@ import { $, api, clockOfNight } from "./api.js";
 import { loadSignal } from "./signal.js";
 import { loadDevice } from "./device.js";
 import { startBedside } from "./bedside.js";
+import { loadReview } from "./review.js";
+import { openShare } from "./sharesheet.js";
 
 const ALERTS = {
   low_heart_rate_alert: "Low heart rate", high_heart_rate_alert: "High heart rate",
@@ -108,6 +110,7 @@ async function loadNight(date) {
   $("#night-range").textContent = "A night runs from noon to noon.";
   nightChart($("#chart-night"), data);
   nightExtras(data);
+  $("#night-sheet").replaceChildren();
   const sum = $("#night-summary"), m = data.summary;
   sum.replaceChildren();
   tile(sum, "Time asleep", hm(m.asleep_min));
@@ -156,7 +159,7 @@ async function loadTrends() {
 }
 
 // ---- Tabs and timers ----
-const loaders = { live: refreshLive, night: () => loadNight(nightDate), trends: loadTrends, signal: loadSignal, device: loadDevice };
+const loaders = { live: refreshLive, night: () => loadNight(nightDate), trends: loadTrends, review: loadReview, signal: loadSignal, device: loadDevice };
 let tab = "live";
 function show(name) {
   tab = name;
@@ -169,6 +172,7 @@ $("#prev").addEventListener("click", () => loadNight(shift(nightDate, -1)));
 $("#next").addEventListener("click", () => loadNight(shift(nightDate, 1)));
 $("#date").addEventListener("change", (e) => e.target.value && loadNight(e.target.value));
 $("#days").addEventListener("change", loadTrends);
+$("#night-share").addEventListener("click", () => openShare($("#night-sheet"), { kind: "night", date: nightDate }, `the night of ${nightDate}`));
 
 // Charts are drawn at the screen width, so redraw when the window or phone orientation changes.
 let resizeTimer;

@@ -27,8 +27,6 @@ class Config:
     data_dir: str = "/data"
     backfill: bool = True
     backfill_since: int | None = None  # UTC epoch; None means as far back as Owlet has data
-    guest_user: str = field(default="", repr=False)      # optional view-only login
-    guest_password: str = field(default="", repr=False)
 
     @property
     def owlet_ready(self) -> bool:
@@ -86,6 +84,4 @@ def load(env: dict | None = None) -> Config:
         data_dir=env.get("NIGHTOWL_DATA_DIR", "/data"),
         backfill=env.get("BACKFILL", "on").strip().lower() not in ("off", "0", "no", "false"),
         backfill_since=since_ts,
-        guest_user=env.get("NIGHTOWL_GUEST_USERNAME", "").strip(),
-        guest_password=env.get("NIGHTOWL_GUEST_PASSWORD", ""),
     )

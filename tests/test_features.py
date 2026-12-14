@@ -1,4 +1,4 @@
-"""Signal tests, insights, logs, reports, guest login, fast polling. Fakes only."""
+"""Signal tests, insights, logs, reports, fast polling. Fakes only."""
 import base64
 import json
 import os
@@ -192,29 +192,20 @@ def basic(u, p):
     return {"Authorization": "Basic " + base64.b64encode(f"{u}:{p}".encode()).decode()}
 
 
-ADMIN, GUEST = basic("u", "p"), basic("g", "gp")
+ADMIN = basic("u", "p")
 WRITE = {"X-NightOwl": "1"}
 
 
 class ApiTests(unittest.IsolatedAsyncioTestCase):
     async def asyncSetUp(self):
         self.db, self.status = DB(":memory:"), col.Status(state="ok")
-        cfg = Config("me@example.com", "pw", "world", 60, "/x", UTC, 8080, "u", "p", guest_user="g", guest_password="gp")
+        cfg = Config("me@example.com", "pw", "world", 60, "/x", UTC, 8080, "u", "p")
         self.client = TestClient(TestServer(make_app(cfg, self.db, self.status, 1.0)))
         await self.client.start_server()
 
     async def asyncTearDown(self):
         await self.client.close()
         self.db.close()
-
-    async def test_guest_can_read_but_not_change_or_see_logs(self):
-        self.assertEqual((await self.client.get("/api/tests", headers=GUEST)).status, 200)
-        self.assertEqual((await self.client.get("/api/device", headers=GUEST)).status, 200)
-        for path in ("/api/tests", "/api/reports", "/api/position"):
-            r = await self.client.post(path, json={"location": "x", "note": "x", "code": 1, "label": "back"}, headers={**GUEST, **WRITE})
-            self.assertEqual(r.status, 403, path)
-        self.assertEqual((await self.client.get("/api/logs", headers=GUEST)).status, 403)
-        self.assertEqual((await self.client.get("/api/reports", headers=GUEST)).status, 403)
 
     async def test_changes_need_the_custom_header(self):
         r = await self.client.post("/api/tests", json={"location": "Nursery", "minutes": 10}, headers=ADMIN)

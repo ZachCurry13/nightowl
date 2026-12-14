@@ -11,8 +11,9 @@ from aiohttp import web
 
 from . import insights, stats
 from .api_routes import ROUTES
+from .share_routes import PUBLIC_FILES, ROUTES as SHARE_ROUTES
 from .stats import SLEEP_NAMES
-from .webcommon import CFG, DBK, ROLE, STARTED, STATUS, db_of
+from .webcommon import CFG, DBK, STARTED, STATUS, db_of
 
 STATIC = os.path.join(os.path.dirname(__file__), "static")
 THEMES = os.path.normpath(os.path.join(os.path.dirname(__file__), "..", "..", "themes"))
@@ -37,15 +38,13 @@ async def guard(request: web.Request, handler):
     if request.path == "/healthz":
         return web.Response(text="ok")
     cfg = request.app[CFG]
+    if cfg.web_ready and (request.path.startswith("/s/") or request.path in PUBLIC_FILES or request.path == f"/themes/{cfg.theme}.css"):
+        return await handler(request)  # share pages check their own secret link code
     if not cfg.web_ready:
         return web.Response(status=503, text="Set NIGHTOWL_USERNAME and NIGHTOWL_PASSWORD to open the dashboard.")
-    header = request.headers.get("Authorization", "")
-    admin = _login_ok(header, cfg.web_user, cfg.web_password)
-    guest = bool(cfg.guest_user and cfg.guest_password) and _login_ok(header, cfg.guest_user, cfg.guest_password)
-    if not (admin or guest):
+    if not _login_ok(request.headers.get("Authorization", ""), cfg.web_user, cfg.web_password):
         await asyncio.sleep(1)  # slows password guessing
         return web.Response(status=401, headers={"WWW-Authenticate": 'Basic realm="NightOwl"'})
-    request[ROLE] = "admin" if admin else "guest"
     return await handler(request)
 
 
@@ -60,7 +59,7 @@ async def status(request):
     now = time.time()
     return web.json_response({
         "state": st.state, "detail": st.detail, "poll_seconds": cfg.poll_seconds,
-        "role": request[ROLE], "test_running": st.fast_until > now,
+        "test_running": st.fast_until > now,
         "backfill": st.backfill, "has_history": await asyncio.to_thread(db_of(request).has_history),
         "seconds_since_ok": None if st.last_ok is None else round(now - st.last_ok),
         "latest": _label(latest),
@@ -132,7 +131,7 @@ def make_app(cfg, db, status_obj, started: float = 0.0) -> web.Application:
     app.add_routes([
         web.get("/", index), web.get("/api/status", status),
         web.get("/api/night", night), web.get("/api/trends", trends),
-        web.get("/manifest.webmanifest", manifest), *ROUTES,
+        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES,
         web.static("/static/", STATIC), web.static("/themes/", THEMES),
     ])
     return app
