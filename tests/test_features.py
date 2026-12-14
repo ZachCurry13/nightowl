@@ -1,5 +1,4 @@
 """Signal tests, insights, logs, reports, fast polling. Fakes only."""
-import base64
 import json
 import os
 import sys
@@ -14,6 +13,7 @@ from nightowl import insights, logstore, reports, signal_test, stats  # noqa: E4
 from nightowl.config import Config  # noqa: E402
 from nightowl.db import DB  # noqa: E402
 from nightowl.web import make_app  # noqa: E402
+from tests.helpers import sign_in  # noqa: E402
 
 UTC = ZoneInfo("UTC")
 NOW = 1_800_000_000
@@ -188,11 +188,6 @@ class FastPollTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(calls, [1])
 
 
-def basic(u, p):
-    return {"Authorization": "Basic " + base64.b64encode(f"{u}:{p}".encode()).decode()}
-
-
-ADMIN = basic("u", "p")
 WRITE = {"X-NightOwl": "1"}
 
 
@@ -202,55 +197,56 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
         cfg = Config("me@example.com", "pw", "world", 60, "/x", UTC, 8080, "u", "p")
         self.client = TestClient(TestServer(make_app(cfg, self.db, self.status, 1.0)))
         await self.client.start_server()
+        await sign_in(self.client)
 
     async def asyncTearDown(self):
         await self.client.close()
         self.db.close()
 
     async def test_changes_need_the_custom_header(self):
-        r = await self.client.post("/api/tests", json={"location": "Nursery", "minutes": 10}, headers=ADMIN)
+        r = await self.client.post("/api/tests", json={"location": "Nursery", "minutes": 10})
         self.assertEqual(r.status, 403)
 
     async def test_signal_test_flow(self):
-        r = await self.client.post("/api/tests", json={"location": "Nursery", "minutes": 10}, headers={**ADMIN, **WRITE})
+        r = await self.client.post("/api/tests", json={"location": "Nursery", "minutes": 10}, headers=WRITE)
         self.assertEqual(r.status, 200)
         self.assertGreater(self.status.fast_until, 0)
-        again = await self.client.post("/api/tests", json={"location": "Den", "minutes": 10}, headers={**ADMIN, **WRITE})
+        again = await self.client.post("/api/tests", json={"location": "Den", "minutes": 10}, headers=WRITE)
         self.assertEqual(again.status, 400)
-        bad = await self.client.post("/api/tests", json={"location": "<b>", "minutes": 10}, headers={**ADMIN, **WRITE})
+        bad = await self.client.post("/api/tests", json={"location": "<b>", "minutes": 10}, headers=WRITE)
         self.assertEqual(bad.status, 400)
-        data = await (await self.client.get("/api/tests", headers=ADMIN)).json()
+        data = await (await self.client.get("/api/tests")).json()
         self.assertTrue(data["tests"][0]["running"])
-        stopped = await (await self.client.post("/api/tests/stop", headers={**ADMIN, **WRITE})).json()
+        stopped = await (await self.client.post("/api/tests/stop", headers=WRITE)).json()
         self.assertTrue(stopped["stopped"])
 
     async def test_position_and_night_extras(self):
-        r = await self.client.post("/api/position", json={"code": 4, "label": "back"}, headers={**ADMIN, **WRITE})
+        r = await self.client.post("/api/position", json={"code": 4, "label": "back"}, headers=WRITE)
         self.assertEqual((await r.json())["labels"], {"4": "back"})
-        bad = await self.client.post("/api/position", json={"code": 4, "label": "nope"}, headers={**ADMIN, **WRITE})
+        bad = await self.client.post("/api/position", json={"code": 4, "label": "nope"}, headers=WRITE)
         self.assertEqual(bad.status, 400)
-        night = await (await self.client.get("/api/night?date=2026-12-01", headers=ADMIN)).json()
+        night = await (await self.client.get("/api/night?date=2026-12-01")).json()
         self.assertEqual(night["bp_labels"], {"4": "back"})
         self.assertIn("band", night)
-        pos = await (await self.client.get("/api/position", headers=ADMIN)).json()
+        pos = await (await self.client.get("/api/position")).json()
         self.assertEqual(pos["labels"], {"4": "back"})
 
     async def test_report_download_and_clear(self):
-        r = await self.client.post("/api/reports", json={"note": "chart looks wrong"}, headers={**ADMIN, **WRITE})
+        r = await self.client.post("/api/reports", json={"note": "chart looks wrong"}, headers=WRITE)
         rid = (await r.json())["id"]
-        dl = await self.client.get(f"/api/reports/{rid}", headers=ADMIN)
+        dl = await self.client.get(f"/api/reports/{rid}")
         self.assertIn("attachment", dl.headers["Content-Disposition"])
         body = await dl.json()
         self.assertEqual((body["note"], body["status"]), ("chart looks wrong", "open"))
         self.assertIn("app_version", body["bundle"])
-        done = await (await self.client.post(f"/api/reports/{rid}/clear", headers={**ADMIN, **WRITE})).json()
+        done = await (await self.client.post(f"/api/reports/{rid}/clear", headers=WRITE)).json()
         self.assertTrue(done["cleared"])
-        self.assertEqual(await (await self.client.get("/api/reports", headers=ADMIN)).json(), [])
-        self.assertEqual((await self.client.get("/api/reports/999", headers=ADMIN)).status, 404)
-        self.assertEqual((await self.client.get("/api/reports/abc", headers=ADMIN)).status, 400)
+        self.assertEqual(await (await self.client.get("/api/reports")).json(), [])
+        self.assertEqual((await self.client.get("/api/reports/999")).status, 404)
+        self.assertEqual((await self.client.get("/api/reports/abc")).status, 400)
 
     async def test_trends_carry_bedtime_fields(self):
-        data = await (await self.client.get("/api/trends?days=2", headers=ADMIN)).json()
+        data = await (await self.client.get("/api/trends?days=2")).json()
         self.assertIn("bed_min", data[0])
 
 

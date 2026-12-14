@@ -27,6 +27,9 @@ class Config:
     data_dir: str = "/data"
     backfill: bool = True
     backfill_since: int | None = None  # UTC epoch; None means as far back as Owlet has data
+    https: bool = False        # true when users reach the app over https (marks cookies Secure, sends HSTS)
+    trust_proxy: bool = False  # true only when a reverse proxy or tunnel is the only way in
+    session_days: int = 30
 
     @property
     def owlet_ready(self) -> bool:
@@ -35,6 +38,10 @@ class Config:
     @property
     def web_ready(self) -> bool:
         return bool(self.web_user and self.web_password)
+
+
+def _flag(env: dict, name: str) -> bool:
+    return env.get(name, "").strip().lower() in ("1", "on", "yes", "true")
 
 
 def _int(env: dict, name: str, default: int, low: int, high: int) -> int:
@@ -84,4 +91,7 @@ def load(env: dict | None = None) -> Config:
         data_dir=env.get("NIGHTOWL_DATA_DIR", "/data"),
         backfill=env.get("BACKFILL", "on").strip().lower() not in ("off", "0", "no", "false"),
         backfill_since=since_ts,
+        https=_flag(env, "NIGHTOWL_HTTPS"),
+        trust_proxy=_flag(env, "NIGHTOWL_TRUST_PROXY"),
+        session_days=_int(env, "NIGHTOWL_SESSION_DAYS", 30, 1, 90),
     )

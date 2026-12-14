@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="{{PAGE_COLOR}}">
+<title>Sign in · NightOwl</title>
+<link rel="icon" href="/static/icon-192.png">
+<link rel="stylesheet" href="/themes/{{THEME}}.css">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/parts.css">
+<script src="/static/theme.js"></script>
+</head><body class="login-page">
+<main class="login">
+  <img class="login-owl" src="/static/icon-192.png" width="64" height="64" alt="">
+  <h1>NightOwl</h1>
+  <p class="sub">Sign in to see the dashboard</p>
+  <form id="form" autocomplete="on">
+    <label for="u">Username</label>
+    <input id="u" name="username" type="text" autocomplete="username" autocapitalize="none" spellcheck="false" required autofocus>
+    <label for="p">Password</label>
+    <div class="pw">
+      <input id="p" name="password" type="password" autocomplete="current-password" required>
+      <button type="button" id="show" class="chip" aria-pressed="false">Show</button>
+    </div>
+    <p id="err" class="err" role="alert"></p>
+    <button class="primary wide" id="go" type="submit">Sign in</button>
+  </form>
+  <p class="sub">Stays signed in on this device for a while. Signing out, or restarting the app, ends it.</p>
+</main>
+<script src="/static/login.js"></script>
+</body></html>

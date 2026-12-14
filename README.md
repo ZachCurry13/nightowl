@@ -9,8 +9,8 @@ SQLite file, and shows live values, each night, and trends over days and weeks.
 - Unofficial. Not made or endorsed by Owlet. It uses Owlet's private cloud interface, which can
   change or stop working at any time, and Owlet's terms may not allow third-party access. Use at your own risk.
 - **Not a medical device and not a replacement for the Owlet app's alarms.** Alerts are only recorded and shown.
-- Built for a trusted home network. The dashboard uses a plain-http login. For access from outside,
-  use a VPN or an https reverse proxy with its own sign-in.
+- Built for a trusted home network. The app itself speaks plain http, so never open its port to the internet directly.
+  For access from outside, use a VPN, or an https reverse proxy or tunnel in front of it (see **Security** below).
 - Status of testing: the sign-in and one reading were checked against a real account by hand. Heart rate, oxygen and
   skin temperature while worn, the meaning of sleep-state numbers, and running on TrueNAS have **not** been verified.
   Your account's vitals also carry a `bp` value (maybe body position). It is saved, and you can label its
@@ -32,7 +32,9 @@ into the image.
 | `TZ` | Your time zone. A "night" runs noon to noon in this zone | `UTC` |
 | `PORT` | Dashboard port inside the container | `8080` |
 | `BACKFILL` | `on` imports Owlet's stored past readings once; `off` skips it | `on` |
-| `NIGHTOWL_GUEST_USERNAME`, `NIGHTOWL_GUEST_PASSWORD` | Optional second login that can look but not change anything or see logs | off |
+| `NIGHTOWL_HTTPS` | Set to `on` only when people reach the app over https (through a proxy or tunnel). Marks the sign-in cookie Secure and sends HSTS | off |
+| `NIGHTOWL_TRUST_PROXY` | Set to `on` only when a reverse proxy or tunnel is the only way in. Then the client address comes from `CF-Connecting-IP` or the last `X-Forwarded-For` entry, which the lockout needs | off |
+| `NIGHTOWL_SESSION_DAYS` | How long a sign-in lasts, 1 to 90 | 30 |
 | `BACKFILL_SINCE` | Optional date like `2026-08-01`; nothing older is imported | as far back as Owlet has data |
 | `NIGHTOWL_THEME` | Look of the dashboard; a file name in `themes/` without `.css` | `night` |
 
@@ -58,6 +60,27 @@ Limits, from one real account: the history is sparse (about 540 values over a mo
 was actively measuring), so imported nights are partial and are not a replacement for the Owlet app's nightly
 charts. Alerts are not part of the history, so imported rows show none. How far back it goes was not established.
 Imported rows are marked `history` in the database; live rows are never overwritten.
+
+## Security
+
+What the app does: the dashboard needs a sign-in (a random session cookie that scripts cannot read and other sites cannot send),
+five wrong passwords lock that address for 15 minutes (and a spread-out guessing attack slows everyone down), the password check
+takes the same time whichever part is wrong, sessions can be ended on the server (Sign out), a restart or a changed password signs
+everyone out, only hashes of session cookies and share-link codes are kept, pages send strict security headers (no inline scripts,
+no framing, no referrer), changes must come from the app's own page, and request sizes are capped. Credentials are read from
+environment variables only and never logged.
+
+To put it online safely:
+
+1. Use a long password (12 or more characters; the app warns if shorter) and do not reuse it.
+2. Put an https reverse proxy or tunnel in front, and do **not** forward the app's own port. Set `NIGHTOWL_HTTPS=on` and
+   `NIGHTOWL_TRUST_PROXY=on` only once that is the only way in; with trust on and the port still open, anyone could fake an address.
+3. A VPN is safer still: nothing is reachable without it.
+4. Check from outside: the address should show the NightOwl sign-in page and `/api/status` should answer 401.
+
+Not covered, and not audited: this has had no outside security review or penetration test. The `/healthz` page and the
+sign-in page are open by design. The Owlet account itself is out of reach of this app's protections. Anyone with the server's
+files or environment can read your settings. Share links are open to anyone who has the link until they expire or you revoke them.
 
 ## Signal test, device page and problem reports
 

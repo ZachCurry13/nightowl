@@ -8,3 +8,10 @@ export const clockOfNight = (min) => {
 };
 
 export const dayLabel = (iso) => new Date(iso + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" });
+
+export function ago(sec) {
+  if (sec < 90) return `${sec} s ago`;
+  if (sec < 5400) return `${Math.round(sec / 60)} min ago`;
+  return `${Math.round(sec / 3600)} h ago`;
+}
+export const num = (v, d = 0) => (v == null ? "—" : Number(v).toFixed(d));

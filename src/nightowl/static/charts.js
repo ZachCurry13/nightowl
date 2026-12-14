@@ -1,4 +1,6 @@
 // Hand-drawn SVG charts. Colors come from the theme through CSS variable names.
+import { enableReadout } from "./readout.js";
+
 const NS = "http://www.w3.org/2000/svg";
 const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
 const MAX_GAP = 300; // seconds; a longer hole in the data is drawn as a gap
@@ -74,10 +76,14 @@ export function nightChart(svg, data) {
     const t = t0 + ((t1 - t0) * k) / ticks;
     label(svg, x(t), H - 6, k === 0 ? "start" : k === ticks ? "end" : "middle", clock(t));
   }
+  const names = data.sleep_names || {};
+  enableReadout(svg, { W, L, R, T, H, B, t0, t1 }, s, (p) => [
+    p.hr == null ? "no heart rate" : `${Math.round(p.hr)} bpm`, p.ox == null ? "no oxygen" : `${Math.round(p.ox)}% oxygen`,
+    names[String(p.sleep)] ? `${names[String(p.sleep)]} sleep` : ""].filter(Boolean));
 }
 
 // lo is the value at the bottom of the chart; use a non-zero lo when the values stay in a narrow band.
-export function barChart(svg, labels, values, color, fmt, lo = 0) {
+export function barChart(svg, labels, values, color, fmt, lo = 0, onPick = null) {
   svg.replaceChildren();
   const W = svg.clientWidth || 500, H = W < 560 ? 180 : 200, L = 36, B = 24, T = 8;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -95,13 +101,17 @@ export function barChart(svg, labels, values, color, fmt, lo = 0) {
     if (v == null) return;
     const h = ((H - B - T) * (v - lo)) / (hi - lo);
     el(svg, "rect", { x: L + i * w + Math.min(3, w / 4), y: H - B - h, width: Math.max(w - 2 * Math.min(3, w / 4), 1), height: h, rx: 3, fill: css(color) });
+    if (onPick) { // a taller invisible target, so a thin bar is easy to tap
+      const hit = el(svg, "rect", { x: L + i * w, y: T, width: w, height: H - B - T, fill: "transparent", cursor: "pointer" });
+      hit.addEventListener("click", () => onPick(i));
+    }
   });
   const step = Math.ceil(labels.length / Math.max(2, Math.floor(W / 70)));
   labels.forEach((t, i) => { if (i % step === 0) label(svg, L + i * w + w / 2, H - 6, "middle", t, 11); });
 }
 
 // One line over time, scaled to its own values. points: [{t, v}].
-export function lineChart(svg, points, color, fmt) {
+export function lineChart(svg, points, color, fmt, unit = "") {
   svg.replaceChildren();
   const W = svg.clientWidth || 500, H = 170, L = 40, R = 10, T = 8, B = 24;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -120,6 +130,7 @@ export function lineChart(svg, points, color, fmt) {
   }
   el(svg, "path", { d: linePath(points, x, y), fill: "none", stroke: css(color), "stroke-width": 2, "stroke-linejoin": "round" });
   for (let k = 0; k <= 2; k++) { const t = t0 + ((t1 - t0) * k) / 2; label(svg, x(t), H - 6, k === 0 ? "start" : k === 2 ? "end" : "middle", clock(t), 11); }
+  enableReadout(svg, { W, L, R, T, H, B, t0, t1 }, real, (p) => [`${fmt(p.v)}${unit}`]);
 }
 
 // A colored band over time. colorOf(point) returns a theme variable name, or null for no color.

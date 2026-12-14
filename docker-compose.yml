@@ -16,6 +16,9 @@ services:
       POLL_SECONDS: ${POLL_SECONDS:-60}
       NIGHTOWL_USERNAME: ${NIGHTOWL_USERNAME}
       NIGHTOWL_PASSWORD: ${NIGHTOWL_PASSWORD}
+      NIGHTOWL_HTTPS: ${NIGHTOWL_HTTPS:-}
+      NIGHTOWL_TRUST_PROXY: ${NIGHTOWL_TRUST_PROXY:-}
+      NIGHTOWL_SESSION_DAYS: ${NIGHTOWL_SESSION_DAYS:-30}
     volumes:
       - ${CONFIG_DIR:-./config}:/config   # saved Owlet login; must be writable by PUID:PGID
       - ${DATA_DIR:-./data}:/data         # the readings database (back this one up); same owner

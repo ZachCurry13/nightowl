@@ -1,0 +1,27 @@
+const form = document.getElementById("form"), err = document.getElementById("err"), pw = document.getElementById("p");
+const go = document.getElementById("go"), show = document.getElementById("show");
+
+show.addEventListener("click", () => {
+  const hidden = pw.type === "password";
+  pw.type = hidden ? "text" : "password";
+  show.textContent = hidden ? "Hide" : "Show";
+  show.setAttribute("aria-pressed", String(hidden));
+});
+
+form.addEventListener("submit", async (e) => {
+  e.preventDefault();
+  err.textContent = "";
+  go.disabled = true;
+  try {
+    const r = await fetch("/api/login", {
+      method: "POST", headers: { "Content-Type": "application/json", "X-NightOwl": "1" },
+      body: JSON.stringify({ username: form.username.value, password: pw.value }),
+    });
+    if (r.ok) { location.replace("/"); return; }
+    err.textContent = r.status === 429 ? "Too many tries. Wait a few minutes." : r.status === 401 ? "Wrong username or password." : "Could not sign in. Try again.";
+    pw.select();
+  } catch {
+    err.textContent = "Can't reach NightOwl.";
+  }
+  go.disabled = false;
+});

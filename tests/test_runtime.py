@@ -1,6 +1,5 @@
 """Poll loop, token file and web server, all with fakes."""
 import asyncio
-import base64
 import os
 import stat
 import sys
@@ -15,7 +14,8 @@ from nightowl import collector as col  # noqa: E402
 from nightowl.config import Config  # noqa: E402
 from nightowl.db import DB  # noqa: E402
 from nightowl.owlet import TokenFileError, TokenStore  # noqa: E402
-from nightowl.web import make_app  # noqa: E402
+from nightowl.web import make_app
+from tests.helpers import sign_in  # noqa: E402
 from owletapi.exceptions import (  # noqa: E402
     OwletAuthenticationError, OwletConnectionError, OwletCredentialsError, OwletRateLimitError,
 )
@@ -109,12 +109,8 @@ def cfg(web_user="u", web_pw="p"):
     return Config("", "", "world", 60, "/nowhere", ZoneInfo("UTC"), 8080, web_user, web_pw)
 
 
-def auth(u="u", p="p"):
-    return {"Authorization": "Basic " + base64.b64encode(f"{u}:{p}".encode()).decode()}
-
-
 class WebTests(unittest.IsolatedAsyncioTestCase):
-    async def client(self, config=None, db=True):
+    async def client(self, config=None, db=True, signed=True):
         self.db = DB(":memory:") if db else None
         if self.db:
             self.addCleanup(self.db.close)
@@ -122,6 +118,8 @@ class WebTests(unittest.IsolatedAsyncioTestCase):
         c = TestClient(TestServer(app))
         await c.start_server()
         self.addAsyncCleanup(c.close)
+        if signed and (config or cfg()).web_ready:
+            await sign_in(c)
         return c
 
     async def test_healthz_is_open_and_minimal(self):
@@ -130,44 +128,51 @@ class WebTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((r.status, await r.text()), (200, "ok"))
 
     async def test_login_required(self):
-        c = await self.client()
+        c = await self.client(signed=False)
+        r = await c.get("/api/status")
+        self.assertEqual((r.status, (await r.json())["error"]), (401, "login required"))
+        r = await c.get("/", allow_redirects=False)
+        self.assertEqual((r.status, r.headers["Location"]), (302, "/login"))
+        self.assertEqual((await c.get("/api/status", headers={"Authorization": "Basic dTpw"})).status, 401)  # old Basic login is gone
+        c.session.cookie_jar.update_cookies({"nightowl": "forged"})
         self.assertEqual((await c.get("/api/status")).status, 401)
-        self.assertEqual((await c.get("/api/status", headers=auth("u", "wrong"))).status, 401)
-        self.assertEqual((await c.get("/api/status", headers={"Authorization": "Basic %%%"})).status, 401)
 
     async def test_locked_without_dashboard_password(self):
         c = await self.client(cfg("", ""))
-        self.assertEqual((await c.get("/api/status", headers=auth("", ""))).status, 503)
+        self.assertEqual((await c.get("/api/status")).status, 503)
+        self.assertEqual((await c.get("/login")).status, 503)
         self.assertEqual((await c.get("/healthz")).status, 200)
 
     async def test_api_routes(self):
         c = await self.client()
         self.db.insert({"ts": 1_700_000_000, "hr": 110.0, "ox": 98.0, "sleep": 15})
-        s = await (await c.get("/api/status", headers=auth())).json()
+        s = await (await c.get("/api/status")).json()
         self.assertEqual(s["latest"]["sleep_name"], "deep")
-        t = await (await c.get("/api/trends?days=3", headers=auth())).json()
+        t = await (await c.get("/api/trends?days=3")).json()
         self.assertEqual(len(t), 3)
-        self.assertEqual((await c.get("/api/night?date=nope", headers=auth())).status, 400)
-        n = await (await c.get("/api/night?date=2023-11-14", headers=auth())).json()
+        self.assertEqual((await c.get("/api/night?date=nope")).status, 400)
+        n = await (await c.get("/api/night?date=2023-11-14")).json()
         self.assertEqual(n["summary"]["readings"], 1)
 
     async def test_page_theme_manifest_and_icons(self):
         c = await self.client()
-        html = await (await c.get("/", headers=auth())).text()
+        html = await (await c.get("/")).text()
         self.assertIn("/themes/night.css", html)
         self.assertNotIn("{{", html)
-        m = await (await c.get("/manifest.webmanifest", headers=auth())).json()
+        m = await (await c.get("/manifest.webmanifest")).json()
         self.assertEqual(m["display"], "standalone")
         self.assertEqual(m["theme_color"], "#0f1424")
         for url in ["/themes/night.css", "/static/app.js", "/static/charts.js", "/static/icon-192.png"]:
-            self.assertEqual((await c.get(url, headers=auth())).status, 200, url)
-        self.assertEqual((await c.get("/themes/redlight.css")).status, 401)  # only the chosen theme is public (for share pages)
-        self.assertEqual((await c.get("/static/app.js")).status, 401)
-        self.assertEqual((await c.get("/themes/../README.md", headers=auth())).status, 404)
+            self.assertEqual((await c.get(url)).status, 200, url)
+        self.assertEqual((await c.get("/themes/../README.md")).status, 404)
+        anon = await self.client(signed=False)
+        for url, want in {"/themes/night.css": 200, "/themes/day.css": 200, "/static/login.js": 200, "/themes/redlight.css": 401,
+                          "/static/app.js": 401, "/manifest.webmanifest": 401, "/static/index.html": 401}.items():
+            self.assertEqual((await anon.get(url)).status, want, url)
 
     async def test_no_storage_is_503_not_crash(self):
         c = await self.client(db=False)
-        self.assertEqual((await c.get("/api/status", headers=auth())).status, 503)
+        self.assertEqual((await c.get("/api/status")).status, 503)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,22 @@
+/* NightOwl theme "day": light colors for daytime and bright rooms. See README.md for what each name colors. */
+:root {
+  --page: #f6f4ef;
+  --card: #ffffff;
+  --card-edge: #ddd8cc;
+  --text: #1d2233;
+  --text-muted: #5b6178;
+  --main-button: #8f5410;
+  --main-button-text: #ffffff;
+  --good: #23704a;
+  --warning: #b02f2f;
+  --line-heart: #c2304b;
+  --line-oxygen: #14699e;
+  --sleep-awake: #cfd3e0;
+  --sleep-light: #7b8cec;
+  --sleep-deep: #4352c4;
+  --baseline-band: #e7e2d6;
+  --line-skin: #a8561a;
+  --movement: #5662b0;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-numbers: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}
