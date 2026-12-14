@@ -1,0 +1,25 @@
+# NightOwl handoff
+
+State as of release 0.2.0. Read this first when picking the project up.
+
+## What exists
+Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
+session login, result cache, phone saved copy, problem reports (copy-to-paste), and access keys for reading diagnostics.
+
+## Release
+- Images build in GitHub Actions and publish only when a `v*` tag is pushed (or a manual run with publish ticked).
+- 0.2.0 adds: result cache and compression, saved live data on the phone, Report a problem, access keys, fix for the
+  Signal form and reports area being hidden.
+- Upgrading from 0.1.0: the database gets one new table (`api_keys`) on first start; nothing else changes. Everyone is signed out on restart.
+
+## Not verified (tests and the build cannot prove these)
+- The container has never been started by us; image pull and package visibility unchecked.
+- Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
+- Access keys against a real running server; no outside security review.
+- Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## Not built
+Import of Owlet's own nightly summaries, local AI recap (would ship off by default), GitHub-issue reporting option.
+
+## After updating, check
+Sign in, open Device, make and revoke a test key, press Report a problem, confirm Live shows fresh readings.

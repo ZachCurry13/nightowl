@@ -49,7 +49,7 @@ jobs:
         uses: docker/metadata-action@v5
         with:
           images: ghcr.io/${{ github.repository }}
-          flavor: latest=false   # only exact version tags, never "latest"
+          flavor: latest=auto   # a version tag also moves "latest" to that release
           tags: |
             type=semver,pattern={{version}}
             type=ref,event=branch
