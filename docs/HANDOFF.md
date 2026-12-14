@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.9.0. Read this first when picking the project up.
+State as of release 0.10.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -18,7 +18,10 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
 
-## 0.9.0 adds
+## 0.10.0 adds
+Sleep and feeding rhythm card on Trends (rhythm.py, /api/rhythm). Wake-up = 10+ min awake between sleep stretches, usual wake = same time on 30%+ of nights within 45 min; thresholds are constants at the top of rhythm.py to tune by trial. Checked on made-up nights only. NOT tried: real nights, whether the sock's awake reading matches real feedings.
+
+## 0.9.0 added
 Settings layout: collapsible cards with status lines (fold.js), labeled fields, short help with More, sticky section bar with status dots and a remembered section (localStorage, not health data), Save-on-change and a Saved toast, Danger zone for key revoke. Checked in the in-app browser only. NOT tried: a real phone, the Insights/Data/Access sections after the change beyond loading.
 
 ## 0.8.0 added
