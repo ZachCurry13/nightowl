@@ -1,6 +1,8 @@
 import { nightChart, barChart, lineChart, stripChart } from "./charts.js";
 import { $, api } from "./api.js";
-import { hm, num, clockOfNight } from "./format.js";
+import { hm, num, clockOfNight, skinF, setSkinUnit } from "./format.js";
+import { notesCard, trendNotesCard } from "./notescard.js";
+import { changesCard } from "./changescard.js";
 import { loadSignal } from "./signal.js";
 import { loadDevice } from "./device.js";
 import { loadReview } from "./review.js";
@@ -40,6 +42,10 @@ function fillLegend() {
 let nightDate = null;
 const shift = (iso, days) => { const d = new Date(iso + "T12:00:00"); d.setDate(d.getDate() + days); return d.toLocaleDateString("en-CA"); };
 
+async function showNotes(date) {
+  try { const card = await notesCard(date); if (date === nightDate) $("#night-notes").replaceChildren(card); } catch { $("#night-notes").replaceChildren(); }
+}
+
 async function showCompare(date) {
   try {
     const card = await compareNightCard(date, (await api("/api/compare/settings")).ai);
@@ -57,6 +63,7 @@ async function loadNight(date) {
   nightExtras(data);
   $("#night-sheet").replaceChildren();
   showCompare(nightDate);
+  showNotes(nightDate);
   const sum = $("#night-summary"), m = data.summary;
   sum.replaceChildren();
   tile(sum, "Time asleep", hm(m.asleep_min));
@@ -70,7 +77,7 @@ const POS_COLORS = { back: "--sleep-light", side: "--sleep-deep", tummy: "--warn
 function nightExtras(data) {
   const s = data.series;
   lineChart($("#chart-move"), s.map((p) => ({ t: p.t, v: p.movement })), "--movement", (v) => v.toFixed(0));
-  lineChart($("#chart-skin"), s.map((p) => ({ t: p.t, v: p.skin == null ? null : (p.skin * 9) / 5 + 32 })), "--line-skin", (v) => v.toFixed(1), "°F");
+  lineChart($("#chart-skin"), s.map((p) => ({ t: p.t, v: skinF(p.skin) })), "--line-skin", (v) => v.toFixed(1), "°F");
   const labeled = Object.keys(data.bp_labels).length > 0;
   $("#pos-note").textContent = labeled ? "from the labels on the Device page" : "label codes on the Device page to see this";
   stripChart($("#chart-pos"), labeled ? s : [], (p) => POS_COLORS[data.bp_labels[String(p.bp)]]);
@@ -89,6 +96,8 @@ async function loadTrends() {
   $("#trend-empty").hidden = used > 0;
   const sum = $("#trend-summary");
   sum.replaceChildren();
+  changesCard().then((c) => $("#trend-changes").replaceChildren(c)).catch(() => $("#trend-changes").replaceChildren());
+  trendNotesCard(rows).then((c) => $("#trend-notes").replaceChildren(...(c ? [c] : []))).catch(() => $("#trend-notes").replaceChildren());
   if (!used) return document.querySelectorAll("#trends svg").forEach((s) => s.replaceChildren());
   tile(sum, "Avg time asleep", hm(avg(pick("asleep_min"))), `${used} of ${rows.length} nights had enough data`);
   tile(sum, "Avg heart rate", num(avg(pick("avg_hr"))), "bpm", "heart");
@@ -130,6 +139,7 @@ window.addEventListener("resize", () => {
 $("#bedside-on").addEventListener("click", startBedside);
 for (const id of ["#report-btn", "#report-top"]) $(id).addEventListener("click", () => { document.querySelector("#more").hidden = true; openReport(tab); });
 fillLegend();
+api("/api/skin").then((s) => setSkinUnit(s.unit)).catch(() => {});
 document.querySelectorAll(".skel").forEach((e) => e.classList.add("loading"));
 refreshLive();
 setInterval(() => { if (tab === "live" && !document.hidden) refreshLive(); }, 30000);

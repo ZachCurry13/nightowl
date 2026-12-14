@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.6.0. Read this first when picking the project up.
+State as of release 0.7.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -18,7 +18,10 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
 
-## 0.6.0 adds
+## 0.7.0 adds
+Night notes and tags, what-changed-this-week, phone nudges (ntfy style, off), CSV export/import and database backup, skin-unit check, month picture card, MQTT/Home Assistant publisher (off unless NIGHTOWL_MQTT_HOST), OWLET_SOCK to pick a sock. Tested offline plus a browser check on made-up nights. NOT tried: a real push service, a real broker or Home Assistant, a second sock, a real thermometer check, real downloads of the CSV/backup, real phone. Side-by-side babies are not built (run two copies).
+
+## 0.6.0 added
 Model update check with a kept backup copy and go-back (manual; nothing automatic; checked against the real library once: reported up to date for an installed model, so the digest logic matches). Property-shape probe and body-position profile in access-key diagnostics, to decide the Owlet-summary import and the bp names from real data. NOT built: the summary import itself (format unknown) and bp decoding (needs real nights read through the diagnostics). A real model update/pull and the backup copy were only tested against a fake server.
 
 ## 0.5.0 added

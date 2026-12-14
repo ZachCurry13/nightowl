@@ -35,6 +35,8 @@ into the image.
 | `NIGHTOWL_HTTPS` | Set to `on` only when people reach the app over https (through a proxy or tunnel). Marks the sign-in cookie Secure and sends HSTS | off |
 | `NIGHTOWL_TRUST_PROXY` | Set to `on` only when a reverse proxy or tunnel is the only way in. Then the client address comes from `CF-Connecting-IP` or the last `X-Forwarded-For` entry, which the lockout needs | off |
 | `NIGHTOWL_SESSION_DAYS` | How long a sign-in lasts, 1 to 90 | 30 |
+| `OWLET_SOCK` | Which sock on the Owlet account to follow, counting from 1 | 1 |
+| `NIGHTOWL_MQTT_HOST` | Broker on your own network for Home Assistant (also `_PORT`, `_USER`, `_PASSWORD`, `_PREFIX`); empty means off | empty |
 | `BACKFILL_SINCE` | Optional date like `2026-08-01`; nothing older is imported | as far back as Owlet has data |
 | `NIGHTOWL_THEME` | Look of the dashboard; a file name in `themes/` without `.css` | `night` |
 
@@ -138,6 +140,17 @@ Two read-only extras appear in `GET /api/access/diagnostics`:
 
 The page footer shows `NightOwl <version>` once Live has loaded. A phone's installed copy can lag the server: close and reopen the app (or pull to refresh) after updating.
 
+## Notes, changes, nudges, export, MQTT, more than one sock
+
+- **Night notes:** on the Night page, tap tags (teething, sick, travel, and so on) and add a note. Tagged nights are listed on Trends, and notes appear in access-key diagnostics.
+- **What changed this week:** on Trends, the last seven nights against the seven before (bedtime, time asleep, heart rate, oxygen). Needs at least three nights with enough data in each week. Not medical advice.
+- **Phone nudges (off by default):** Device, Phone nudges. Give a push address (for example an [ntfy](https://ntfy.sh) topic; use a secret topic name) and switch it on. You get a short message when the sock battery is low (and not charging) or readings stop. Messages hold no health values. It never replaces the Owlet app's alarms. The app sends to whatever address you enter, so only use a service you trust.
+- **Your data:** Device, Your data. Download readings as CSV, download a full database backup (it holds your notes, settings, and the hashes of share links and keys, so keep it private), or add readings from a CSV (existing times are kept, nothing is replaced). To restore a backup, stop the app and replace `nightowl.db` in the data folder.
+- **Skin temperature check:** Device. With the sock on, enter a thermometer reading in °F; the app shows which unit makes the sock's number match and lets you pick it.
+- **Picture card:** Review, Save as picture downloads the month as an image.
+- **Home Assistant / MQTT (off unless set):** set `NIGHTOWL_MQTT_HOST` (a broker on your own network; other addresses are refused), optionally `NIGHTOWL_MQTT_PORT`, `NIGHTOWL_MQTT_USER`, `NIGHTOWL_MQTT_PASSWORD`, `NIGHTOWL_MQTT_PREFIX`. Each new reading is published as JSON to `<prefix>/state`, and Home Assistant sensors are announced by auto-discovery. Plain unencrypted MQTT only. Live health values go to your broker, so keep it private.
+- **More than one sock:** `OWLET_SOCK=2` follows the second sock on the Owlet account (default 1). The app still follows one sock at a time; to watch two babies, run two copies, each with its own data folder.
+
 ## Run with Docker Compose
 
 ```
@@ -150,13 +163,13 @@ Open `http://<host>:8080`. `/healthz` answers `ok` without a login.
 
 ## TrueNAS SCALE (untested; menu names vary by version)
 
-The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.6.0`. It is not verified
+The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.7.0`. It is not verified
 that it starts correctly yet. If the package is private, make it public in its GitHub package settings, or sign in
 to `ghcr.io` on the NAS with a token that can read packages.
 
 1. Nothing to build: the compose file already points at the published image.
-   (To build it yourself instead: `docker build -t nightowl:0.6.0 .`, `docker save nightowl:0.6.0 | gzip > nightowl.tar.gz`,
-   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.6.0`.)
+   (To build it yourself instead: `docker build -t nightowl:0.7.0 .`, `docker save nightowl:0.7.0 | gzip > nightowl.tar.gz`,
+   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.7.0`.)
 2. Check that the image can be pulled before continuing.
 3. Create two folders (datasets) for `/config` and `/data` and give your chosen user and group write access
    (TrueNAS docs use `568:568`, the `apps` user). Do not open the folder to everyone.
