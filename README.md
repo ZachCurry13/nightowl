@@ -138,7 +138,7 @@ to `ghcr.io` on the NAS with a token that can read packages.
 3. Create two folders (datasets) for `/config` and `/data` and give your chosen user and group write access
    (TrueNAS docs use `568:568`, the `apps` user). Do not open the folder to everyone.
 4. Apps, Discover Apps, Custom App, install via YAML. Paste `docker-compose.yml`, replace the
-   `${...}` values, and point the two volumes at your folder paths. Keep the pinned tag; `latest` may not re-pull.
+   `${...}` values, and point the two volumes at your folder paths. Keep the pinned tag: `latest` moves to each new release, but some hosts do not re-pull it.
 
 If the folder is not writable, the log names the folder and user, and NightOwl keeps running read-only.
 
