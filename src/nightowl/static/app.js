@@ -7,7 +7,9 @@ import { loadReview } from "./review.js";
 import { startBedside } from "./bedside.js";
 import { openShare } from "./sharesheet.js";
 import { refreshLive } from "./live.js";
+import "./errors.js";
 import { setupNav } from "./nav.js";
+import { openReport } from "./report.js";
 
 function tile(parent, label, value, sub = "", cls = "") {
   const card = document.createElement("div");
@@ -112,6 +114,7 @@ window.addEventListener("resize", () => {
 });
 
 $("#bedside-on").addEventListener("click", startBedside);
+for (const id of ["#report-btn", "#report-top"]) $(id).addEventListener("click", () => { document.querySelector("#more").hidden = true; openReport(tab); });
 fillLegend();
 document.querySelectorAll(".skel").forEach((e) => e.classList.add("loading"));
 refreshLive();

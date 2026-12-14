@@ -11,11 +11,27 @@ import time
 import aiohttp
 
 from . import __version__
+from .logstore import scrub
 
 AUTO_AFTER = 5  # consecutive failed polls before a report opens by itself
+CLIENT_KEYS = ("tab", "ua", "screen", "theme", "page_version")
 
 
-def build_bundle(cfg, db, status, started: float, now: float | None = None) -> dict:
+def clean_client(raw) -> dict:
+    """Details the page sends about itself (which tab, browser, screen size, recent script errors).
+    Only known keys, short text, scrubbed of anything token-like; anything else is ignored."""
+    if not isinstance(raw, dict):
+        return {}
+    out = {k: scrub(str(raw[k]), [])[:200] for k in CLIENT_KEYS if k in raw}
+    errors = raw.get("errors")
+    if isinstance(errors, list):
+        out["errors"] = [scrub(str(e), [])[:300] for e in errors[:5]]
+    if isinstance(raw.get("online"), bool):
+        out["online"] = raw["online"]
+    return out
+
+
+def build_bundle(cfg, db, status, started: float, now: float | None = None, client: dict | None = None) -> dict:
     now = time.time() if now is None else now
     counts = {src: n for src, n in db._conn.execute("SELECT src, COUNT(*) FROM readings GROUP BY src")} if db else {}
     return {
@@ -29,11 +45,12 @@ def build_bundle(cfg, db, status, started: float, now: float | None = None) -> d
                     "backfill_end": db.get_meta("backfill_end") if db else None},
         "log_levels_last_24h": db.log_level_counts(now - 86400) if db else {},
         "recent_log": db.recent_logs(200) if db else [],
+        "client": client or {},
     }
 
 
-def create(cfg, db, status, started: float, note: str = "", kind: str = "manual") -> int:
-    bundle = json.dumps(build_bundle(cfg, db, status, started), default=str)
+def create(cfg, db, status, started: float, note: str = "", kind: str = "manual", client: dict | None = None) -> int:
+    bundle = json.dumps(build_bundle(cfg, db, status, started, client=client), default=str)
     now = int(time.time())
     existing = db.open_report_of_kind(kind) if kind != "manual" else None
     if existing:

@@ -77,9 +77,10 @@ async def reports_get(request):
 
 async def reports_post(request):
     require_admin(request)
-    note = str((await json_body(request)).get("note", ""))
+    body = await json_body(request)
     app = request.app
-    report_id = await asyncio.to_thread(reports.create, app[CFG], db_of(request), app[STATUS], app[STARTED], note)
+    report_id = await asyncio.to_thread(reports.create, app[CFG], db_of(request), app[STATUS], app[STARTED],
+                                        str(body.get("note", "")), "manual", reports.clean_client(body.get("client")))
     return web.json_response({"id": report_id})
 
 

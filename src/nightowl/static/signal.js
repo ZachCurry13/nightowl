@@ -10,18 +10,16 @@ function resultLines(t) {
   return parts.join(" · ");
 }
 
-function runningCard(t, role) {
+function runningCard(t) {
   const card = make("div", "card");
   card.append(make("h2", "", `Testing: ${t.location}`));
   const left = Math.max(0, t.end - Date.now() / 1000);
   card.append(make("div", "big", fmtDur(left)), make("div", "sub", `${resultLines(t)} · checking every 30 seconds. Leave the sock on and the base station where you want to test it.`));
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
   card.append(svg);
-  if (role === "admin") {
-    const b = make("button", "primary", "Stop test");
-    b.onclick = async () => { await api("/api/tests/stop", {}); loadSignal(); };
-    card.append(b);
-  }
+  const b = make("button", "primary", "Stop test");
+  b.onclick = async () => { await api("/api/tests/stop", {}); loadSignal(); };
+  card.append(b);
   requestAnimationFrame(() => lineChart(svg, t.series.map((p) => ({ t: p.t, v: p.v })), "--line-oxygen", (v) => v.toFixed(0)));
   return card;
 }
@@ -62,12 +60,11 @@ function compareCard(data) {
 
 export async function loadSignal() {
   clearTimeout(timer);
-  const [data, st] = await Promise.all([api("/api/tests"), api("/api/status")]);
+  const data = await api("/api/tests");
   const root = $("#signal"), cards = [];
   const live = data.tests.find((t) => t.running);
-  if (live) { cards.push(runningCard(live, st.role)); timer = setTimeout(() => loadSignal().catch(() => {}), 15000); }
-  else if (st.role === "admin") cards.push(startCard(data));
-  else cards.push(make("p", "sub", "This login is view-only; tests are started from the main login."));
+  if (live) { cards.push(runningCard(live)); timer = setTimeout(() => loadSignal().catch(() => {}), 15000); }
+  else cards.push(startCard(data));
   cards.push(compareCard(data));
   const hist = make("div", "card");
   hist.append(make("h2", "", "Past tests"));

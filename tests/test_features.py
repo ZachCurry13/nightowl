@@ -252,3 +252,43 @@ class ApiTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ReportClientTests(unittest.TestCase):
+    def test_client_details_are_filtered_and_scrubbed(self):
+        got = reports.clean_client({
+            "tab": "night", "ua": "Mozilla/5.0 " + "word " * 80, "screen": "375x812 @3", "theme": "day", "online": True,
+            "errors": ["boom at app.js:1 token AAAAAAAAAAAAAAAAAAAAAAAAAAAA ok"] * 9, "password": "hunter2", "evil": "x"})
+        self.assertEqual(set(got), {"tab", "ua", "screen", "theme", "online", "errors"})   # unknown keys are dropped
+        self.assertEqual(len(got["ua"]), 200)
+        self.assertEqual(len(got["errors"]), 5)
+        self.assertNotIn("AAAA", got["errors"][0])
+        for bad in (None, "text", 5, [1]):
+            self.assertEqual(reports.clean_client(bad), {})
+        self.assertNotIn("online", reports.clean_client({"online": "yes"}))
+
+    def test_report_bundle_carries_client_and_stays_secret_free(self):
+        db, cfg = DB(":memory:"), Config("me@example.com", "hunter2-secret", "world", 60, "/x", UTC, 8080, "u", "p")
+        self.addCleanup(db.close)
+        rid = reports.create(cfg, db, col.Status(state="ok"), NOW - 5, "slow", client=reports.clean_client({"tab": "live", "errors": ["oops"]}))
+        text = json.dumps(db.get_report(rid))
+        self.assertIn('\\"tab\\": \\"live\\"', text)
+        self.assertNotIn("hunter2", text)
+        self.assertNotIn("me@example.com", text)
+
+
+class FrontEndWiringTests(unittest.TestCase):
+    """The browser code cannot run here; guard against the mistakes that already happened once."""
+    base = os.path.join(os.path.dirname(__file__), "..", "src", "nightowl", "static")
+
+    def test_no_leftover_login_role_checks(self):            # the login role was removed; checking it hid the Signal and report forms
+        for name in sorted(os.listdir(self.base)):
+            if name.endswith(".js"):
+                text = open(os.path.join(self.base, name), encoding="utf-8").read()
+                self.assertNotRegex(text, r"\.role\b|role\s*===", name)
+
+    def test_report_button_and_dialog_exist(self):
+        html = open(os.path.join(self.base, "index.html"), encoding="utf-8").read()
+        for needle in ('id="report-btn"', 'id="report-top"', 'id="report"'):
+            self.assertIn(needle, html)
+        self.assertIn("Copy report", open(os.path.join(self.base, "report.js"), encoding="utf-8").read())
