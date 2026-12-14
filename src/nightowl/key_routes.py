@@ -6,7 +6,7 @@ import time
 
 from aiohttp import web
 
-from . import insights, keys, notes, reports, signal_test, stats
+from . import changes, insights, keys, notes, reports, rhythm, signal_test, stats
 from .auth import LOGINS
 from .secure import client_ip
 from .webcommon import CFG, STARTED, STATUS, db_of, json_body, require_admin
@@ -105,8 +105,16 @@ async def access_clear(request):
     return web.json_response({"cleared": await asyncio.to_thread(db_of(request).clear_report, report_id)})
 
 
+async def access_rhythm(request):
+    """The sleep and feeding rhythm and the week-versus-week changes: patterns only, no readings. Needs the summaries scope."""
+    await _key(request, "summaries")
+    cfg, db = request.app[CFG], db_of(request)
+    today = stats.current_night(time.time(), cfg.tz)
+    return web.json_response({"rhythm": await asyncio.to_thread(rhythm.summary, db, today, cfg.tz), "changes": await asyncio.to_thread(changes.compare, db, today, cfg.tz)})
+
+
 ROUTES = [
     web.get("/api/keys", keys_get), web.post("/api/keys", keys_post), web.post("/api/keys/{id}/revoke", keys_revoke),
-    web.get(PREFIX + "diagnostics", access_diagnostics), web.get(PREFIX + "summaries", access_summaries),
+    web.get(PREFIX + "diagnostics", access_diagnostics), web.get(PREFIX + "summaries", access_summaries), web.get(PREFIX + "rhythm", access_rhythm),
     web.post(PREFIX + "reports/{id}/clear", access_clear),
 ]
