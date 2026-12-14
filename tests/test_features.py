@@ -296,3 +296,18 @@ class FrontEndWiringTests(unittest.TestCase):
     def test_height_only_resize_does_not_rebuild_the_page(self):   # the phone keyboard opening wiped typed text and checkboxes
         text = open(os.path.join(self.base, "app.js"), encoding="utf-8").read()
         self.assertIn("innerWidth === lastWidth", text)
+
+
+class ThemeNameTests(unittest.TestCase):
+    def test_every_theme_defines_the_same_names_and_the_readme_lists_them(self):
+        import re
+        folder = os.path.join(os.path.dirname(__file__), "..", "themes")
+        names = {f: set(re.findall(r"(--[a-z0-9-]+)\s*:", open(os.path.join(folder, f), encoding="utf-8").read()))
+                 for f in os.listdir(folder) if f.endswith(".css")}
+        base = names["night.css"]
+        self.assertIn("--tonal-button", base)
+        readme = open(os.path.join(folder, "README.md"), encoding="utf-8").read()
+        for f, got in names.items():
+            self.assertEqual(got, base, f)
+        for name in base:
+            self.assertIn(f"`{name}`", readme)

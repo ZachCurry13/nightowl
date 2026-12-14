@@ -12,6 +12,9 @@ copy `night.css`, change the values, and keep every name.
 |---|---|
 | `--page` | Page background |
 | `--card` | Tiles, cards, and the selected tab |
+| `--card-raised` | Cards that should stand out from other cards: the main heart-rate card, menus, dialogs |
+| `--tonal-button` | Background of quieter buttons (Copy, Revoke), small chips, the selected page in the bottom bar, and the "Updated" pill |
+| `--tonal-button-text` | Text and icons on `--tonal-button` |
 | `--card-edge` | Borders and chart grid lines |
 | `--text` | Main text |
 | `--text-muted` | Labels, units, axis text, small notes |

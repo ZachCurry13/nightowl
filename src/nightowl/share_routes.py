@@ -110,4 +110,4 @@ ROUTES = [
     web.get("/api/shares", shares_get), web.post("/api/shares", shares_post), web.post("/api/shares/{id}/revoke", shares_revoke),
     web.get("/s/{token}", share_page), web.get("/s/{token}/data", share_data),
 ]
-PUBLIC_FILES = tuple(f"/static/{n}" for n in ("style.css", "parts.css", "charts.js", "readout.js", "share.js", "slides.js", "format.js"))   # the share page needs these without a login
+PUBLIC_FILES = tuple(f"/static/{n}" for n in ("style.css", "parts.css", "material.css", "charts.js", "readout.js", "share.js", "slides.js", "format.js"))   # the share page needs these without a login
