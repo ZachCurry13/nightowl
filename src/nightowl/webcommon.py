@@ -2,7 +2,6 @@
 from aiohttp import web
 
 CFG, DBK, STATUS, STARTED = (web.AppKey("cfg"), web.AppKey("db"), web.AppKey("status"), web.AppKey("started"))
-ROLE = web.RequestKey("role", str)  # "admin" or "guest", set after login
 
 
 def db_of(request: web.Request):
@@ -13,10 +12,7 @@ def db_of(request: web.Request):
 
 
 def require_admin(request: web.Request, write: bool = True) -> None:
-    """Guests (view-only login) may read the dashboard but not change anything or see logs.
-    Changes also need a custom header, which other websites cannot add to a request."""
-    if request.get(ROLE) != "admin":
-        raise web.HTTPForbidden(text="This login is view-only.")
+    """Changes need a custom header, which other websites cannot add to a request."""
     if write and request.headers.get("X-NightOwl") != "1":
         raise web.HTTPForbidden(text="Missing X-NightOwl header.")
 

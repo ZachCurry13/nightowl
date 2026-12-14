@@ -18,6 +18,7 @@
     <button class="on" data-tab="live">Live</button>
     <button data-tab="night">Night</button>
     <button data-tab="trends">Trends</button>
+    <button data-tab="review">Review</button>
     <button data-tab="signal">Signal</button>
     <button data-tab="device">Device</button>
   </nav>
@@ -56,6 +57,8 @@
       <p class="sub" id="night-range"></p>
       <svg id="chart-night" viewBox="0 0 1000 300" role="img" aria-label="Chosen night: heart rate, oxygen and sleep state"></svg>
     </div>
+    <div class="row"><span class="sub">Send this night to someone</span><button id="night-share" class="chip">Share this night</button></div>
+    <div id="night-sheet"></div>
     <div class="tiles" id="night-summary"></div>
     <div class="card"><div class="row"><h2>Restlessness</h2><span class="sub">movement reported by the sock</span></div><svg id="chart-move" role="img" aria-label="Movement through the night"></svg></div>
     <div class="card"><div class="row"><h2>Skin temperature</h2><span class="sub">°F, converted from °C (assumed)</span></div><svg id="chart-skin" role="img" aria-label="Skin temperature through the night"></svg></div>
@@ -79,6 +82,15 @@
     <div class="two">
       <div class="card"><div class="row"><h2>Time asleep</h2><span class="sub">hours per night</span></div><svg id="chart-asleep" viewBox="0 0 500 200" role="img" aria-label="Time asleep per night"></svg></div>
       <div class="card"><div class="row"><h2>Average heart rate</h2><span class="sub">bpm per night</span></div><svg id="chart-avghr" viewBox="0 0 500 200" role="img" aria-label="Average heart rate per night"></svg></div>
+    </div>
+  </section>
+  <section id="review" hidden>
+    <div class="review-wrap">
+      <div class="row"><div class="picker"><button id="rv-prev" aria-label="Previous month">‹</button><b id="rv-month"></b><button id="rv-next" aria-label="Next month">›</button></div>
+        <button id="rv-share" class="primary">Share</button></div>
+      <div id="rv-deck"></div>
+      <div id="rv-sheet"></div>
+      <div id="rv-links"></div>
     </div>
   </section>
   <section id="signal" hidden></section>

@@ -23,6 +23,10 @@ CREATE TABLE IF NOT EXISTS reports (   -- problem reports: bundle is JSON; statu
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, kind TEXT NOT NULL, note TEXT NOT NULL DEFAULT '',
   status TEXT NOT NULL DEFAULT 'open', count INTEGER NOT NULL DEFAULT 1, bundle TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS shares (   -- share links: only a hash of the secret code is kept
+  id INTEGER PRIMARY KEY AUTOINCREMENT, token_hash TEXT NOT NULL UNIQUE, kind TEXT NOT NULL, title TEXT NOT NULL,
+  created INTEGER NOT NULL, expires INTEGER, revoked INTEGER NOT NULL DEFAULT 0, snapshot TEXT NOT NULL
+);
 CREATE TABLE IF NOT EXISTS tests (   -- signal tests: one place, one time window
   id INTEGER PRIMARY KEY AUTOINCREMENT, location TEXT NOT NULL,
   start_ts INTEGER NOT NULL, end_ts INTEGER NOT NULL, stopped INTEGER NOT NULL DEFAULT 0
@@ -107,6 +111,15 @@ class DB:
         with self._lock:
             rows = self._conn.execute("SELECT * FROM tests ORDER BY id DESC LIMIT ?", (limit,)).fetchall()
         return [dict(r) for r in rows]
+
+    def run(self, sql: str, args: tuple = ()):
+        """One write statement; returns the cursor (for lastrowid or rowcount)."""
+        with self._lock, self._conn:
+            return self._conn.execute(sql, args)
+
+    def rows(self, sql: str, args: tuple = ()) -> list[dict]:
+        with self._lock:
+            return [dict(r) for r in self._conn.execute(sql, args).fetchall()]
 
     def bp_counts(self, since: int) -> dict:
         with self._lock:

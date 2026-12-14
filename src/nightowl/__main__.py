@@ -46,7 +46,7 @@ async def main() -> int:
     started = time.time()
     db, can_write = open_storage(cfg, status)
     if db and can_write:  # keep recent logs for problem reports, with secrets scrubbed
-        logging.getLogger().addHandler(DBLogHandler(db, [cfg.owlet_email, cfg.owlet_password, cfg.web_password, cfg.guest_password]))
+        logging.getLogger().addHandler(DBLogHandler(db, [cfg.owlet_email, cfg.owlet_password, cfg.web_password]))
         running = db.running_test(started)
         status.fast_until = running["end_ts"] if running else 0  # a signal test survives a restart
 

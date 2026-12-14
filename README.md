@@ -68,7 +68,9 @@ Not verified on a worn sock yet: the sock was on the charger in every run so far
 - **Body position:** the sock reports a code `bp`; its meaning is not known. The Device tab suggests which code means "back" from the first 10 minutes of sleep (he always starts on his back) and lets you label codes. Real data so far: code 7 appears while the sock is off, so label it "off".
 - **Bedside button:** big clock and numbers in dim red. The screen stays on only where the browser allows it (usually needs https).
 - **Problem reports:** the Device tab keeps recent log lines (secrets scrubbed, no readings) and builds a report with an optional note. Five failed polls in a row open one automatically (one open report per kind, with a counter). Download a report, fix the cause, then press Clear.
-- **View-only login:** set the guest variables above. Guests cannot start tests, send or clear reports, label codes, or see logs.
+
+- **Month in review (Review tab):** swipeable cards for one calendar month: average night, longest and shortest, heart rate against last month, lowest oxygen, bedtime and wake time, calmest and toughest nights. Only nights with at least an hour of readings count, and a month with fewer than three such nights gets no review. Imported history is sparse, so early months may be thin.
+- **Share links:** press Share on a review or on a night. The link opens a frozen, read-only copy with no login, and reaches nothing else (a shared night leaves out position codes and signal values). Pick 1, 7 or 30 days, or never. Only a hash of the secret code is stored, so copy the link when it is made; revoke any link from the Review tab. Links work for whoever can reach the server (home network or VPN). For sharing outside, put an https reverse proxy in front and expose only paths starting with `/s/`. Pages are marked no-index, and repeated wrong codes are blocked for a while (the counter resets when the app restarts).
 
 Not built yet: importing Owlet's own nightly summaries (format unknown) and a local AI recap (off until it can be checked on real data).
 
