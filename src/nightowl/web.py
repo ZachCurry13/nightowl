@@ -8,6 +8,9 @@ from aiohttp import web
 from . import __version__, auth, cache, insights, pages, stats
 from .api_routes import ROUTES
 from .secure import headers_mw
+from .ai_routes import PULLER
+from .ai_routes import ROUTES as AI_ROUTES
+from .ai_setup import Puller
 from .compare_routes import ROUTES as COMPARE_ROUTES
 from .key_routes import ROUTES as KEY_ROUTES
 from .share_routes import ROUTES as SHARE_ROUTES
@@ -86,11 +89,12 @@ def make_app(cfg, db, status_obj, started: float = 0.0) -> web.Application:
     app = web.Application(middlewares=[headers_mw, auth.guard], client_max_size=64 * 1024)
     auth.install(app, cfg.session_days)
     app[cache.CACHE] = cache.ResultCache()
+    app[PULLER] = Puller()
     app[CFG], app[DBK], app[STATUS], app[STARTED] = cfg, db, status_obj, started
     app.add_routes([
         web.get("/", index), web.get("/api/status", status),
         web.get("/api/night", night), web.get("/api/trends", trends),
-        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *auth.ROUTES,
+        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *AI_ROUTES, *auth.ROUTES,
         web.static("/static/", pages.STATIC), web.static("/themes/", pages.THEMES),
     ])
     return app

@@ -121,7 +121,9 @@ Off by default. On the Device page, switch on **Compare to typical**, enter the 
 
 This is a rough guide, not medical advice, and the sock's numbers are not clinical readings. The ranges are a short hand-entered table (see `src/nightowl/norms.py`, with the date it was looked up and its sources). Heart-rate ranges come from a pediatric vital-signs table that was not checked against the original manual; the oxygen range is a general guide because no per-age table was found. It does not compare to other NightOwl users: there is no shared server.
 
-**Optional plain-words explanation:** set `NIGHTOWL_OLLAMA_URL` and `NIGHTOWL_OLLAMA_MODEL` to a model running on your own network ([Ollama](https://ollama.com)), then tick the AI box on the Device page. Only age in months, the averages and the ranges are sent. The app refuses addresses outside your own network. Not tested against a real model yet, so check its wording before trusting it.
+**Optional plain-words explanation, with guided setup:** on the Device page, **AI setup** finds an [Ollama](https://ollama.com) server on your own network (it tries `ollama`, `host.docker.internal`, `127.0.0.1` and the container's gateway on ports 11434 and 30068, or an address you type), lists the models it has, marks which suggested models fit its graphics card (a model needs its file size plus about 1.5 GB spare to run fast), installs one with a progress bar after you confirm the download, runs a tiny **Test**, and offers **Check on my nights**, which runs the explanation on up to three real recent nights and flags invented numbers, empty or long answers, and a missing doctor mention. Then tick the AI box in the comparison card. Only age in months, the averages and the ranges are sent; the app refuses addresses outside your own network. `NIGHTOWL_OLLAMA_URL` and `NIGHTOWL_OLLAMA_MODEL` still work as a starting choice; what you pick in the app wins.
+
+What this does not do: it never swaps or updates models by itself, the suggested-model list is hand-written (reviewed 2026-09-24, sizes not rechecked), and the checks catch only the mistakes listed, so read the answers yourself. It was tried against one real 7B model on made-up nights only.
 
 ## Which version am I on?
 
@@ -139,13 +141,13 @@ Open `http://<host>:8080`. `/healthz` answers `ok` without a login.
 
 ## TrueNAS SCALE (untested; menu names vary by version)
 
-The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.4.0`. It is not verified
+The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.5.0`. It is not verified
 that it starts correctly yet. If the package is private, make it public in its GitHub package settings, or sign in
 to `ghcr.io` on the NAS with a token that can read packages.
 
 1. Nothing to build: the compose file already points at the published image.
-   (To build it yourself instead: `docker build -t nightowl:0.4.0 .`, `docker save nightowl:0.4.0 | gzip > nightowl.tar.gz`,
-   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.4.0`.)
+   (To build it yourself instead: `docker build -t nightowl:0.5.0 .`, `docker save nightowl:0.5.0 | gzip > nightowl.tar.gz`,
+   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.5.0`.)
 2. Check that the image can be pulled before continuing.
 3. Create two folders (datasets) for `/config` and `/data` and give your chosen user and group write access
    (TrueNAS docs use `568:568`, the `apps` user). Do not open the folder to everyone.

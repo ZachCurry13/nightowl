@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.4.0. Read this first when picking the project up.
+State as of release 0.5.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -18,7 +18,10 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
 
-## 0.4.0 adds
+## 0.5.0 adds
+Guided local AI setup on the Device page (find Ollama, fit labels, install with progress after confirm, test, check on real nights). Tried against one real local model (qwen2.5:7b) on made-up nights: 6 of 6 answers passed the checks after the prompt was tightened; an earlier prompt had 1 of 3 garble the age. Not tried: other models, real nights, a Docker network. No auto-swap or auto-update of models exists.
+
+## 0.4.0 added
 Material 3 look on every screen (pill bottom bar, tonal cards, switches, outlined fields; new theme names `card-raised`, `tonal-button`, `tonal-button-text`). Fix: forms no longer reset when the phone keyboard opens. Seen only in a desktop browser at phone width, not on a real phone.
 
 ## 0.3.0 added
