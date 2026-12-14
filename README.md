@@ -82,6 +82,12 @@ Not covered, and not audited: this has had no outside security review or penetra
 sign-in page are open by design. The Owlet account itself is out of reach of this app's protections. Anyone with the server's
 files or environment can read your settings. Share links are open to anyone who has the link until they expire or you revoke them.
 
+## Speed and saved copies
+
+- **On the server:** finished answers for a night, trends and the month review are kept in memory as ready-to-send text. An entry is reused only while the readings in its time span are unchanged (and the position labels are the same), so a new reading never shows old numbers. Nothing is written to disk; a restart empties it. Measured on 48,000 fake readings: a night took about 66 ms to compute and about 0.7 ms from the cache (server time only, not the network or a real phone).
+- **On the wire:** GET responses are compressed (never the response that contains a new share link), and app files are revalidated with a tag, so an update shows at once and an unchanged file costs a tiny 304 answer.
+- **On the phone:** the Live page keeps a copy of the last status and tonight's chart in the browser. It shows that copy at once, marked "saved copy from ... ago", while fresh data loads, and keeps showing it if the server cannot be reached while the page is open. Limits: this is not an offline app (a full reload with the server down shows nothing, because service workers need https and are not used). The copy is health data on the phone, so it is erased on Sign out, whenever the server asks for a login, and after 24 hours.
+
 ## Signal test, device page and problem reports
 
 Not verified on a worn sock yet: the sock was on the charger in every run so far.

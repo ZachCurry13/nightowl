@@ -5,12 +5,13 @@ import time
 
 from aiohttp import web
 
-from . import auth, insights, pages, stats
+from . import auth, cache, insights, pages, stats
 from .api_routes import ROUTES
 from .secure import headers_mw
 from .share_routes import ROUTES as SHARE_ROUTES
 from .stats import SLEEP_NAMES
 from .webcommon import CFG, DBK, STARTED, STATUS, db_of
+
 
 def _label(row):
     return None if row is None else {**row, "sleep_name": SLEEP_NAMES.get(row["sleep"])}
@@ -38,11 +39,18 @@ async def night(request):
             else stats.current_night(time.time(), cfg.tz)
     except ValueError:
         raise web.HTTPBadRequest(text="date must be YYYY-MM-DD") from None
-    db = db_of(request)
-    data = await asyncio.to_thread(stats.night, db, day, cfg.tz)
-    data["band"] = await asyncio.to_thread(insights.baseline, db, day, cfg.tz)
-    data["bp_labels"] = insights.get_labels(db)
-    return web.json_response(data)
+    db, start_end = db_of(request), stats.night_window(day, cfg.tz)
+
+    def compute():
+        data = stats.night(db, day, cfg.tz)
+        data["band"] = insights.baseline(db, day, cfg.tz)
+        data["bp_labels"] = insights.get_labels(db)
+        return data
+
+    # the usual-range band looks 14 nights back, so the cached copy covers that span too
+    text = await asyncio.to_thread(request.app[cache.CACHE].get_json, db, ("night", day), start_end[0] - 14 * 86400, start_end[1],
+                                   compute, db.get_meta("bp_labels") or "")
+    return cache.json_response(text)
 
 
 async def trends(request):
@@ -51,8 +59,11 @@ async def trends(request):
         days = min(max(int(request.query.get("days", "14")), 1), 90)
     except ValueError:
         raise web.HTTPBadRequest(text="days must be a number") from None
-    today = stats.current_night(time.time(), cfg.tz)
-    return web.json_response(await asyncio.to_thread(stats.trends, db_of(request), days, today, cfg.tz))
+    today, db = stats.current_night(time.time(), cfg.tz), db_of(request)
+    start = stats.night_window(today - dt.timedelta(days=days), cfg.tz)[0]
+    text = await asyncio.to_thread(request.app[cache.CACHE].get_json, db, ("trends", days, today), start,
+                                   stats.night_window(today, cfg.tz)[1], lambda: stats.trends(db, days, today, cfg.tz))
+    return cache.json_response(text)
 
 
 async def index(request):
@@ -72,6 +83,7 @@ async def manifest(request):
 def make_app(cfg, db, status_obj, started: float = 0.0) -> web.Application:
     app = web.Application(middlewares=[headers_mw, auth.guard], client_max_size=64 * 1024)
     auth.install(app, cfg.session_days)
+    app[cache.CACHE] = cache.ResultCache()
     app[CFG], app[DBK], app[STATUS], app[STARTED] = cfg, db, status_obj, started
     app.add_routes([
         web.get("/", index), web.get("/api/status", status),

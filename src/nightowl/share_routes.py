@@ -5,7 +5,7 @@ import time
 
 from aiohttp import web
 
-from . import pages, review, shares, stats
+from . import cache, pages, review, shares, stats
 from .secure import client_ip
 from .webcommon import CFG, db_of, json_body, require_admin
 
@@ -26,7 +26,12 @@ async def review_get(request):
     cfg = request.app[CFG]
     default = stats.current_night(time.time(), cfg.tz).strftime("%Y-%m")
     year, month = _month(request, request.query.get("month", default))
-    return web.json_response(await asyncio.to_thread(review.month_review, db_of(request), year, month, cfg.tz))
+    db, py, pm = db_of(request), year - (month == 1), month - 1 or 12   # the review also looks at the month before
+    start = stats.night_window(review.month_days(py, pm)[0], cfg.tz)[0]
+    end = stats.night_window(review.month_days(year, month)[-1], cfg.tz)[1]
+    text = await asyncio.to_thread(request.app[cache.CACHE].get_json, db, ("review", year, month), start, end,
+                                   lambda: review.month_review(db, year, month, cfg.tz))
+    return cache.json_response(text)
 
 
 def _snapshot(db, cfg, body) -> tuple[str, str, dict]:

@@ -1,4 +1,5 @@
 import { $, api } from "./api.js";
+import { saved } from "./store.js";
 
 // Tabs, the More menu (phone), theme choice and sign-out.
 export function setupNav(loaders, onShow) {
@@ -25,7 +26,7 @@ export function setupNav(loaders, onShow) {
   document.querySelectorAll("[data-theme]").forEach((c) => c.addEventListener("click", () => { window.nightowlTheme.set(c.dataset.theme); marks(); loaders[current]().catch(() => {}); }));   // charts read colors when drawn, so draw again
   marks();
 
-  const signOut = async () => { try { await api("/api/logout", {}); } catch { /* leave anyway */ } location.replace("/login"); };
+  const signOut = async () => { saved.clear(); try { await api("/api/logout", {}); } catch { /* leave anyway */ } location.replace("/login"); };
   $("#signout").addEventListener("click", signOut);
   $("#signout-top").addEventListener("click", signOut);
   return show;
