@@ -1,0 +1,23 @@
+# Copy .env.example to .env and fill it in. Pin the image tag; do not use "latest".
+services:
+  nightowl:
+    image: nightowl:0.1.0
+    # build: .          # uncomment to build here instead (not possible in the TrueNAS app form)
+    container_name: nightowl
+    restart: unless-stopped
+    user: "${PUID:-1000}:${PGID:-1000}"
+    ports:
+      - "8080:8080"
+    environment:
+      TZ: ${TZ:-UTC}
+      OWLET_EMAIL: ${OWLET_EMAIL}
+      OWLET_PASSWORD: ${OWLET_PASSWORD}
+      OWLET_REGION: ${OWLET_REGION:-world}
+      POLL_SECONDS: ${POLL_SECONDS:-60}
+      NIGHTOWL_USERNAME: ${NIGHTOWL_USERNAME}
+      NIGHTOWL_PASSWORD: ${NIGHTOWL_PASSWORD}
+      NIGHTOWL_GUEST_USERNAME: ${NIGHTOWL_GUEST_USERNAME:-}
+      NIGHTOWL_GUEST_PASSWORD: ${NIGHTOWL_GUEST_PASSWORD:-}
+    volumes:
+      - ${CONFIG_DIR:-./config}:/config   # saved Owlet login; must be writable by PUID:PGID
+      - ${DATA_DIR:-./data}:/data         # the readings database (back this one up); same owner

@@ -1,0 +1,3 @@
+Vendored from https://github.com/idomp/owlet (commit 2bd5f61, 2026-10-12),
+custom_components/owlet/owletapi/. Read in full before use. Do not edit here;
+change upstream and re-copy. MIT license, see LICENSE.

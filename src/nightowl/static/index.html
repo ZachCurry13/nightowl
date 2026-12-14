@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>NightOwl</title>
+<meta name="theme-color" content="{{PAGE_COLOR}}">
+<link rel="manifest" href="/manifest.webmanifest" crossorigin="use-credentials">
+<link rel="icon" href="/static/icon-192.png">
+<link rel="apple-touch-icon" href="/static/icon-192.png">
+<link rel="stylesheet" href="/themes/{{THEME}}.css">
+<link rel="stylesheet" href="/static/style.css">
+</head><body>
+<header>
+  <h1>NightOwl</h1>
+  <span class="pill" id="pill">Loading…</span>
+  <nav>
+    <button class="on" data-tab="live">Live</button>
+    <button data-tab="night">Night</button>
+    <button data-tab="trends">Trends</button>
+    <button data-tab="signal">Signal</button>
+    <button data-tab="device">Device</button>
+  </nav>
+  <button id="bedside-on" class="chip" aria-label="Bedside mode">Bedside</button>
+</header>
+<div id="banner" class="banner" hidden></div>
+<main>
+  <section id="live">
+    <div class="tiles">
+      <div class="card"><div class="label">Heart rate</div><div class="big heart" id="t-hr">—</div><div class="sub" id="s-hr"></div></div>
+      <div class="card"><div class="label">Oxygen</div><div class="big oxygen" id="t-ox">—</div><div class="sub" id="s-ox"></div></div>
+      <div class="card"><div class="label">Skin temperature</div><div class="big" id="t-skin">—</div><div class="sub">converted from °C (assumed)</div></div>
+      <div class="card"><div class="label">Sleep</div><div class="big" id="t-sleep">—</div><div class="sub" id="s-sleep"></div></div>
+      <div class="card"><div class="label">Sock battery</div><div class="big" id="t-bat">—</div><div class="sub" id="s-bat"></div></div>
+    </div>
+    <div class="card">
+      <div class="row"><h2>Alerts</h2><span class="sub">Shown here only. Not a replacement for the Owlet app's alarms.</span></div>
+      <div class="alerts" id="alerts"></div>
+    </div>
+    <div class="card">
+      <div class="row"><h2>Tonight</h2><div class="legend" data-legend></div></div>
+      <svg id="chart-live" viewBox="0 0 1000 300" role="img" aria-label="Tonight: heart rate, oxygen and sleep state"></svg>
+    </div>
+  </section>
+
+  <section id="night" hidden>
+    <div class="card">
+      <div class="row">
+        <div class="picker">
+          <button id="prev" aria-label="Previous night">‹</button>
+          <input type="date" id="date" aria-label="Night starting on">
+          <button id="next" aria-label="Next night">›</button>
+        </div>
+        <div class="legend" data-legend></div>
+      </div>
+      <p class="sub" id="night-range"></p>
+      <svg id="chart-night" viewBox="0 0 1000 300" role="img" aria-label="Chosen night: heart rate, oxygen and sleep state"></svg>
+    </div>
+    <div class="tiles" id="night-summary"></div>
+    <div class="card"><div class="row"><h2>Restlessness</h2><span class="sub">movement reported by the sock</span></div><svg id="chart-move" role="img" aria-label="Movement through the night"></svg></div>
+    <div class="card"><div class="row"><h2>Skin temperature</h2><span class="sub">°F, converted from °C (assumed)</span></div><svg id="chart-skin" role="img" aria-label="Skin temperature through the night"></svg></div>
+    <div class="card"><div class="row"><h2>Body position</h2><span class="sub" id="pos-note"></span></div><svg id="chart-pos" role="img" aria-label="Body position through the night"></svg></div>
+  </section>
+
+  <section id="trends" hidden>
+    <div class="row">
+      <h2>Nights</h2>
+      <select id="days" aria-label="Number of nights">
+        <option value="7">Last 7</option><option value="14" selected>Last 14</option>
+        <option value="30">Last 30</option><option value="90">Last 90</option>
+      </select>
+    </div>
+    <p class="sub" id="history-note" hidden>Nights imported from Owlet's stored history are sparse, so nights with less than an hour of readings are left out of these numbers.</p>
+    <div class="tiles" id="trend-summary"></div>
+    <div class="two">
+      <div class="card"><div class="row"><h2>Bedtime</h2><span class="sub">when the first long sleep began</span></div><svg id="chart-bed" role="img" aria-label="Bedtime per night"></svg></div>
+      <div class="card"><div class="row"><h2>Wake time</h2><span class="sub">end of the last long sleep</span></div><svg id="chart-wake" role="img" aria-label="Wake time per night"></svg></div>
+    </div>
+    <div class="two">
+      <div class="card"><div class="row"><h2>Time asleep</h2><span class="sub">hours per night</span></div><svg id="chart-asleep" viewBox="0 0 500 200" role="img" aria-label="Time asleep per night"></svg></div>
+      <div class="card"><div class="row"><h2>Average heart rate</h2><span class="sub">bpm per night</span></div><svg id="chart-avghr" viewBox="0 0 500 200" role="img" aria-label="Average heart rate per night"></svg></div>
+    </div>
+  </section>
+  <section id="signal" hidden></section>
+  <section id="device" hidden></section>
+</main>
+<div id="bedside" hidden>
+  <div id="b-time"></div><div id="b-vals"></div><div id="b-note"></div>
+  <button id="bedside-off" class="chip">Exit</button>
+</div>
+<script type="module" src="/static/app.js"></script>
+</body></html>

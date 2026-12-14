@@ -1,0 +1,29 @@
+# Themes
+
+One file per theme, named `<theme>.css`. Pick one with the `NIGHTOWL_THEME` setting (default `night`).
+A theme only defines the names below; pages never use raw colors or font names. To make a new theme,
+copy `night.css`, change the values, and keep every name.
+
+`redlight.css` is a second theme the page switches to in bedside mode (dim red on black, easy on the eyes in a dark room). It is not chosen with `NIGHTOWL_THEME`.
+
+| Name | What it colors |
+|---|---|
+| `--page` | Page background |
+| `--card` | Tiles, cards, and the selected tab |
+| `--card-edge` | Borders and chart grid lines |
+| `--text` | Main text |
+| `--text-muted` | Labels, units, axis text, small notes |
+| `--main-button` | Background of the main (filled) button |
+| `--main-button-text` | Text on the main button |
+| `--good` | Healthy status: "Updated", no alerts |
+| `--warning` | Problems: no recent data, login rejected, active alerts |
+| `--line-heart` | Heart rate numbers, line and bars |
+| `--line-oxygen` | Oxygen numbers and line |
+| `--sleep-awake` | Awake band in the night chart |
+| `--sleep-light` | Light sleep band, and time-asleep bars |
+| `--sleep-deep` | Deep sleep band |
+| `--baseline-band` | Shaded "usual range" behind the heart-rate line |
+| `--line-skin` | Skin temperature line |
+| `--movement` | Movement bars |
+| `--font-body` | Text font |
+| `--font-numbers` | Large numbers font |

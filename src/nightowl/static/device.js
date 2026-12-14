@@ -1,0 +1,71 @@
+import { $, api, make, clockTime } from "./api.js";
+import { lineChart } from "./charts.js";
+
+const LABELS = ["back", "side", "tummy", "off", "unsure"];
+const ago = (s) => (s == null ? "never" : s < 90 ? `${s} s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`);
+
+function chartCard(title, sub, points, color, fmt) {
+  const card = make("div", "card"), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  const head = make("div", "row"); head.append(make("h2", "", title), make("span", "sub", sub));
+  card.append(head, svg);
+  requestAnimationFrame(() => lineChart(svg, points, color, fmt));
+  return card;
+}
+
+function positionCard(pos, admin) {
+  const card = make("div", "card");
+  card.append(make("h2", "", "Body position codes (not decoded yet)"),
+    make("p", "sub", "The sock reports a code called bp, possibly body position. He always starts on his back, so the code seen most in the first 10 minutes of sleep is the best guess for \"back\". Label codes here once you are sure; the Night page then shows them."));
+  if (pos.suggestion != null) card.append(make("p", "", `Best guess for "back": code ${pos.suggestion} (${Math.round(pos.share * 100)}% of first-10-minute readings over ${pos.nights} night${pos.nights === 1 ? "" : "s"}).`));
+  else card.append(make("p", "sub", `Not enough worn nights yet to guess (${pos.nights} night${pos.nights === 1 ? "" : "s"}, ${pos.samples} readings). Check again after a couple of nights.`));
+  for (const code of Object.keys(pos.totals)) {
+    const row = make("div", "test-row"), sel = make("select");
+    sel.append(Object.assign(make("option", "", "not labeled"), { value: "" }));
+    for (const l of LABELS) sel.append(Object.assign(make("option", "", l), { value: l }));
+    sel.value = pos.labels[code] || ""; sel.disabled = !admin;
+    sel.onchange = () => sel.value && api("/api/position", { code: Number(code), label: sel.value }).catch((e) => alert(e.message));
+    row.append(make("b", "", `Code ${code}`), make("span", "sub", `${pos.totals[code]} readings in 30 days`), sel);
+    card.append(row);
+  }
+  return card;
+}
+
+function reportsCard(reps) {
+  const card = make("div", "card");
+  card.append(make("h2", "", "Problem reports"),
+    make("p", "sub", "A report holds status, counts and recent log lines. No passwords, email or readings. Send one with a note, download it for me to read, fix it, then clear it."));
+  const note = make("textarea"); note.placeholder = "What looks wrong? (optional)"; note.rows = 2; note.maxLength = 1000;
+  const send = make("button", "primary", "Send report");
+  send.onclick = async () => { await api("/api/reports", { note: note.value }); loadDevice(); };
+  card.append(note, send);
+  for (const r of reps) {
+    const row = make("div", "test-row");
+    const dl = make("a", "", "Download"); dl.href = `/api/reports/${r.id}`;
+    const clr = make("button", "chip", "Clear"); clr.onclick = async () => { await api(`/api/reports/${r.id}/clear`, {}); loadDevice(); };
+    row.append(make("b", "", `#${r.id} ${r.kind}${r.count > 1 ? ` ×${r.count}` : ""}`),
+      make("span", "sub", `${new Date(r.ts * 1000).toLocaleString([], { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" })}${r.note ? " · " + r.note : ""}`), dl, clr);
+    card.append(row);
+  }
+  return card;
+}
+
+export async function loadDevice() {
+  const [dev, st] = await Promise.all([api("/api/device"), api("/api/status")]);
+  const admin = st.role === "admin", cards = [];
+  const info = make("div", "card"), d = dev.device;
+  info.append(make("h2", "", "Sock and base station"),
+    make("p", "sub", d ? `Model ${d.model || "?"} · firmware ${d.firmware || "?"} · generation ${d.generation ?? "?"}` : "Not connected yet."),
+    make("p", "sub", `Last reading ${ago(dev.latest_age)} · app status: ${st.state}`));
+  cards.push(info,
+    chartCard("Battery", "last 48 hours, %", dev.battery.map((p) => ({ t: p.t, v: p.v })), "--good", (v) => v.toFixed(0)),
+    chartCard("Signal strength", "last 48 hours; scale unverified", dev.signal.map((p) => ({ t: p.t, v: p.v })), "--line-oxygen", (v) => v.toFixed(0)),
+    positionCard(await api("/api/position"), admin));
+  if (admin) {
+    cards.push(reportsCard(await api("/api/reports")));
+    const logs = await api("/api/logs?n=100"), box = make("details", "card");
+    box.append(make("summary", "", `Recent log (${logs.length} lines)`));
+    box.append(make("pre", "log", logs.map((l) => `${clockTime(l.ts)} ${l.level} ${l.msg}`).join("\n") || "Nothing logged yet."));
+    cards.push(box);
+  }
+  $("#device").replaceChildren(...cards);
+}

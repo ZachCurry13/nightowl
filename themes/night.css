@@ -1,0 +1,22 @@
+/* NightOwl theme "night". Pages use these names only; see README.md for what each colors. */
+:root {
+  --page: #0f1424;
+  --card: #171d33;
+  --card-edge: #232b48;
+  --text: #e8ebf7;
+  --text-muted: #8b93b0;
+  --main-button: #f0b44c;
+  --main-button-text: #1b1405;
+  --good: #4cc38a;
+  --warning: #ff6b6b;
+  --line-heart: #ff8fa3;
+  --line-oxygen: #5cc8ff;
+  --sleep-awake: #3a4160;
+  --sleep-light: #8091f0;
+  --sleep-deep: #4a5bd8;
+  --baseline-band: #2a3150;
+  --line-skin: #ffb86b;
+  --movement: #9aa5d6;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-numbers: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}

@@ -1,0 +1,138 @@
+# NightOwl
+
+A small self-hosted dashboard for an Owlet Smart Sock. It signs in to your Owlet account, saves
+each reading (heart rate, oxygen, skin temperature, sleep state, battery, charging, alerts) in a
+SQLite file, and shows live values, each night, and trends over days and weeks.
+
+**Read this first**
+
+- Unofficial. Not made or endorsed by Owlet. It uses Owlet's private cloud interface, which can
+  change or stop working at any time, and Owlet's terms may not allow third-party access. Use at your own risk.
+- **Not a medical device and not a replacement for the Owlet app's alarms.** Alerts are only recorded and shown.
+- Built for a trusted home network. The dashboard uses a plain-http login. For access from outside,
+  use a VPN or an https reverse proxy with its own sign-in.
+- Status of testing: the sign-in and one reading were checked against a real account by hand. Heart rate, oxygen and
+  skin temperature while worn, the meaning of sleep-state numbers, and running on TrueNAS have **not** been verified.
+  Your account's vitals also carry a `bp` value (maybe body position). It is saved, and you can label its
+  codes yourself on the Device tab, but its meaning is unverified.
+  The Docker image has not been built or run yet (no Docker was available during development).
+  Sleep-state names (awake, light, deep) are unverified guesses kept in one place, `src/nightowl/stats.py`.
+
+## Settings
+
+All settings are environment variables (see `.env.example`). Credentials are never logged or written
+into the image.
+
+| Name | Meaning | Default |
+|---|---|---|
+| `OWLET_EMAIL`, `OWLET_PASSWORD` | Your Owlet account (email and password; "Sign in with Apple/Google" accounts have no password) | required |
+| `OWLET_REGION` | `world` (US and most countries) or `europe` | `world` |
+| `POLL_SECONDS` | How often to read, 30 to 600 | `60` |
+| `NIGHTOWL_USERNAME`, `NIGHTOWL_PASSWORD` | Login for the dashboard. Without them the dashboard stays locked | required |
+| `TZ` | Your time zone. A "night" runs noon to noon in this zone | `UTC` |
+| `PORT` | Dashboard port inside the container | `8080` |
+| `BACKFILL` | `on` imports Owlet's stored past readings once; `off` skips it | `on` |
+| `NIGHTOWL_GUEST_USERNAME`, `NIGHTOWL_GUEST_PASSWORD` | Optional second login that can look but not change anything or see logs | off |
+| `BACKFILL_SINCE` | Optional date like `2026-08-01`; nothing older is imported | as far back as Owlet has data |
+| `NIGHTOWL_THEME` | Look of the dashboard; a file name in `themes/` without `.css` | `night` |
+
+Two mounted folders, both writable by the container user:
+
+- `/data` holds `nightowl.db`, the readings. Back this folder up to keep your history.
+- `/config` holds `tokens.json`, the remembered Owlet login (mode 0600). Delete it to force a fresh sign-in.
+
+No cache folder is needed. Nothing important lives only inside the container.
+
+## How it polls
+
+It reads every `POLL_SECONDS` and tells the base station a client is watching (needed for it to upload).
+Errors slow it down (wait doubles up to 15 minutes, with jitter, and follows "slow down" replies). If Owlet
+rejects the login it stops signing in for an hour, so a typo cannot get the account locked. Readings older
+than 2 minutes or without a cloud timestamp are not saved. Each cloud reading is saved once.
+
+## Past readings (one-time import)
+
+On first start NightOwl also asks Owlet for its stored history and imports it, read-only, 100 values per
+request, one second apart, with a hard limit per start. It resumes where it stopped and runs only once per database.
+Limits, from one real account: the history is sparse (about 540 values over a month, dense only while the sock
+was actively measuring), so imported nights are partial and are not a replacement for the Owlet app's nightly
+charts. Alerts are not part of the history, so imported rows show none. How far back it goes was not established.
+Imported rows are marked `history` in the database; live rows are never overwritten.
+
+## Signal test, device page and problem reports
+
+Not verified on a worn sock yet: the sock was on the charger in every run so far.
+
+- **Signal tab:** put the base station in a spot, name it ("Living room", "Nursery"), pick 5 to 60 minutes and start. NightOwl polls every 30 seconds during the test and scores the spot by dropouts (gaps over 2 minutes), coverage, and the sock's signal number. The signal number's scale is not verified, so dropouts count first. A test needs 80% coverage to count. Spots are compared once there are two.
+- **Night tab extras:** restlessness (movement), skin temperature in °F, a shaded usual heart-rate range from the previous 14 nights, and body position once codes are labeled. Trends adds bedtime and wake time.
+- **Body position:** the sock reports a code `bp`; its meaning is not known. The Device tab suggests which code means "back" from the first 10 minutes of sleep (he always starts on his back) and lets you label codes. Real data so far: code 7 appears while the sock is off, so label it "off".
+- **Bedside button:** big clock and numbers in dim red. The screen stays on only where the browser allows it (usually needs https).
+- **Problem reports:** the Device tab keeps recent log lines (secrets scrubbed, no readings) and builds a report with an optional note. Five failed polls in a row open one automatically (one open report per kind, with a counter). Download a report, fix the cause, then press Clear.
+- **View-only login:** set the guest variables above. Guests cannot start tests, send or clear reports, label codes, or see logs.
+
+Not built yet: importing Owlet's own nightly summaries (format unknown) and a local AI recap (off until it can be checked on real data).
+
+## Run with Docker Compose
+
+```
+cp .env.example .env     # then edit it
+mkdir config data && sudo chown 1000:1000 config data   # or the PUID:PGID you set
+docker compose up -d
+```
+
+Open `http://<host>:8080`. `/healthz` answers `ok` without a login.
+
+## TrueNAS SCALE (untested; menu names vary by version)
+
+The app form cannot build images, so build on a computer with Docker and load the image onto the NAS:
+
+1. `docker build -t nightowl:0.1.0 .` then `docker save nightowl:0.1.0 | gzip > nightowl.tar.gz`
+2. Copy the file to the NAS and run `docker load < nightowl.tar.gz` in its shell.
+3. Create two folders (datasets) for `/config` and `/data` and give your chosen user and group write access
+   (TrueNAS docs use `568:568`, the `apps` user). Do not open the folder to everyone.
+4. Apps, Discover Apps, Custom App, install via YAML. Paste `docker-compose.yml`, replace the
+   `${...}` values, and point the two volumes at your folder paths. Keep the pinned tag; `latest` may not re-pull.
+
+If the folder is not writable, the log names the folder and user, and NightOwl keeps running read-only.
+
+## Use it like an app (no https needed)
+
+Chrome only shows its "Install app" button on https or `localhost`, so on plain http you have options
+(from memory of Chrome's menus; not tested here):
+
+- Desktop Chrome: menu, Cast, save and share, "Install page as app" (or "Create shortcut" with "Open as window").
+- Android Chrome: menu, "Add to Home screen".
+- To get the real Install button over http: open `chrome://flags/#unsafely-treat-insecure-origin-as-secure`,
+  add your NightOwl address (for example `http://<host>:8080`), enable it and relaunch. This is per device and
+  relaxes Chrome's check for that one address only.
+
+## Updating
+
+Containers do not update themselves. Build or pull the new pinned tag and recreate the container.
+Keep your `/data` and `/config` folders and back up `/data` first; there are no database migrations yet.
+
+## Troubleshooting
+
+- "login_rejected": Owlet refused the email or password. Fix `.env`, restart. It waits an hour between tries.
+- "stale": Owlet has no recent reading. Sock off, base station unplugged, or the sock is charging.
+- Heart rate and oxygen are empty while the sock is charging or not worn. That is normal.
+
+## Development
+
+```
+python3 -m venv .venv && .venv/bin/pip install --only-binary=:all: -r requirements.txt
+PYTHONPATH=src .venv/bin/python -m unittest discover -s tests -t .
+```
+
+Tests use fakes and an in-memory database; none touch the network. `scripts/owlet_check.py` signs in once
+and prints one reading (needs your credentials, run it by hand, do not loop it).
+
+## Credits
+
+`src/owletapi/` is vendored, unmodified, from the idomp/owlet repository (MIT, see `src/owletapi/LICENSE`),
+itself continuing lucasvollebergh's and ryanbdclark's pyowletapi. It contains Owlet's app identifiers as
+published upstream (the same ones Owlet's own app uses; they are not your secrets). NightOwl is a separate project.
+
+## License
+
+MIT, see `LICENSE`.
