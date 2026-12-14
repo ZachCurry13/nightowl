@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.3.0. Read this first when picking the project up.
+State as of release 0.4.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -10,7 +10,7 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Images build in GitHub Actions and publish only when a `v*` tag is pushed (or a manual run with publish ticked).
 - 0.2.0 added: result cache and compression, saved live data on the phone, Report a problem, access keys, fix for the
   Signal form and reports area being hidden.
-- Upgrading from 0.1.0: the database gets one new table (`api_keys`) on first start. From 0.2.0 to 0.3.0 nothing in the database changes (the new settings use the existing meta table). Everyone is signed out on restart.
+- Upgrading from 0.1.0: the database gets one new table (`api_keys`) on first start. From 0.2.0 onward nothing in the database changes (the new settings use the existing meta table). Everyone is signed out on restart.
 
 ## Not verified (tests and the build cannot prove these)
 - The container has never been started by us; image pull and package visibility unchecked.
@@ -18,7 +18,10 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
 
-## 0.3.0 adds
+## 0.4.0 adds
+Material 3 look on every screen (pill bottom bar, tonal cards, switches, outlined fields; new theme names `card-raised`, `tonal-button`, `tonal-button-text`). Fix: forms no longer reset when the phone keyboard opens. Seen only in a desktop browser at phone width, not on a real phone.
+
+## 0.3.0 added
 Compare to typical for his age (off by default, birthdate kept in the database only), optional local-AI explanation (off by default, own-network addresses only, untested against a real model), version in the page footer. Heart-rate table not checked against the original manual.
 
 ## Not built

@@ -2,6 +2,9 @@
 :root {
   --page: #000000;
   --card: #120404;
+  --card-raised: #1c0606;
+  --tonal-button: #3a0c0c;
+  --tonal-button-text: #e0503f;
   --card-edge: #2a0a0a;
   --text: #c0392b;
   --text-muted: #7a2a22;

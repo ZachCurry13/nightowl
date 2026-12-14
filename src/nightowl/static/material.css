@@ -1,0 +1,57 @@
+/* Material 3 look: tonal surfaces, large rounded shapes, pill buttons, switches, outlined fields, a pill-indicator bottom bar.
+   Loaded after parts.css so it wins. Colors come only from the theme names; the fallbacks keep custom themes that
+   predate --card-raised and --tonal-button working. */
+:root { --raised: var(--card-raised, var(--card)); --tonal: var(--tonal-button, var(--card-edge)); --on-tonal: var(--tonal-button-text, var(--text)); }
+body { font-size: 16px; }
+header { border-bottom: 0; padding: 16px 24px 8px; }
+h1 { font-size: 22px; font-weight: 500; }
+h2 { font-size: 18px; font-weight: 500; }
+.card, .slide { border: 0; border-radius: 20px; }
+.slide { border-radius: 28px; }
+.hero, .main2 .card:first-child { background: var(--raised); }
+.label { font-weight: 500; letter-spacing: .3px; }
+.pill { border: 0; background: var(--tonal); color: var(--on-tonal); border-radius: 8px; padding: 6px 12px; font-weight: 500; }
+.pill.warn { background: none; box-shadow: inset 0 0 0 1px var(--warning); }
+/* Buttons: filled, tonal, outlined */
+.primary, .wide, .picker button { border: 0; border-radius: 20px; height: 40px; padding: 0 24px; font-weight: 500; font-size: 14px; background: var(--main-button); color: var(--main-button-text); cursor: pointer; transition: filter .15s; }
+.picker button { padding: 0 16px; background: var(--tonal); color: var(--on-tonal); font-size: 18px; }
+.wide { width: 100%; height: 48px; }
+.chip { border: 0; background: var(--tonal); color: var(--on-tonal); border-radius: 20px; height: 40px; padding: 0 20px; font-weight: 500; font-size: 14px; }
+.chip.on { background: var(--main-button); color: var(--main-button-text); }
+.theme-row .chip.on { color: var(--main-button-text); }
+button:not(:disabled):hover { filter: brightness(1.08); }
+button:not(:disabled):active { filter: brightness(.92); }
+.test-row { border-top: 0; padding: 4px 0; }
+/* Fields: outlined, 12px corners */
+input:not([type=date], [type=checkbox]), select, textarea, input[type=date] { background: transparent; border: 1px solid var(--text-muted); border-radius: 12px; padding: 12px 16px; min-height: 48px; }
+select, input[type=date] { cursor: pointer; }
+input:focus, select:focus, textarea:focus { outline: 0; border-color: var(--main-button); box-shadow: 0 0 0 1px var(--main-button); }
+.link-box { background: var(--raised); border-radius: 12px; }
+/* Switch: every checkbox is shown as a switch */
+input[type=checkbox] { appearance: none; -webkit-appearance: none; width: 52px; height: 32px; border-radius: 16px; margin: 0 0 0 16px; background: var(--card-edge); position: relative; flex: none; cursor: pointer; transition: background .2s; order: 2; }
+input[type=checkbox]::after { content: ""; position: absolute; top: 8px; left: 8px; width: 16px; height: 16px; border-radius: 50%; background: var(--text-muted); transition: all .2s; }
+input[type=checkbox]:checked { background: var(--main-button); }
+input[type=checkbox]:checked::after { top: 4px; left: 24px; width: 24px; height: 24px; background: var(--main-button-text); }
+input[type=checkbox]:disabled { opacity: .5; cursor: default; }
+label.check { justify-content: space-between; min-height: 56px; gap: 8px; }
+/* Menus and dialogs */
+.more { background: var(--raised); border: 0; border-radius: 16px; box-shadow: 0 4px 16px rgba(0, 0, 0, .3); padding: 8px; }
+.more > button { border-radius: 12px; padding: 14px 16px; }
+.more > button:hover { background: var(--tonal); }
+.overlay { background: rgba(0, 0, 0, .55); }
+.report-panel { background: var(--raised); border-radius: 28px; padding: 24px; }
+.readout { background: var(--raised); border: 0; border-radius: 12px; }
+.icon-btn { border: 0; background: var(--tonal); color: var(--on-tonal); border-radius: 50%; }
+/* Navigation: a pill under the active icon on a phone, a tonal pill on a computer */
+nav button { border: 0; border-radius: 20px; font-weight: 500; }
+nav button.on { background: var(--tonal); color: var(--on-tonal); border: 0; }
+@media (max-width: 600px) {
+  header { background: var(--page); padding: 12px 16px 8px; }
+  nav { background: var(--card); border-top: 0; padding-top: 12px; }
+  nav button, nav button.on { background: none; border-radius: 0; font-size: 12px; gap: 4px; color: var(--text-muted); padding: 0 0 8px; }
+  nav button.on { color: var(--text); }
+  nav svg { box-sizing: content-box; width: 24px; height: 24px; padding: 4px 20px; border-radius: 16px; transition: background .2s; }
+  nav button.on svg { background: var(--tonal); color: var(--on-tonal); }
+  .card { padding: 16px; }
+}
+.dots i.on { background: var(--main-button); }

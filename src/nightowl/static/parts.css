@@ -104,5 +104,4 @@ section > * { min-width: 0; }
 .report-panel { width: min(520px, 100%); max-height: 90vh; overflow: auto; }
 .report-panel textarea, .report-text { width: 100%; max-width: none; font: 12px/1.4 ui-monospace, monospace; }
 .version { text-align: center; margin: 24px 0 80px; }
-input[type=checkbox] { width: 20px; height: 20px; margin: 0 10px 0 0; accent-color: var(--main-button); vertical-align: middle; flex: none; }
-label.check { display: flex; align-items: center; min-height: 44px; margin: 0; cursor: pointer; }
+label.check { display: flex; align-items: center; cursor: pointer; }

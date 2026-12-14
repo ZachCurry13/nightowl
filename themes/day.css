@@ -1,8 +1,11 @@
 /* NightOwl theme "day": light colors for daytime and bright rooms. See README.md for what each name colors. */
 :root {
-  --page: #f6f4ef;
-  --card: #ffffff;
-  --card-edge: #ddd8cc;
+  --page: #fbf8f3;
+  --card: #f1ebe0;
+  --card-raised: #e6dfd1;
+  --tonal-button: #ffddb0;
+  --tonal-button-text: #2b1700;
+  --card-edge: #d4ccbc;
   --text: #1d2233;
   --text-muted: #5b6178;
   --main-button: #8f5410;
