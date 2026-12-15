@@ -88,9 +88,11 @@ summary { cursor: pointer; }
 .b-item.s1 { font-size: max(14px, 4.4vmin); color: var(--text-muted); }
 .b-item.s2 { font-size: max(18px, 8vmin); }
 .b-item.s3 { font-size: max(28px, 14vmin); font-weight: 600; opacity: var(--shade, 1); }
-#b-alert { font: 700 max(22px, 8vmin)/1.2 var(--font-body); color: var(--warning); margin-bottom: 3vmin; }
+#b-alert { position: absolute; top: 5%; left: 0; right: 0; text-align: center; padding: 0 4%; font: 700 max(20px, 7vmin)/1.2 var(--font-body); color: var(--warning); }   /* separate from the dimmed screen so an alert can stand out without lighting everything */
 #b-controls { position: absolute; bottom: 4%; left: 0; right: 0; display: flex; gap: 12px; justify-content: center; }
 #b-set { position: absolute; inset: 0; overflow: auto; background: var(--page); padding: 16px; }
+#b-set.peek { background: transparent; }
+#b-set.peek .b-panel > :not(.b-bright) { visibility: hidden; }
 .b-panel { max-width: 560px; margin: 0 auto; display: grid; gap: 12px; }
 .b-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .b-row > b { min-width: 9em; }
 

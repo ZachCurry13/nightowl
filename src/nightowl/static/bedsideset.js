@@ -16,9 +16,15 @@ export function openSettings(prefs, changed) {
     const autoL = make("label", "check"); autoL.append("Use the Cover look on a small, nearly square screen (a guess, not checked on a real flip phone)", auto);
     box.append(autoL, make("p", "sub", `Showing now: ${activeName(prefs) === "Cover" ? "Cover screen" : activeName(prefs)}${isCover() ? " (this screen looks like a cover screen)" : ""}`));
     box.append(row("Color", ...Object.keys(COLORS).map((c) => chip(c[0].toUpperCase() + c.slice(1), look.color === c, () => { look.color = c; }))));
-    const br = make("input"); br.type = "range"; br.min = 20; br.max = 100; br.value = look.bright;
-    br.oninput = () => { look.bright = +br.value; changed(); };
-    box.append(row("Brightness", br));
+    const br = make("input"), pct = make("span", "sub", `${look.bright}%`);
+    br.type = "range"; br.min = 20; br.max = 100; br.step = 5; br.value = look.bright;
+    br.oninput = () => { look.bright = +br.value; pct.textContent = `${look.bright}%`; changed(); };
+    // While the slider is held, the panel turns see-through so you watch the real screen change behind it (the panel covers it otherwise).
+    const see = (on) => { panel.classList.toggle("peek", on); changed(); };
+    for (const ev of ["pointerdown", "touchstart"]) br.addEventListener(ev, () => see(true), { passive: true });
+    for (const ev of ["pointerup", "pointercancel", "touchend", "change", "blur"]) br.addEventListener(ev, () => see(false));
+    const brRow = row("Brightness", br, pct); brRow.classList.add("b-bright");
+    box.append(brRow, make("p", "sub", "An alert always shows at full brightness, and a tap brightens the screen for a few seconds."));
     box.append(row("Dim when nothing changes", ...DIMS.map(([v, t]) => chip(t, look.dim === v, () => { look.dim = v; }))));
     box.append(row("Rotate the screen", ...ROTATIONS.map(([v, t]) => chip(t, look.rot === v, () => { look.rot = v; }))));
     const drift = make("input"); drift.type = "checkbox"; drift.checked = look.drift; drift.onchange = () => { look.drift = drift.checked; changed(); };
