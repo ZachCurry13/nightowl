@@ -24,7 +24,7 @@ def _connect(host: str):
     except Exception as err:
         if cast:
             cast.disconnect(timeout=0)   # do not leave its worker thread running
-        raise CastError(f"Could not reach the speaker ({type(err).__name__})") from None
+        raise CastError(f"Could not reach the speaker on port {PORT}. Check its address (a router or the wrong device will not answer) and that this server may connect to it ({type(err).__name__})") from None
     return cast
 
 

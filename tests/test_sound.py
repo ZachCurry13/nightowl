@@ -347,7 +347,7 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((r.status, s["name"], s["on"], s["volume"]), (200, "rain", "1", "30"))
         with mock.patch.object(cast, "play", side_effect=cast.CastError("Could not reach the speaker")):   # never the real network
             r = await self.client.post("/api/sound/test", headers=WRITE)
-        self.assertEqual((r.status, await r.text()), (502, "Could not reach the speaker"))
+        self.assertEqual((r.status, await r.text()), (424, "Could not reach the speaker"))
 
     async def test_the_speaker_can_fetch_with_the_secret_and_nobody_else(self):
         await self.client.post("/api/sound", json={"name": "white"}, headers=WRITE)

@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.11.0. Read this first when picking the project up.
+State as of release 0.11.1. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,9 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.11.1 fixes
+Failed tests (speaker, push address, AI explanation, event address) answered HTTP 502, and Cloudflare replaced that with its own error page, so the reason was never shown. They now answer 424, the page shows a plain line if it ever gets an HTML error page, and a failed speaker test is logged. The speaker message now says to check the address (a router or the wrong device will not answer). NOT tried: a real speaker, so the reason for the user's first failed test is still unknown.
 
 ## 0.11.0 adds
 Nursery sound (noise.py makes white/pink/brown/fan/ocean/rain/heartbeat as WAV files in the config folder; cast.py talks to a Cast speaker by typed address with pychromecast; sound.py is the settings and the loop; sound_routes.py serves files at /sound/<secret>/). Events to other apps (events.py, event_routes.py), quiet hours (nudges.in_quiet), morning summary (morning.py), automatic backup (autobackup.py), stay signed in (sessions saved in a `sessions` table as hashes, session_routes.py), `settled.py` (shared "asleep for N minutes" rule), MQTT "Asleep" sensor. New dependency: pychromecast (brings zeroconf, protobuf, casttube). CSP now allows `media-src 'self'` for the preview.
