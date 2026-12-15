@@ -84,3 +84,9 @@ def code_profile(db, today: dt.date, tz, nights: int = 30) -> dict:
     return {str(k): {"readings": a["n"], "with_heart_rate": round(a["hr_n"] / a["n"], 2), "avg_hr": round(a["hr"] / a["hr_n"], 1) if a["hr_n"] else None,
                      "avg_movement": round(a["mv"] / a["mv_n"], 2) if a["mv_n"] else None, "asleep_share": round(a["asleep"] / a["n"], 2)}
             for k, a in sorted(acc.items())}
+
+
+def recent_codes(db, now: float, minutes: int = 90) -> list[list]:
+    """The last `minutes` of readings as [unix time, bp code, movement, sleep flag], oldest first. For matching a moment you remember
+    ("on his tummy from 10:50 to 11:10") to the codes shown then. Codes and counts only: no heart rate or oxygen."""
+    return [[r["ts"], r["bp"], r["movement"], r["sleep"]] for r in db.between(int(now - minutes * 60), int(now) + 1)]

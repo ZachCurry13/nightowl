@@ -81,7 +81,7 @@ class KeyRouteTests(unittest.IsolatedAsyncioTestCase):
     async def test_diagnostics_carry_body_position_and_property_shapes(self):
         self.db.set_meta("property_probe", '[{"name": "SLEEP_SUMMARY", "keys": ["start"]}]')
         d = await (await self.anon.get("/api/access/diagnostics", headers=self.bearer(await self.make()))).json()
-        self.assertEqual(set(d["body_position"]), {"start_of_sleep", "by_code", "labels"})
+        self.assertEqual(set(d["body_position"]), {"start_of_sleep", "by_code", "labels", "recent_codes"})
         self.assertEqual(d["owlet_properties"][0]["name"], "SLEEP_SUMMARY")
 
     async def test_key_cannot_open_the_dashboard_or_change_things(self):

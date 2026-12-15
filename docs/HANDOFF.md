@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.14.1. Read this first when picking the project up.
+State as of release 0.14.2. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,10 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.14.2 adds
+
+- The read-only diagnostics (access key) now include `body_position.recent_codes`: the last 90 minutes as [unix time, bp code, movement, sleep flag], so a remembered moment ("on his tummy 10:50 to 11:10") can be matched to the codes shown then. No vitals in it. Nothing on any screen changed. No code is labeled yet; counts on the night of 2026-12-15 were mixed and could not be matched without times.
 
 ## 0.14.1 fixes
 

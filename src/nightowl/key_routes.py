@@ -71,7 +71,7 @@ def _diagnostics(request) -> dict:
     out["open_reports"] = open_reports
     today = stats.current_night(now, app[CFG].tz)
     out["body_position"] = {"start_of_sleep": insights.start_of_sleep_codes(db, today, app[CFG].tz), "by_code": insights.code_profile(db, today, app[CFG].tz),
-                            "labels": insights.get_labels(db)}
+                            "labels": insights.get_labels(db), "recent_codes": insights.recent_codes(db, now)}   # [time, code, movement, sleep] for the last 90 minutes
     out["restarts"] = restarts.recent(db, 20)   # when NightOwl started, newest last (unix seconds)
     out["night_notes"] = notes.get(db, (today - dt.timedelta(days=30)).isoformat(), today.isoformat())
     try:
