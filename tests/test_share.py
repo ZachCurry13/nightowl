@@ -8,6 +8,7 @@ from zoneinfo import ZoneInfo
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
 from aiohttp.test_utils import TestClient, TestServer  # noqa: E402
 
+from nightowl import __version__  # noqa: E402
 from nightowl import collector as col  # noqa: E402
 from nightowl import review, share_routes, shares, stats  # noqa: E402
 from nightowl.config import Config  # noqa: E402
@@ -124,6 +125,10 @@ class ShareWebTests(unittest.IsolatedAsyncioTestCase):
         page = await self.anon.get(path)                           # no login needed
         self.assertEqual(page.status, 200)
         self.assertIn("noindex", page.headers["X-Robots-Tag"])
+        self.assertIn(f"/static/v/{__version__}/share.js", await page.text())   # per-release address, so a CDN cannot serve an old copy
+        base = f"/static/v/{__version__}/"
+        self.assertEqual((await self.anon.get(base + "nightcards.js")).status, 200)
+        self.assertEqual((await self.anon.get(base + "app.js")).status, 401)    # still only the share page's files
         data = await (await self.anon.get(path + "/data")).json()
         self.assertEqual((data["kind"], data["data"]["nights_used"]), ("review", 3))
         for name in ("share.js", "nightcards.js"):

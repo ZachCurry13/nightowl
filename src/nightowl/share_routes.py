@@ -100,7 +100,7 @@ _HEADERS = {"Cache-Control": "no-store", "X-Robots-Tag": "noindex", "Referrer-Po
 
 async def share_page(request):
     await _find(request)
-    resp = pages.render(request, "share.html")
+    resp = pages.render(request, "share.html", versioned=True)   # a CDN may cache plain /static/ files for hours
     resp.headers.update(_HEADERS)
     return resp
 
