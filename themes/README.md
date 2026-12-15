@@ -27,6 +27,9 @@ copy `night.css`, change the values, and keep every name.
 | `--sleep-awake` | Awake band in the night chart |
 | `--sleep-light` | Light sleep band, and time-asleep bars |
 | `--sleep-deep` | Deep sleep band |
+| `--state-deep` | Bedside screen: sleep level text while in deep sleep (dimmest) |
+| `--state-light` | Bedside screen: sleep level text while in light sleep |
+| `--state-awake` | Bedside screen: sleep level text while awake (brightest) |
 | `--baseline-band` | Shaded "usual range" behind the heart-rate line |
 | `--line-skin` | Skin temperature line |
 | `--movement` | Movement bars |

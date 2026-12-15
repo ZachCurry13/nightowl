@@ -30,6 +30,7 @@ export function render() {
   const link = theme(), href = `/themes/${COLORS[look.color]}.css`;
   if (link.getAttribute("href") !== href) link.setAttribute("href", href);
   const stage = $("#b-stage");
+  stage.style.setProperty("--k", look.scale / 100);
   stage.style.setProperty("--bright", (dimmed ? Math.max(0.12, look.bright / 100 * 0.35) : look.bright / 100));
   const [dx, dy] = look.drift ? OFFSETS[drift % OFFSETS.length] : [0, 0];
   $("#b-drift").style.transform = `translate(${dx}px, ${dy}px)`;
@@ -84,6 +85,6 @@ export function stopBedside() {
 
 $("#b-stage").addEventListener("click", (e) => { if (!e.target.closest("button")) tap(); });
 $("#bedside-off").addEventListener("click", stopBedside);
-$("#bedside-set").addEventListener("click", () => { controlsUntil = Date.now() + 600000; openSettings(prefs, (done) => { save(prefs); if (done) { controlsUntil = Date.now() + 3000; timers.push(setTimeout(render, 3100)); } render(); }); });
+$("#bedside-set").addEventListener("click", () => { controlsUntil = Date.now() + 600000; openSettings(prefs, () => status, (done) => { save(prefs); if (done) { controlsUntil = Date.now() + 3000; timers.push(setTimeout(render, 3100)); } render(); }); });
 document.addEventListener("visibilitychange", back);
 addEventListener("resize", () => open && render());

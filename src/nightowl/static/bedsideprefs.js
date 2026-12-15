@@ -10,7 +10,7 @@ export const DIMS = [[0, "Never"], [60, "After 1 minute"], [300, "After 5 minute
 const KEY = "nightowl-bedside-v1";
 
 const items = (on, sizes) => ITEMS.map((i) => ({ id: i.id, on: on.includes(i.id), size: sizes[i.id] || 1 }));
-const look = (over = {}) => ({ color: "red", bright: 55, dim: 60, drift: true, rot: "0", peek: false, full: true,
+const look = (over = {}) => ({ color: "red", bright: 55, dim: 60, drift: true, rot: "0", peek: false, peekClock: false, full: true, scale: 100, h24: false, ampm: true, clockDim: true, stateColor: true,
   items: items(["level", "since", "vals", "awake", "clock"], { level: 3, since: 2, vals: 2 }), ...over });
 export const defaults = () => ({ look: "Night", auto_cover: true, looks: {
   Night: look(), Nap: look({ color: "amber", dim: 0 }), Cover: look({ items: items(["level", "since", "vals"], { level: 3, since: 2, vals: 2 }) }) } });
@@ -24,7 +24,8 @@ function cleanLook(got, fallback) {
   if (typeof g.drift === "boolean") out.drift = g.drift;
   if (ROTATIONS.some(([v]) => v === g.rot)) out.rot = g.rot;
   if (typeof g.peek === "boolean") out.peek = g.peek;
-  if (typeof g.full === "boolean") out.full = g.full;
+  for (const k of ["full", "peekClock", "h24", "ampm", "clockDim", "stateColor"]) if (typeof g[k] === "boolean") out[k] = g[k];
+  if (Number.isFinite(g.scale)) out.scale = Math.min(140, Math.max(70, g.scale));
   if (Array.isArray(g.items)) {
     const seen = new Set(), list = [];
     for (const i of g.items) if (i && ITEMS.some((x) => x.id === i.id) && !seen.has(i.id)) { seen.add(i.id); list.push({ id: i.id, on: i.on === true, size: [1, 2, 3].includes(i.size) ? i.size : 2 }); }
