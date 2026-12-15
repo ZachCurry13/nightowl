@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NightOwl bedside screen mockup</title>
+<style>
+  body{margin:0;background:#16181d;color:#cfd3dc;font:15px/1.4 system-ui,sans-serif;padding:20px}
+  h1{font-size:18px;margin:0 0 4px} p.note{color:#8a91a0;margin:0 0 16px;max-width:780px}
+  .panel{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:center;background:#1f232b;border-radius:12px;padding:14px;margin-bottom:20px}
+  .panel label{display:flex;gap:6px;align-items:center} .chips{display:flex;gap:6px}
+  button{background:#2b303a;color:#cfd3dc;border:1px solid #3a404c;border-radius:999px;padding:6px 12px;cursor:pointer;font:inherit}
+  button.on{border-color:#cfd3dc}
+  .row{display:flex;flex-wrap:wrap;gap:28px;align-items:flex-start}
+  .cap{font-size:12px;color:#8a91a0;margin:6px 0 0;text-align:center;max-width:320px}
+  .phone{background:#000;border:2px solid #333;border-radius:28px;overflow:hidden;position:relative}
+  .portrait{width:300px;height:620px} .landscape{width:620px;height:300px} .cover{width:170px;height:170px;border-radius:24px}
+  .stage{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;color:var(--c);opacity:var(--b);animation:drift 120s steps(1) infinite}
+  @keyframes drift{0%{transform:translate(0,0)}25%{transform:translate(6px,-5px)}50%{transform:translate(-5px,6px)}75%{transform:translate(-6px,-4px)}}
+  .level{font-size:38px;font-weight:600;letter-spacing:.5px} .since{font-size:18px;opacity:.85}
+  .vals{display:flex;gap:22px;font-size:26px;margin-top:8px} .vals small{font-size:13px;opacity:.8;margin-left:3px}
+  .extra{font-size:15px;opacity:.75} .clock{font-size:20px;opacity:.7}
+  .landscape .stage{flex-direction:row;gap:36px} .landscape .col{display:flex;flex-direction:column;align-items:center;gap:8px}
+  .cover .level{font-size:22px} .cover .since{font-size:12px} .cover .vals{font-size:16px;gap:12px;margin-top:2px} .cover .vals small{font-size:9px}
+  .it{line-height:1.15} .s1{font-size:15px;opacity:.8} .s2{font-size:24px} .s3{font-size:40px;font-weight:600}
+  .cover .s1{font-size:11px}.cover .s2{font-size:15px}.cover .s3{font-size:24px}
+  .ir{display:flex;gap:10px;align-items:center;flex-wrap:wrap;border-bottom:1px solid #2b303a;padding:6px 0} .ir b{min-width:150px;font-weight:500}
+  .ir button{padding:3px 9px}
+</style></head><body>
+<h1>Bedside screen: mockup</h1>
+<p class="note">Made-up numbers. Background is pure black so an OLED screen lights only the letters. The whole picture drifts a few pixels every 30 seconds (sped up here) so no pixel stays lit in one place. Each item can be switched on or off, set Small, Medium or Large, and moved up or down. Everything here is saved on that phone only, so two phones can look different.</p>
+<div class="panel">
+  <div class="chips" id="colors"></div>
+  <label>Brightness <input type="range" id="bright" min="20" max="100" value="55"></label>
+  <label><input type="checkbox" id="drift" checked> Drift to prevent burn-in</label>
+  <label>Rotate <select id="rot"><option value="0">Off</option><option value="90">Sideways, left</option><option value="270">Sideways, right</option></select></label>
+</div>
+<div class="panel" id="items" style="flex-direction:column;align-items:stretch"></div>
+<div class="row">
+  <div><div class="phone portrait" data-v><div class="stage"></div></div><div class="cap">Portrait. Sleep level is the big word.</div></div>
+  <div><div class="phone landscape" data-v><div class="stage"></div></div><div class="cap">Rotated sideways by a setting (works even with the phone's auto-rotate off): lay the phone on its long side.</div></div>
+  <div><div class="phone cover" data-v><div class="stage"></div></div><div class="cap">Small cover screen: same screen, fewer items fit, so the level and numbers win.</div></div>
+</div>
+<script>
+const COLORS={Red:"#e0463c",Amber:"#d98a2b",Green:"#4fae6b",Blue:"#5b86d6"};
+let color="Red";
+const ITEMS=[
+ {id:"level",name:"Sleep level",text:"Deep sleep",on:1,size:3},
+ {id:"since",name:"Time in this level",text:"37 min so far",on:1,size:2},
+ {id:"vals",name:"Heart rate and oxygen",text:"111 bpm · 98%",on:1,size:2},
+ {id:"awake",name:"Last awake",text:"Last awake 1 h 12 min ago",on:1,size:1},
+ {id:"mon",name:"Monitoring and wakings",text:"On 1 h 13 min · 1 waking",on:0,size:1},
+ {id:"skin",name:"Skin temperature",text:"Skin 91.4°F · about usual",on:0,size:1},
+ {id:"clock",name:"Clock",text:"8:46 PM",on:1,size:1}];
+const SIZE=["","Small","Medium","Large"];
+const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!==undefined)e.textContent=x;return e};
+function render(){
+  const bright=document.getElementById("bright").value/100, drift=document.getElementById("drift").checked, rot=+document.getElementById("rot").value;
+  const on=ITEMS.filter(i=>i.on), html=(list)=>list.map(i=>`<div class="it s${i.size}">${i.text}</div>`).join("");
+  document.querySelectorAll("[data-v]").forEach(p=>{
+    const land=p.classList.contains("landscape"), cover=p.classList.contains("cover"), st=p.querySelector(".stage");
+    st.style.setProperty("--c",COLORS[color]); st.style.setProperty("--b",bright);
+    st.style.animation=drift?"":"none"; st.style.animationDuration="12s";
+    if(cover){ const list=on.slice(0,3); st.innerHTML=html(list); }
+    else if(land){ const h=Math.ceil(on.length/2); st.innerHTML=`<div class="col">${html(on.slice(0,h))}</div><div class="col">${html(on.slice(h))}</div>`; }
+    else st.innerHTML=html(on);
+  });
+  document.querySelector(".portrait").style.transform=rot?`rotate(${rot}deg)`:"";
+  document.querySelector(".portrait ~ .cap, .portrait").parentElement.querySelector(".cap").textContent=rot?"Portrait phone with Rotate on: the screen is turned sideways even though the phone is upright. (Mockup turns the phone itself; the real app turns only the picture.)":"Portrait. Sleep level is the big word.";
+}
+function rows(){
+  const box=document.getElementById("items"); box.replaceChildren();
+  ITEMS.forEach((it,i)=>{
+    const r=el("div","ir"), cb=el("input"); cb.type="checkbox"; cb.checked=!!it.on; cb.onchange=()=>{it.on=cb.checked?1:0;render()};
+    const lab=el("label"); lab.append(cb," ",el("b","",it.name)); r.append(lab);
+    for(const n of [1,2,3]){const b=el("button",it.size===n?"on":"",SIZE[n]);b.onclick=()=>{it.size=n;rows();render()};r.append(b)}
+    const up=el("button","","▲ Up"), dn=el("button","","▼ Down"); up.disabled=i===0; dn.disabled=i===ITEMS.length-1;
+    up.onclick=()=>{[ITEMS[i-1],ITEMS[i]]=[ITEMS[i],ITEMS[i-1]];rows();render()}; dn.onclick=()=>{[ITEMS[i+1],ITEMS[i]]=[ITEMS[i],ITEMS[i+1]];rows();render()};
+    r.append(up,dn); box.append(r);
+  });
+}
+const box=document.getElementById("colors");
+for(const c in COLORS){const b=el("button",c===color?"on":"",c);b.onclick=()=>{color=c;[...box.children].forEach(x=>x.classList.toggle("on",x===b));render()};box.append(b)}
+for(const id of ["bright","drift","rot"]) document.getElementById(id).oninput=render;
+rows(); render();
+</script></body></html>

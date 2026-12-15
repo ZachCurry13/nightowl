@@ -1,0 +1,25 @@
+/* NightOwl theme "bluelight": dim blue on black for a dark nursery. Used by bedside mode (the Color choice). */
+:root {
+  --page: #000000;
+  --card: #02060f;
+  --card-raised: #040b1c;
+  --tonal-button: #0a1a3a;
+  --tonal-button-text: #6a94e0;
+  --card-edge: #06122a;
+  --text: #4a72bd;
+  --text-muted: #2e4a80;
+  --main-button: #2a56a8;
+  --main-button-text: #000000;
+  --good: #4a72bd;
+  --warning: #ff5a4a;
+  --line-heart: #5b86d6;
+  --line-oxygen: #4a72bd;
+  --sleep-awake: #06122a;
+  --sleep-light: #1c3a6e;
+  --sleep-deep: #3a62b0;
+  --baseline-band: #081224;
+  --line-skin: #5a80c8;
+  --movement: #2e4a80;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-numbers: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}

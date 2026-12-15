@@ -6,7 +6,7 @@ copy `night.css`, change the values, and keep every name.
 
 `day.css` is a light theme. On the Live page, More, then Theme, lets each device choose Night, Day, or follow the phone's light or dark setting (saved on that device).
 
-`redlight.css` is a second theme the page switches to in bedside mode (dim red on black, easy on the eyes in a dark room). It is not chosen with `NIGHTOWL_THEME`.
+`redlight.css` is a second theme the page switches to in bedside mode (dim red on black, easy on the eyes in a dark room). It is not chosen with `NIGHTOWL_THEME`. `amberlight.css`, `greenlight.css` and `bluelight.css` are the same dim look in other colors, picked per device with the bedside screen's Color setting. In all four, `--warning` stays a bright red-orange so an alert stands out.
 
 | Name | What it colors |
 |---|---|

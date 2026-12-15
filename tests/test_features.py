@@ -1,5 +1,6 @@
 """Signal tests, insights, logs, reports, fast polling. Fakes only."""
 import json
+import logging
 import os
 import sys
 import unittest
@@ -296,6 +297,20 @@ class FrontEndWiringTests(unittest.TestCase):
     def test_height_only_resize_does_not_rebuild_the_page(self):   # the phone keyboard opening wiped typed text and checkboxes
         text = open(os.path.join(self.base, "app.js"), encoding="utf-8").read()
         self.assertIn("innerWidth === lastWidth", text)
+
+
+class LogWhyTests(unittest.TestCase):
+    def test_an_error_line_says_what_went_wrong_and_where(self):
+        db = DB(":memory:")
+        log = logging.getLogger("whytest")
+        log.setLevel(logging.INFO)
+        log.addHandler(logstore.DBLogHandler(db, []))
+        try:
+            raise ConnectionResetError("peer closed")
+        except ConnectionResetError:
+            log.exception("Error handling request from 10.0.0.1")
+        text = db.rows("SELECT msg FROM logs")[0]["msg"]
+        self.assertIn("Error handling request from 10.0.0.1 [ConnectionResetError: peer closed at test_features.py:", text)
 
 
 class ThemeNameTests(unittest.TestCase):
