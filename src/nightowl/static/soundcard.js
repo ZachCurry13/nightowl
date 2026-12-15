@@ -1,12 +1,16 @@
 import { api, make } from "./api.js";
 import { field, fold, saveOnChange, toast } from "./fold.js";
 
+let audio = null, timer = null;   // one preview at a time, for the whole page
+const stopPreview = () => { clearTimeout(timer); if (audio) { audio.pause(); audio.removeAttribute("src"); audio = null; } };
+
 const num = (v, step) => { const i = make("input"); i.type = "number"; i.value = v; i.inputMode = "numeric"; if (step) i.step = step; return i; };
 const text = (v, ph) => { const i = make("input"); i.value = v; i.placeholder = ph; i.autocomplete = "off"; i.spellcheck = false; return i; };
 const check = (label, on) => { const i = make("input"); i.type = "checkbox"; i.checked = on; const l = make("label", "check"); l.append(label, i); return [l, i]; };
 
 // Settings, Sound: three cards. Each one saves only its own fields.
 export function soundCards(s, reload) {
+  stopPreview();   // the page was drawn again (a save, or a change of section): never leave an old preview playing
   const post = (body, msg) => async () => { try { await api("/api/sound", body()); toast("Saved"); reload(); } catch (e) { msg.textContent = e.message; } };
 
   // 1. Switch and addresses
@@ -32,16 +36,17 @@ export function soundCards(s, reload) {
   const names = { ...s.sounds, ...(s.custom ? { custom: "Your file" } : {}) };
   for (const [key, label] of Object.entries(names)) {
     const c = make("button", "chip" + (key === pick ? " on" : ""), label);
-    c.onclick = () => { pick = key; saveB.disabled = false; picks.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === c)); };
+    c.onclick = () => { pick = key; saveB.disabled = false; picks.querySelectorAll(".chip").forEach((x) => x.classList.toggle("on", x === c)); if (audio) play(); };   // a preview that is playing switches to the new sound
     picks.append(c);
   }
-  let audio = null;
-  prev.onclick = () => {
-    if (audio) { audio.pause(); audio = null; prev.textContent = "Preview here"; return; }
+  const play = () => {
+    stopPreview();
     audio = new Audio(`/api/sound/file/${pick}.${pick === "custom" ? s.custom_ext || "wav" : "wav"}`); audio.volume = 0.5;
-    audio.onerror = () => { bm.textContent = "The preview would not play."; audio = null; prev.textContent = "Preview here"; };
-    audio.play().catch(() => {}); prev.textContent = "Stop preview";
+    audio.onerror = () => { stopPreview(); prev.textContent = "Preview here"; bm.textContent = "The preview would not play."; };
+    audio.play().catch(() => {}); prev.textContent = "Stop preview"; bm.textContent = "";
+    timer = setTimeout(() => { stopPreview(); prev.textContent = "Preview here"; }, 30000);   // a preview ends by itself after 30 seconds
   };
+  prev.onclick = () => { if (audio) { stopPreview(); prev.textContent = "Preview here"; } else play(); };
   saveB.onclick = post(() => ({ name: pick }), bm);
   const file = make("input"); file.type = "file"; file.accept = ".wav,.mp3,.ogg,.m4a"; file.setAttribute("aria-label", "Your own sound file");
   const up = make("button", "chip", "Use my own file");
