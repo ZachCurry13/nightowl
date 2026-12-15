@@ -7,7 +7,7 @@ import os
 
 from aiohttp import web
 
-from . import noise, sound
+from . import noise, sound, soundpack
 from .webcommon import db_of, json_body, require_admin
 
 log = logging.getLogger("nightowl")
@@ -15,28 +15,31 @@ PLAYER = web.AppKey("sound_player")
 MAGIC = {"wav": (b"RIFF",), "mp3": (b"ID3", b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"), "ogg": (b"OggS",)}
 
 
-def _state(request) -> dict:
+def state_of(request) -> dict:
     p, db, found = request.app[PLAYER], db_of(request), request.app[PLAYER].custom()
-    return {**sound.get(db), "playing": p.playing, "error": p.error, "custom": bool(found), "custom_ext": found[0].rsplit(".", 1)[1] if found else "", "sounds": noise.SOUNDS}
+    have = soundpack.installed(p.folder)
+    return {**sound.get(db), "playing": p.playing, "error": p.error, "custom": bool(found), "custom_ext": found[0].rsplit(".", 1)[1] if found else "",
+            "sounds": {**noise.SOUNDS, **{f"pack-{i['id']}": i["name"] for i in soundpack.PACK if i["id"] in have}},
+            "pack": soundpack.listing(p.folder, p.jobs), "pack_checked": soundpack.CHECKED}
 
 
 async def sound_get(request):
     require_admin(request, write=False)
-    return web.json_response(await asyncio.to_thread(_state, request))
+    return web.json_response(await asyncio.to_thread(state_of, request))
 
 
 async def sound_post(request):
     require_admin(request)
     body, db, p = await json_body(request), db_of(request), request.app[PLAYER]
     try:
-        changes = await asyncio.to_thread(lambda: sound.clean(body, sound.get(db), bool(p.custom())))
+        changes = await asyncio.to_thread(lambda: sound.clean(body, sound.get(db), bool(p.custom()), soundpack.installed(p.folder)))
     except ValueError as err:
         raise web.HTTPBadRequest(text=str(err)) from None
     for k, v in changes.items():
         await asyncio.to_thread(db.set_meta, f"sound_{k}", v)
     if changes.get("name") in noise.SOUNDS:
         asyncio.create_task(_prepare(p, changes["name"]))   # make the file now so the first night does not wait for it
-    return web.json_response(await asyncio.to_thread(_state, request))
+    return web.json_response(await asyncio.to_thread(state_of, request))
 
 
 async def _prepare(p, name):
@@ -96,7 +99,7 @@ async def _file(request, name: str):
     base, _, ext = name.rpartition(".")
     p = request.app[PLAYER]
     try:
-        if base not in noise.SOUNDS and base != "custom":
+        if base not in noise.SOUNDS and base != "custom" and not base.startswith("pack-"):
             raise ValueError
         path, mime = await p.file_for(base)
         if path.rsplit(".", 1)[1] != ext:

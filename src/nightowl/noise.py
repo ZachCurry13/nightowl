@@ -80,40 +80,56 @@ def _beat(n, rnd):
 MAKERS = {"white": _white, "pink": _pink, "brown": _brown, "fan": _fan, "ocean": _ocean, "rain": _rain, "heartbeat": _beat}
 
 
-def block(name: str, seed: int = 1) -> array.array:
-    """One minute of 16-bit samples that loops without a click."""
-    n, f = BLOCK_S * RATE, FADE_S * RATE
-    rnd = random.Random(seed)
-    xs = MAKERS[name](n + f, rnd)
-    if name == "heartbeat":   # already repeats every 0.8 s, and the block is a whole number of beats
-        xs = xs[:n]
-    else:
-        for i in range(f):   # blend the extra tail into the head so the end meets the start
-            a = i / f
-            xs[i] = xs[i] * math.sin(a * math.pi / 2) + xs[n + i] * math.cos(a * math.pi / 2)
-        xs = xs[:n]
+def seam(xs: list, f: int) -> list:
+    """Blend the last f samples into the first f so the sound loops without a click. Returns len(xs) - f samples."""
+    n = len(xs) - f
+    out = xs[:n]
+    for i in range(f):
+        a = i / f
+        out[i] = xs[i] * math.sin(a * math.pi / 2) + xs[n + i] * math.cos(a * math.pi / 2)
+    return out
+
+
+def to_pcm(xs: list) -> array.array:
+    """16-bit samples at about -16 dB of full scale (lower if a peak would clip): the speaker volume does the rest."""
+    n = len(xs)
     mean = sum(xs) / n
     rms = math.sqrt(sum((x - mean) ** 2 for x in xs) / n) or 1.0
-    scale = min(0.15 * 32767 / rms, 0.95 * 32767 / (max(abs(x - mean) for x in xs) or 1.0))   # about -16 dB of full scale, lower if a peak would clip; the speaker volume does the rest
+    scale = min(0.15 * 32767 / rms, 0.95 * 32767 / (max(abs(x - mean) for x in xs) or 1.0))
     return array.array("h", (max(-32767, min(32767, int((x - mean) * scale))) for x in xs))
 
 
-def wav_header(samples: int) -> bytes:
+def block(name: str, seed: int = 1) -> array.array:
+    """One minute of 16-bit samples that loops without a click."""
+    n, f = BLOCK_S * RATE, FADE_S * RATE
+    xs = MAKERS[name](n + f, random.Random(seed))
+    return to_pcm(xs[:n] if name == "heartbeat" else seam(xs, f))   # the heartbeat already repeats every 0.8 s and the block is whole beats
+
+
+def wav_header(samples: int, rate: int = RATE) -> bytes:
     data = samples * 2
     return b"RIFF" + (36 + data).to_bytes(4, "little") + b"WAVEfmt " + (16).to_bytes(4, "little") + (1).to_bytes(2, "little") + (1).to_bytes(2, "little") \
-        + RATE.to_bytes(4, "little") + (RATE * 2).to_bytes(4, "little") + (2).to_bytes(2, "little") + (16).to_bytes(2, "little") + b"data" + data.to_bytes(4, "little")
+        + rate.to_bytes(4, "little") + (rate * 2).to_bytes(4, "little") + (2).to_bytes(2, "little") + (16).to_bytes(2, "little") + b"data" + data.to_bytes(4, "little")
 
 
-def write(name: str, path: str) -> None:
-    """Make the sound and save it at path (written whole, then moved, so a half file is never served)."""
-    if name not in MAKERS:
-        raise ValueError("Unknown sound")
-    samples = block(name)
+def write_samples(samples: array.array, path: str, rate: int = RATE, repeats: int | None = None) -> None:
+    """Save the samples repeated into one long mono WAV (written whole, then moved, so a half file is never served)."""
+    repeats = repeats or REPEATS
     if os.sys.byteorder == "big":
         samples.byteswap()
     fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path) or ".", suffix=".part")
-    with os.fdopen(fd, "wb") as f:
-        f.write(wav_header(len(samples) * REPEATS))
-        for _ in range(REPEATS):
-            f.write(samples.tobytes())
-    os.replace(tmp, path)
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(wav_header(len(samples) * repeats, rate))
+            for _ in range(repeats):
+                f.write(samples.tobytes())
+        os.replace(tmp, path)
+    finally:
+        if os.path.exists(tmp):
+            os.remove(tmp)
+
+
+def write(name: str, path: str) -> None:
+    if name not in MAKERS:
+        raise ValueError("Unknown sound")
+    write_samples(block(name), path)

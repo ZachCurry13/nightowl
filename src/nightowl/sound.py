@@ -2,17 +2,18 @@
 Off until switched on. It plays only after he has been asleep with good readings for a while, never at a volume above the cap.
 This is a convenience; it never replaces the Owlet app's alarms."""
 import asyncio
+import aiohttp
 import logging
 import os
 import re
 import secrets
 import time
 
-from . import cast, noise, recap
-from .settled import LOOKBACK, settled
+from . import cast, noise, recap, soundpack
+from .settled import LOOKBACK, baseline_hr, settled
 
 log = logging.getLogger("nightowl")
-DEFAULTS = {"on": "0", "speaker": "", "base": "", "name": "pink", "volume": "30", "minutes": "5", "stop_after": "60", "stop_wake": "0"}
+DEFAULTS = {"on": "0", "speaker": "", "base": "", "name": "pink", "volume": "30", "minutes": "10", "stop_after": "60", "stop_wake": "0"}
 LIMITS = {"volume": (5, 60), "minutes": (1, 60), "stop_after": (5, 480)}
 CUSTOM_TYPES = {"wav": "audio/wav", "mp3": "audio/mpeg", "ogg": "audio/ogg", "m4a": "audio/mp4"}
 MAX_CUSTOM = 25 * 1024 * 1024
@@ -23,7 +24,7 @@ def get(db) -> dict:
     return {k: db.get_meta(f"sound_{k}") or v for k, v in DEFAULTS.items()}
 
 
-def clean(body: dict, current: dict, has_custom: bool) -> dict:
+def clean(body: dict, current: dict, has_custom: bool, packs: set = frozenset()) -> dict:
     """The settings to save from a request; raises ValueError with a plain message."""
     out = {}
     if "speaker" in body:
@@ -37,7 +38,8 @@ def clean(body: dict, current: dict, has_custom: bool) -> dict:
             raise ValueError("Use an address on your own network like http://192.168.1.10:8080, with no path")
         out["base"] = base
     if "name" in body:
-        if body["name"] not in noise.SOUNDS and not (body["name"] == "custom" and has_custom):
+        name = body["name"]
+        if name not in noise.SOUNDS and not (name == "custom" and has_custom) and not (isinstance(name, str) and name.startswith("pack-") and name[5:] in packs):
             raise ValueError("Unknown sound")
         out["name"] = body["name"]
     for key, (low, high) in LIMITS.items():
@@ -65,7 +67,7 @@ class SoundPlayer:
     def __init__(self, db, folder: str, now=time.time, speaker=cast):
         self.db, self.folder, self.now, self.speaker = db, folder, now, speaker
         self.playing, self.started, self.armed, self.error, self._lock = False, 0.0, False, "", asyncio.Lock()
-        self._test = None
+        self._test, self.jobs, self._bg = None, {}, set()
 
     def custom(self) -> tuple[str, str] | None:
         """(path, content type) of the uploaded file, if there is one."""
@@ -77,6 +79,11 @@ class SoundPlayer:
 
     async def file_for(self, name: str) -> tuple[str, str]:
         """Path and type of a sound, making it first if it does not exist yet."""
+        if name.startswith("pack-"):
+            path = soundpack.path_for(self.folder, name[5:])
+            if not os.path.exists(path):
+                raise ValueError("That sound is not downloaded")
+            return path, "audio/wav"
         if name == "custom":
             found = self.custom()
             if not found:
@@ -88,6 +95,26 @@ class SoundPlayer:
                 os.makedirs(self.folder, exist_ok=True)
                 await asyncio.to_thread(noise.write, name, path)
         return path, "audio/wav"
+
+    def install(self, item: dict) -> None:
+        """Download a listed free sound in the background; the page watches self.jobs."""
+        if self.jobs.get(item["id"], {}).get("state") == "working":
+            return
+        job = self.jobs[item["id"]] = {"state": "working", "text": "Starting…"}
+        task = asyncio.create_task(self._install(item, job))
+        self._bg.add(task)
+        task.add_done_callback(self._bg.discard)
+
+    async def _install(self, item: dict, job: dict) -> None:
+        try:
+            await soundpack.install(item, self.folder, job)
+            self.jobs.pop(item["id"], None)
+        except (ValueError, aiohttp.ClientError, TimeoutError, OSError) as err:
+            job.update(state="error", text=str(err) if isinstance(err, ValueError) else f"The download failed ({type(err).__name__})")
+            log.warning("sound pack %s: %s", item["id"], job["text"])
+        except Exception:   # never leave the page waiting on a job that died
+            job.update(state="error", text="Something went wrong while getting this sound")
+            log.exception("sound pack %s failed", item["id"])
 
     async def start(self, s: dict) -> None:
         path, mime = await self.file_for(s["name"])
@@ -124,7 +151,8 @@ class SoundPlayer:
             self.armed = False
             return
         now = self.now()
-        state, minutes = settled(await asyncio.to_thread(self.db.between, int(now - LOOKBACK), int(now) + 1), now)
+        rows = await asyncio.to_thread(self.db.between, int(now - LOOKBACK), int(now) + 1)
+        state, minutes = settled(rows, now, await asyncio.to_thread(baseline_hr, self.db, now))
         if state == "awake":
             self.armed = True
         try:

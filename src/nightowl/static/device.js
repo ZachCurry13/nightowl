@@ -9,6 +9,7 @@ import { phoneCard } from "./phonecard.js";
 import { fold } from "./fold.js";
 import { dataCard, skinCard } from "./datacard.js";
 import { soundCards } from "./soundcard.js";
+import { packCard } from "./packcard.js";
 import { eventsCard } from "./eventscard.js";
 import { quietCards } from "./quietcard.js";
 import { backupCard } from "./backupcard.js";
@@ -82,7 +83,7 @@ export async function loadDevice() {
     Device: [info, chartCard("Battery", "last 48 hours, %", dev.battery.map((p) => ({ t: p.t, v: p.v })), "--good", (v) => v.toFixed(0)),
       chartCard("Signal strength", "last 48 hours; scale unverified", dev.signal.map((p) => ({ t: p.t, v: p.v })), "--line-oxygen", (v) => v.toFixed(0)), fold(positionCard(pos), `${Object.keys(pos.labels).length} of ${Object.keys(pos.totals).length} codes labeled`), fold(skin, "Check the unit with a thermometer"), box],
     Alerts: [await phoneCard(loadDevice), nudgeCard(nud, loadDevice), ...quietCards(nud, loadDevice), eventsCard(evs, loadDevice)],
-    Sound: soundCards(snd, loadDevice),
+    Sound: [...soundCards(snd, loadDevice), packCard(snd, loadDevice)],
     Insights: [compareSettingsCard(await api("/api/compare/settings"), loadDevice), fold(aiCard(loadDevice), "Optional")],
     Data: [backupCard(bak, loadDevice), fold(dataCard(), "Export, import, backup")],
     Access: [signinCard(ses, loadDevice), fold(reportsCard(reps), reps.length ? `${reps.length} open` : "None open"), keysCard(await api("/api/keys"), loadDevice)],

@@ -22,6 +22,7 @@ from .push_routes import ROUTES as PUSH_ROUTES
 from .session_routes import ROUTES as SESSION_ROUTES
 from .share_routes import ROUTES as SHARE_ROUTES
 from . import sound_routes
+from .pack_routes import ROUTES as PACK_ROUTES
 from .stats import SLEEP_NAMES
 from .webcommon import CFG, DBK, STARTED, STATUS, db_of
 
@@ -110,7 +111,7 @@ def make_app(cfg, db, status_obj, started: float = 0.0) -> web.Application:
     app.add_routes([
         web.get("/", index), web.get("/api/status", status),
         web.get("/api/night", night), web.get("/api/trends", trends),
-        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *AI_ROUTES, *EXTRA_ROUTES, *NUDGE_ROUTES, *PUSH_ROUTES, *EVENT_ROUTES, *sound_routes.ROUTES, *BACKUP_ROUTES, *SESSION_ROUTES, web.get("/sw.js", service_worker), *auth.ROUTES,
+        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *AI_ROUTES, *EXTRA_ROUTES, *NUDGE_ROUTES, *PUSH_ROUTES, *EVENT_ROUTES, *sound_routes.ROUTES, *PACK_ROUTES, *BACKUP_ROUTES, *SESSION_ROUTES, web.get("/sw.js", service_worker), *auth.ROUTES,
         web.static(f"/static/v/{__version__}/", pages.STATIC), web.static("/static/", pages.STATIC), web.static(f"/themes/v/{__version__}/", pages.THEMES), web.static("/themes/", pages.THEMES),
     ])
     return app

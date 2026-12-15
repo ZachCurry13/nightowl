@@ -52,6 +52,19 @@ class FakeSpeaker:
 
 
 class SettledTests(unittest.TestCase):
+    def test_flagged_asleep_is_not_trusted_when_he_is_moving_or_the_heart_rate_looks_awake(self):
+        rows = run_of(8, 1000, 6)
+        moving = [dict(r, movement=45) for r in rows]
+        self.assertEqual(settled(moving, rows[-1]["ts"])[0], "awake")                      # moving about is awake, whatever the flag says
+        self.assertEqual(settled(rows, rows[-1]["ts"], hr_awake=125)[0], None)             # 120 is not 8 below an awake 125: not sure
+        self.assertEqual(settled(rows, rows[-1]["ts"], hr_awake=140)[0], "asleep")         # clearly below his awake level
+        stirred = rows[:3] + [dict(rows[3], movement=30)] + rows[4:]
+        self.assertEqual(settled(stirred, rows[-1]["ts"]), ("asleep", 2.0))                # a stir restarts the clock
+
+    def test_a_hole_in_the_readings_restarts_the_clock(self):
+        rows = run_of(8, 1000, 3) + [row(1000 + 180 + 200 + i * 60) for i in range(3)]     # a 200 s hole
+        self.assertEqual(settled(rows, rows[-1]["ts"])[1], 2.0)
+
     def test_states_and_minutes(self):
         self.assertEqual(settled(run_of(8, 1000, 6), 1000 + 360), ("asleep", 6.0))
         self.assertEqual(settled(run_of(1, 1000, 4), 1000 + 240), ("awake", 4.0))
