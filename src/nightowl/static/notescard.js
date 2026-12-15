@@ -1,7 +1,7 @@
 import { api, make } from "./api.js";
 import { dayLabel } from "./format.js";
 
-const TAGS = ["teething", "sick", "vaccine", "travel", "growth spurt", "new routine", "hot room", "late nap"];
+const TAGS = ["teething", "sick", "vaccine", "travel", "growth spurt", "new routine", "hot room", "late nap", "left foot", "right foot"];
 
 // Night page: tags and a note for this night.
 export async function notesCard(date) {

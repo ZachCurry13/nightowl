@@ -2,7 +2,7 @@
 import datetime as dt
 import json
 
-from . import stats
+from . import notes, stats
 
 LABELS = ("back", "side", "tummy", "off", "unsure")  # "off": sock not on the baby (real data: code 7 while charging)
 
@@ -64,11 +64,20 @@ def set_label(db, code: int, label: str) -> dict:
     return labels
 
 
-def code_profile(db, today: dt.date, tz, nights: int = 30) -> dict:
+def foot_of(db, night: dt.date) -> str:
+    """Which foot the sock was on for a night: a "left foot" / "right foot" tag on the night note wins, else odd calendar days are left and even days right
+    (the date the night starts on)."""
+    tags = notes.get(db, night.isoformat(), night.isoformat()).get(night.isoformat(), {}).get("tags", [])
+    return "left" if "left foot" in tags else "right" if "right foot" in tags else "left" if (night + dt.timedelta(days=1)).day % 2 else "right"
+
+
+def code_profile(db, today: dt.date, tz, nights: int = 30, foot: str | None = None) -> dict:
     """Per `bp` code, what the other numbers look like while it is showing: how often a heart rate is present, the average heart
     rate and movement, and how often he is asleep. Totals only, no readings. Helps tell "on his back" from "off" from "tummy"."""
     acc: dict[int, dict] = {}
     for i in range(nights):
+        if foot and foot_of(db, today - dt.timedelta(days=i)) != foot:
+            continue
         for r in db.between(*stats.night_window(today - dt.timedelta(days=i), tz)):
             if r["bp"] is None:
                 continue
@@ -84,3 +93,9 @@ def code_profile(db, today: dt.date, tz, nights: int = 30) -> dict:
     return {str(k): {"readings": a["n"], "with_heart_rate": round(a["hr_n"] / a["n"], 2), "avg_hr": round(a["hr"] / a["hr_n"], 1) if a["hr_n"] else None,
                      "avg_movement": round(a["mv"] / a["mv_n"], 2) if a["mv_n"] else None, "asleep_share": round(a["asleep"] / a["n"], 2)}
             for k, a in sorted(acc.items())}
+
+
+def recent_codes(db, now: float, minutes: int = 90) -> list[list]:
+    """The last `minutes` of readings as [unix time, bp code, movement, sleep flag], oldest first. For matching a moment you remember
+    ("on his tummy from 10:50 to 11:10") to the codes shown then. Codes and counts only: no heart rate or oxygen."""
+    return [[r["ts"], r["bp"], r["movement"], r["sleep"]] for r in db.between(int(now - minutes * 60), int(now) + 1)]

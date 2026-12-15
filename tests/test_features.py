@@ -91,6 +91,15 @@ class InsightTests(unittest.TestCase):
         db2.insert_many(rows_every(start, 80, hr=None, bp=7))        # not worn: ignored
         self.assertIsNone(insights.start_of_sleep_codes(db2, day, UTC)["suggestion"])
 
+    def test_recent_codes_are_the_last_minutes_without_vitals(self):
+        db = DB(":memory:")
+        self.addCleanup(db.close)
+        db.insert_many(rows_every(1000, 200, step=60, bp=4))
+        got = insights.recent_codes(db, 1000 + 199 * 60, minutes=10)
+        self.assertEqual(len(got), 11)
+        self.assertEqual(got[-1][:2], [1000 + 199 * 60, 4])
+        self.assertTrue(all(len(r) == 4 for r in got))
+
     def test_labels_are_checked_and_kept(self):
         db = DB(":memory:")
         self.addCleanup(db.close)

@@ -6,7 +6,7 @@ import time
 
 from aiohttp import web
 
-from . import changes, insights, keys, notes, reports, restarts, rhythm, signal_test, stats
+from . import changes, fieldactivity, insights, keys, notes, positiontest, reports, restarts, rhythm, signal_test, stats
 from .auth import LOGINS
 from .secure import client_ip
 from .webcommon import CFG, STARTED, STATUS, db_of, json_body, require_admin
@@ -71,7 +71,10 @@ def _diagnostics(request) -> dict:
     out["open_reports"] = open_reports
     today = stats.current_night(now, app[CFG].tz)
     out["body_position"] = {"start_of_sleep": insights.start_of_sleep_codes(db, today, app[CFG].tz), "by_code": insights.code_profile(db, today, app[CFG].tz),
-                            "labels": insights.get_labels(db)}
+                            "labels": insights.get_labels(db), "recent_codes": insights.recent_codes(db, now),
+                            "by_code_and_foot": {f: insights.code_profile(db, today, app[CFG].tz, foot=f) for f in ("left", "right")}}   # [time, code, movement, sleep] for the last 90 minutes
+    out["field_activity"] = fieldactivity.activity(db, now)   # how often each sock field changes (last 12 hours)
+    out["position_tests"] = [positiontest.analyze(db, r) for r in positiontest.runs(db)[-3:]]
     out["restarts"] = restarts.recent(db, 20)   # when NightOwl started, newest last (unix seconds)
     out["night_notes"] = notes.get(db, (today - dt.timedelta(days=30)).isoformat(), today.isoformat())
     try:

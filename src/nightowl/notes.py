@@ -1,7 +1,7 @@
 """Tags and a note for a night, so a bad night comes with its reason (teething, sick, travel)."""
 import datetime as dt
 
-TAGS = ("teething", "sick", "vaccine", "travel", "growth spurt", "new routine", "hot room", "late nap")
+TAGS = ("teething", "sick", "vaccine", "travel", "growth spurt", "new routine", "hot room", "late nap", "left foot", "right foot")
 
 
 def clean(date, tags, note) -> tuple[str, str, str]:
