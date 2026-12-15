@@ -5,7 +5,7 @@ import time
 
 from aiohttp import web
 
-from . import cache, pages, review, shares, stats
+from . import cache, insights, pages, review, shares, stats
 from .secure import client_ip
 from .webcommon import CFG, db_of, json_body, require_admin
 
@@ -44,7 +44,11 @@ def _snapshot(db, cfg, body) -> tuple[str, str, dict]:
         return "review", title, data
     day = dt.date.fromisoformat(str(body.get("date")))
     data = stats.night(db, day, cfg.tz)
-    data["series"] = [{k: p[k] for k in KEEP} for p in data["series"]]
+    labels = insights.get_labels(db)
+    keep = KEEP + ("bp",) if labels else KEEP   # the position code goes out only once the user has labeled codes
+    data["series"] = [{k: p[k] for k in keep} for p in data["series"]]
+    data["skin_unit"] = db.get_meta("skin_unit") or "celsius"   # a viewer is not signed in, so the copy carries the unit
+    data["bp_labels"] = labels
     return "night", "Night of " + day.strftime("%b %-d"), data
 
 
@@ -110,4 +114,4 @@ ROUTES = [
     web.get("/api/shares", shares_get), web.post("/api/shares", shares_post), web.post("/api/shares/{id}/revoke", shares_revoke),
     web.get("/s/{token}", share_page), web.get("/s/{token}/data", share_data),
 ]
-PUBLIC_FILES = tuple(f"/static/{n}" for n in ("style.css", "parts.css", "material.css", "charts.js", "readout.js", "share.js", "slides.js", "format.js"))   # the share page needs these without a login
+PUBLIC_FILES = tuple(f"/static/{n}" for n in ("style.css", "parts.css", "material.css", "charts.js", "readout.js", "nightcards.js", "share.js", "slides.js", "format.js"))   # the share page needs these without a login

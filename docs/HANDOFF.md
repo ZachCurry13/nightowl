@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.15.0. Read this first when picking the project up.
+State as of release 0.15.1. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,12 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.15.1 adds
+
+NOT tried: on a real phone or a real share link. Checked in the browser pane with made-up readings and by unit tests.
+- A night share link now shows the same tiles as the Night page (time asleep, heart rate, oxygen, skin temperature, readings), the Restlessness chart and the Skin temperature chart, under the existing heart rate and oxygen chart. Code: `static/nightcards.js`, used by `static/share.js`. The Night page in `app.js` still has its own copy of these tiles and charts (small duplicate, not merged).
+- The saved copy of a night now carries `skin_unit` (a viewer is not signed in, so the page cannot ask) and `bp_labels`. The position code (`bp`) goes into the copy, and the Body position strip is drawn, only when the user has labeled codes; otherwise neither is sent. Links made before 0.15.1 have no unit (page falls back to the default, Celsius) and no extra data, but still show the new tiles and charts.
 
 ## 0.15.0 adds
 
