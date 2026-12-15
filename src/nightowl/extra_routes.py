@@ -9,7 +9,7 @@ from aiohttp import web
 
 from . import changes, notes, rhythm, skin, stats
 from .db import COLUMNS
-from .webcommon import CFG, db_of, json_body, require_admin
+from .webcommon import CFG, db_of, json_body, read_limited, require_admin
 
 MAX_IMPORT = 20 * 1024 * 1024
 
@@ -96,7 +96,7 @@ async def export_csv(request):
 async def import_csv(request):
     """Merge readings from a CSV made by the export. Existing times are kept; nothing is replaced or deleted."""
     require_admin(request)
-    raw = await request.content.read(MAX_IMPORT + 1)
+    raw = await read_limited(request.content, MAX_IMPORT)
     if len(raw) > MAX_IMPORT:
         _bad(ValueError("File is over 20 MB"))
     try:

@@ -9,7 +9,7 @@ import time
 import aiohttp
 
 from .nudges import clean_url
-from .settled import LOOKBACK, settled
+from .settled import LOOKBACK, baseline_hr, settled
 
 log = logging.getLogger("nightowl")
 KINDS = ("asleep", "woke", "alert")
@@ -60,7 +60,8 @@ class Eventer:
 
     async def tick(self) -> str | None:
         now = self.now()
-        kind, minutes = settled(await asyncio.to_thread(self.db.between, int(now - LOOKBACK), int(now) + 1), now)
+        rows = await asyncio.to_thread(self.db.between, int(now - LOOKBACK), int(now) + 1)
+        kind, minutes = settled(rows, now, await asyncio.to_thread(baseline_hr, self.db, now))
         if kind is None or minutes < SETTLE_MIN or kind == self.state:
             return None
         first, self.state = self.state is None, kind   # the first look after a start only learns the state; it sends nothing
