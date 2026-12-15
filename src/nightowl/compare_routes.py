@@ -80,9 +80,9 @@ async def explain_post(request):
     try:
         text = await recap.explain(url, model, result)
     except (ValueError, OSError, asyncio.TimeoutError) as err:
-        raise web.HTTPBadGateway(text=f"AI explanation failed: {err}") from None
+        raise web.HTTPFailedDependency(text=f"AI explanation failed: {err}") from None
     except Exception as err:   # aiohttp client errors and bad JSON from the model server
-        raise web.HTTPBadGateway(text=f"AI explanation failed: {type(err).__name__}") from None
+        raise web.HTTPFailedDependency(text=f"AI explanation failed: {type(err).__name__}") from None
     return web.json_response({"text": text})
 
 

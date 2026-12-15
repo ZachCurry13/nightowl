@@ -27,7 +27,7 @@ async def events_post(request):
 async def events_test(request):
     require_admin(request)
     if not await events.fire(db_of(request), "test", force=True):
-        raise web.HTTPBadGateway(text="Not sent. Save an address first, and check that it answers.")
+        raise web.HTTPFailedDependency(text="Not sent. Save an address first, and check that it answers.")
     return web.json_response({"sent": True})
 
 

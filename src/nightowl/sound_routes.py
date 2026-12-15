@@ -2,6 +2,7 @@
 The speaker cannot sign in, so /sound/<secret>/<file> is open to anyone who has the secret in the address. It serves only the sound files."""
 import asyncio
 import hmac
+import logging
 import os
 
 from aiohttp import web
@@ -9,6 +10,7 @@ from aiohttp import web
 from . import noise, sound
 from .webcommon import db_of, json_body, require_admin
 
+log = logging.getLogger("nightowl")
 PLAYER = web.AppKey("sound_player")
 MAGIC = {"wav": (b"RIFF",), "mp3": (b"ID3", b"\xff\xfb", b"\xff\xf3", b"\xff\xf2"), "ogg": (b"OggS",)}
 
@@ -49,7 +51,8 @@ async def sound_test(request):
     try:
         await request.app[PLAYER].test()
     except (ValueError, sound.cast.CastError) as err:
-        raise web.HTTPBadGateway(text=str(err)) from None
+        log.warning("sound test failed: %s", err)   # 424, not 502: a proxy such as Cloudflare replaces a 502 with its own page and hides this message
+        raise web.HTTPFailedDependency(text=str(err)) from None
     return web.json_response({"playing": True, "seconds": 10})
 
 

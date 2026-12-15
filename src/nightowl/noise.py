@@ -45,25 +45,25 @@ def _brown(n, rnd):
 
 
 def _fan(n, rnd):
-    low = _lowpass(_white(n, rnd), 0.12)
-    return [x + 0.25 * math.sin(2 * math.pi * 120 * i / RATE) for i, x in enumerate(low)]
+    low = _lowpass(_white(n, rnd), 0.2)   # a steady motor-and-blade rumble with hum on top, so it sounds tonal, unlike plain noise
+    return [x + 0.5 * math.sin(2 * math.pi * 100 * i / RATE) + 0.25 * math.sin(2 * math.pi * 200 * i / RATE) for i, x in enumerate(low)]
 
 
 def _ocean(n, rnd):
-    low = _lowpass(_white(n, rnd), 0.08)
+    wash = _lowpass(_white(n, rnd), 0.3)
     wave = BLOCK_S / 8   # a wave every 7.5 seconds, a whole number of times in the block
-    return [x * (0.25 + 0.75 * (0.5 + 0.5 * math.sin(2 * math.pi * wave * i / n - 1.2)) ** 2) for i, x in enumerate(low)]
+    return [x * (0.1 + 0.9 * (0.5 + 0.5 * math.sin(2 * math.pi * wave * i / n - 1.2)) ** 2) for i, x in enumerate(wash)]   # swells from almost silent to loud
 
 
 def _rain(n, rnd):
     wh = _white(n, rnd)
-    hiss = [a - b for a, b in zip(wh, _lowpass(wh, 0.15))]   # keeps the bright part
+    hiss = [a - b for a, b in zip(_lowpass(wh, 0.5), _lowpass(wh, 0.06))]   # a softer, middle band: not as bright as white noise
     drops = [0.0] * (n + 200)
-    for _ in range(int(n / RATE * 60)):   # about 60 drops a second
-        p, amp = rnd.randrange(n), rnd.uniform(0.5, 3)
-        for k in range(120):
-            drops[p + k] += amp * rnd.gauss(0, 1) * math.exp(-k / 18)
-    return [0.35 * h + d for h, d in zip(hiss, drops)]
+    for _ in range(int(n / RATE * 150)):   # about 150 drops a second, each a short ringing tick of its own pitch
+        p, amp, freq = rnd.randrange(n), rnd.uniform(0.5, 4), rnd.uniform(1500, 5000)
+        for k in range(100):
+            drops[p + k] += amp * math.sin(2 * math.pi * freq * k / RATE) * math.exp(-k / 12)
+    return [0.5 * h + d for h, d in zip(hiss, drops)]
 
 
 def _beat(n, rnd):
@@ -94,7 +94,7 @@ def block(name: str, seed: int = 1) -> array.array:
         xs = xs[:n]
     mean = sum(xs) / n
     rms = math.sqrt(sum((x - mean) ** 2 for x in xs) / n) or 1.0
-    scale = 0.15 * 32767 / rms   # about -16 dB of full scale: the speaker volume does the rest
+    scale = min(0.15 * 32767 / rms, 0.95 * 32767 / (max(abs(x - mean) for x in xs) or 1.0))   # about -16 dB of full scale, lower if a peak would clip; the speaker volume does the rest
     return array.array("h", (max(-32767, min(32767, int((x - mean) * scale))) for x in xs))
 
 

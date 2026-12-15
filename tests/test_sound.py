@@ -85,6 +85,22 @@ class NoiseTests(unittest.TestCase):
             self.assertEqual(sorted(os.listdir(d)), sorted(f"{n}.wav" for n in noise.SOUNDS))   # no half-written leftovers
 
 
+    def test_sounds_are_measurably_different_and_never_clip(self):
+        def stats(name):
+            with mock.patch.object(noise, "BLOCK_S", 6), mock.patch.object(noise, "FADE_S", 1):
+                xs = noise.block(name)
+            v = sum(x * x for x in xs) / len(xs)
+            kurt = sum(x ** 4 for x in xs) / len(xs) / v ** 2
+            crossings = sum(1 for a, b in zip(xs, xs[1:]) if (a < 0) != (b < 0)) / len(xs)
+            return kurt, crossings, max(abs(x) for x in xs)
+        s = {n: stats(n) for n in noise.SOUNDS}
+        self.assertTrue(all(peak < 32767 for _, _, peak in s.values()))
+        self.assertGreater(s["rain"][0], 2 * s["white"][0])                       # rain is made of drops: spiky, white noise is not
+        self.assertGreater(s["white"][1], 2 * s["pink"][1])                       # white is brighter than pink,
+        self.assertGreater(s["pink"][1], s["brown"][1])                           # which is brighter than brown
+        self.assertGreater(s["ocean"][0], 1.5 * s["brown"][0])                    # ocean swells and fades
+
+
 class SettingsTests(unittest.TestCase):
     cur = dict(sound.DEFAULTS)
 
@@ -347,7 +363,7 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((r.status, s["name"], s["on"], s["volume"]), (200, "rain", "1", "30"))
         with mock.patch.object(cast, "play", side_effect=cast.CastError("Could not reach the speaker")):   # never the real network
             r = await self.client.post("/api/sound/test", headers=WRITE)
-        self.assertEqual((r.status, await r.text()), (502, "Could not reach the speaker"))
+        self.assertEqual((r.status, await r.text()), (424, "Could not reach the speaker"))
 
     async def test_the_speaker_can_fetch_with_the_secret_and_nobody_else(self):
         await self.client.post("/api/sound", json={"name": "white"}, headers=WRITE)

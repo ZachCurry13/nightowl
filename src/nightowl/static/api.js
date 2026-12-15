@@ -7,7 +7,10 @@ export async function api(path, body) {
     : { method: "POST", headers: { "Content-Type": "application/json", "X-NightOwl": "1" }, body: JSON.stringify(body) };
   const r = await fetch(path, opts);
   if (r.status === 401) { saved.clear(); location.replace("/login"); throw new Error("signed out"); }
-  if (!r.ok) throw new Error((await r.text()) || String(r.status));
+  if (!r.ok) {
+    const text = await r.text();   // a proxy error page is HTML: show a plain line instead of the page
+    throw new Error(text && !/^\s*<(!doctype|html)/i.test(text) ? text : `The server did not answer properly (error ${r.status}). Try again in a minute.`);
+  }
   return r.json();
 }
 

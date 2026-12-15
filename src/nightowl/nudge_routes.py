@@ -55,7 +55,7 @@ async def nudges_test(request):
     try:
         await nudges.send(url, "This is a test message from NightOwl.")
     except Exception as err:
-        raise web.HTTPBadGateway(text=f"Test failed: {type(err).__name__}") from None
+        raise web.HTTPFailedDependency(text=f"Test failed: {type(err).__name__}") from None
     return web.json_response({"sent": True})
 
 
