@@ -12,12 +12,16 @@ from .secure import headers_mw
 from .ai_routes import PULLER
 from .ai_routes import ROUTES as AI_ROUTES
 from .ai_setup import Puller
+from .backup_routes import ROUTES as BACKUP_ROUTES
 from .compare_routes import ROUTES as COMPARE_ROUTES
+from .event_routes import ROUTES as EVENT_ROUTES
 from .extra_routes import ROUTES as EXTRA_ROUTES
 from .key_routes import ROUTES as KEY_ROUTES
 from .nudge_routes import ROUTES as NUDGE_ROUTES
 from .push_routes import ROUTES as PUSH_ROUTES
+from .session_routes import ROUTES as SESSION_ROUTES
 from .share_routes import ROUTES as SHARE_ROUTES
+from . import sound_routes
 from .stats import SLEEP_NAMES
 from .webcommon import CFG, DBK, STARTED, STATUS, db_of
 
@@ -97,14 +101,15 @@ async def manifest(request):
 
 def make_app(cfg, db, status_obj, started: float = 0.0) -> web.Application:
     app = web.Application(middlewares=[headers_mw, auth.guard], client_max_size=64 * 1024)
-    auth.install(app, cfg.session_days)
+    auth.install(app, cfg, db)
     app[cache.CACHE] = cache.ResultCache()
     app[PULLER] = Puller()
     app[CFG], app[DBK], app[STATUS], app[STARTED] = cfg, db, status_obj, started
+    sound_routes.install(app, cfg, db)
     app.add_routes([
         web.get("/", index), web.get("/api/status", status),
         web.get("/api/night", night), web.get("/api/trends", trends),
-        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *AI_ROUTES, *EXTRA_ROUTES, *NUDGE_ROUTES, *PUSH_ROUTES, web.get("/sw.js", service_worker), *auth.ROUTES,
+        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *AI_ROUTES, *EXTRA_ROUTES, *NUDGE_ROUTES, *PUSH_ROUTES, *EVENT_ROUTES, *sound_routes.ROUTES, *BACKUP_ROUTES, *SESSION_ROUTES, web.get("/sw.js", service_worker), *auth.ROUTES,
         web.static(f"/static/v/{__version__}/", pages.STATIC), web.static("/static/", pages.STATIC), web.static(f"/themes/v/{__version__}/", pages.THEMES), web.static("/themes/", pages.THEMES),
     ])
     return app

@@ -73,7 +73,7 @@ class PureTests(unittest.TestCase):
     def test_mqtt_packets(self):
         self.assertEqual(mqtt.publish_packet("a/b", "hi")[:2], bytes([0x30, 7]))
         self.assertEqual(mqtt.connect_packet("c")[0], 0x10)
-        self.assertEqual(len(mqtt.discovery("p")), len(mqtt.FIELDS))
+        self.assertEqual(len(mqtt.discovery("p")), len(mqtt.FIELDS) + 1)   # plus the asleep sensor
 
     def test_config_for_sock_and_mqtt(self):
         base = {"NIGHTOWL_USERNAME": "u", "NIGHTOWL_PASSWORD": "p"}

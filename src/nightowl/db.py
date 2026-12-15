@@ -40,6 +40,9 @@ CREATE TABLE IF NOT EXISTS push_subs (   -- phones that turned on notifications 
 CREATE TABLE IF NOT EXISTS notices (   -- the bell: what NightOwl noticed
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, kind TEXT NOT NULL, text TEXT NOT NULL, seen INTEGER NOT NULL DEFAULT 0
 );
+CREATE TABLE IF NOT EXISTS sessions (   -- stay-signed-in: only a hash of each login cookie, and when it ends
+  h TEXT PRIMARY KEY, exp REAL NOT NULL
+);
 CREATE TABLE IF NOT EXISTS tests (   -- signal tests: one place, one time window
   id INTEGER PRIMARY KEY AUTOINCREMENT, location TEXT NOT NULL,
   start_ts INTEGER NOT NULL, end_ts INTEGER NOT NULL, stopped INTEGER NOT NULL DEFAULT 0

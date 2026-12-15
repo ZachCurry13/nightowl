@@ -2,6 +2,7 @@
 Off until you switch it on and give an address. Messages hold no health values. This is a convenience only and
 never replaces the Owlet app's alarms."""
 import asyncio
+import datetime as dt
 import ipaddress
 import logging
 import time
@@ -13,6 +14,7 @@ log = logging.getLogger("nightowl")
 REPEAT_S = 6 * 3600       # the same nudge is not repeated sooner than this
 SILENT_MIN = 30           # minutes without a reading before "no readings"
 BATTERY_LOW = 20
+URGENT = {"login", "silent"}   # still sent during quiet hours
 
 
 def clean_url(text) -> str:
@@ -48,9 +50,24 @@ async def send(url: str, message: str) -> None:
             raise ValueError(f"The push service answered {r.status}")
 
 
+def _minutes(text: str) -> int:
+    h, m = text.split(":")
+    return int(h) * 60 + int(m)
+
+
+def in_quiet(db, now: float, tz=None) -> bool:
+    """True during the quiet hours you set (they may run past midnight)."""
+    if db.get_meta("quiet_on") != "1":
+        return False
+    start, end = _minutes(db.get_meta("quiet_from") or "21:00"), _minutes(db.get_meta("quiet_to") or "06:00")
+    local = dt.datetime.fromtimestamp(now, tz or dt.timezone.utc)
+    cur = local.hour * 60 + local.minute
+    return start <= cur < end if start <= end else cur >= start or cur < end
+
+
 class Nudger:
-    def __init__(self, db, status=None, now=time.time, push_key=None):
-        self.db, self.status, self.now, self.push_key, self.sent = db, status, now, push_key, {}
+    def __init__(self, db, status=None, now=time.time, push_key=None, tz=None):
+        self.db, self.status, self.now, self.push_key, self.tz, self.sent = db, status, now, push_key, tz, {}
 
     async def tick(self) -> list[str]:
         """One look: send what is due and not recently sent; forget nudges whose cause has cleared."""
@@ -60,14 +77,23 @@ class Nudger:
         latest = await asyncio.to_thread(self.db.latest)
         todo = due(latest, now, int(self.db.get_meta("nudge_silent_min") or SILENT_MIN), int(self.db.get_meta("nudge_battery") or BATTERY_LOW), getattr(self.status, "state", ""))
         self.sent = {k: t for k, t in self.sent.items() if k in todo}
-        sent = []
+        sent, quiet = [], await asyncio.to_thread(in_quiet, self.db, now, self.tz)
         for name, message in todo.items():
+            if quiet and name not in URGENT:
+                continue   # nothing is marked as sent, so it goes out when the quiet hours end if it still applies
             if now - self.sent.get(name, 0) >= REPEAT_S:
                 self.sent[name] = now
                 sent.append(name)
-                await asyncio.to_thread(self.db.run, "INSERT INTO notices (ts, kind, text) VALUES (?, ?, ?)", (int(now), name, message))
-                await self._deliver(message)
+                await self.notify(name, message, alert=True)
         return sent
+
+    async def notify(self, kind: str, message: str, alert: bool = False) -> None:
+        """Bell first, then the push address and phones; an alert is also an event for other apps."""
+        await asyncio.to_thread(self.db.run, "INSERT INTO notices (ts, kind, text) VALUES (?, ?, ?)", (int(self.now()), kind, message))
+        await self._deliver(message)
+        if alert:
+            from . import events   # late: events imports this module
+            await events.fire(self.db, "alert", {"kind": kind})
 
     async def _deliver(self, message: str) -> None:
         """The bell already has it; also try the push address and every phone. One failing never blocks the others."""
