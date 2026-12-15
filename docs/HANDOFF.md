@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.15.1. Read this first when picking the project up.
+State as of release 0.15.2. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,10 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.15.2 adds
+
+NOT tried on a real phone. Found after 0.15.1: the public share page loaded its files from plain `/static/...` addresses, which Cloudflare caches for about 4 hours whatever the server says, so a phone that had opened a share link recently kept the old page and saw no change. The share page now loads files from `/static/v/<version>/...` like the main pages, and the sign-in guard treats those addresses as public exactly when the plain address is (`auth._unversioned`). Links need no change. The page itself is never cached, so it points at the new addresses at once, even on a phone that cached the old files.
 
 ## 0.15.1 adds
 

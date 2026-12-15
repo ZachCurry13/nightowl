@@ -6,7 +6,7 @@ import logging
 
 from aiohttp import web
 
-from . import pages, share_routes
+from . import __version__, pages, share_routes
 from .secure import client_ip, same_origin
 from .sessions import LoginGuard, Sessions
 from .webcommon import CFG, json_body
@@ -24,7 +24,17 @@ def signed_in(request: web.Request) -> bool:
     return request.app[SESSIONS].valid(request.cookies.get(cookie_name(request.app[CFG])))
 
 
+def _unversioned(path: str) -> str:
+    """/static/v/<version>/x.js is the same file as /static/x.js, so it is public exactly when that one is."""
+    for kind in ("static", "themes"):
+        prefix = f"/{kind}/v/{__version__}/"
+        if path.startswith(prefix):
+            return f"/{kind}/" + path[len(prefix):]
+    return path
+
+
 def _public(cfg, path: str) -> bool:
+    path = _unversioned(path)
     return path in PUBLIC or path.startswith("/s/") or path.startswith("/api/access/") or path.startswith("/sound/") or path in {f"/themes/{n}.css" for n in ("night", "day", cfg.theme)}
 
 
