@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.13.0. Read this first when picking the project up.
+State as of release 0.14.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,15 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.14.0 adds
+
+NOT tried: a real OLED phone, a Z Flip cover screen, the screen lock on a real phone, or a real night. Looked at in the browser pane with made-up data only.
+- Bedside screen rebuilt (bedside.js, bedsideprefs.js, bedsideview.js, bedsideset.js; themes amberlight/greenlight/bluelight added next to redlight): black page, items with on/off, Small/Medium/Large and order, three saved looks (Night, Nap, Cover), color, brightness, auto-dim after 1 or 5 minutes, drift every 30 s, rotate (off, left, right, or long side always, done with CSS so it works with auto-rotate off), quiet mode (level only until a tap), a big bright alert line (the same text as the Live headline, or the sock's alert names), and the screen lock is requested again when the page becomes visible. All choices live in localStorage `nightowl-bedside-v1` on that device; a damaged copy falls back to defaults. The Cover look is chosen for a screen at most 520 px on its long side and nearly square: a GUESS, not checked on a real flip phone.
+- `/api/status` gained `since_awake_min` (minutes since the end of an awake stretch of 3+ minutes in this sock session).
+- Sign-in: the cookie is SameSite=Lax (was Strict, which hides the cookie when a link or notification opens NightOwl, so the sign-in page showed even when signed in), and the sign-in page goes straight in if the sign-in is valid. Existing cookies keep their old setting until the next sign-in. Cause for the report of repeated sign-ins is a hypothesis, not confirmed.
+- Log lines for errors now end with the error type, its first line and where it happened, e.g. "Error handling request from ... [ConnectionResetError: ... at x.py:12]", because two such lines on 2026-12-15 had no way to say why. Not yet seen again after this change.
+- Body-position code `bp` and the unlabeled sock fields (sock_conn, signal scale) are still stored unchanged (plus `raw`) so their meaning can be checked later. On the night of 2026-12-14 code 4 was the most common calm asleep code (223 readings, average movement 0.28) and he was reported on his back most of that night, which makes 4 a candidate for "back": not labeled, needs more nights.
 
 ## 0.13.0 adds (includes the 0.12.1 speaker-test fix below)
 

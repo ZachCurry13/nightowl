@@ -136,8 +136,11 @@
 </main>
 <div id="report" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Report a problem"></div>
 <div id="bedside" hidden>
-  <div id="b-time"></div><div id="b-vals"></div><div id="b-note"></div>
-  <button id="bedside-off" class="chip">Exit</button>
+  <div id="b-rot">
+    <div id="b-stage"><div id="b-drift"><div id="b-alert" hidden></div><div id="b-items"></div></div></div>
+    <div id="b-controls" hidden><button id="bedside-set" class="chip">Settings</button><button id="bedside-off" class="chip">Exit</button></div>
+    <div id="b-set" hidden></div>
+  </div>
 </div>
 <script type="module" src="/static/app.js"></script>
 </body></html>

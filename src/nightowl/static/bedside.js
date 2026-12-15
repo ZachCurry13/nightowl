@@ -1,32 +1,77 @@
-// Bedside mode: big numbers on a dim red theme, screen kept on where the browser allows it.
+// Bedside screen: black background, the items you choose, kept on and drifting a little so no pixel stays lit in one spot.
 import { $, api } from "./api.js";
+import { activeName, COLORS, current, load, save } from "./bedsideprefs.js";
+import { alertText, draw, levelOf } from "./bedsideview.js";
+import { openSettings } from "./bedsideset.js";
 
-let timer = null, lock = null;
+const OFFSETS = [[0, 0], [7, -5], [-5, 7], [-7, -4], [4, 6], [-4, -7]];
+let prefs = load(), status = null, timers = [], lock = null, normal = null, open = false;
+let touched = 0, peekUntil = 0, controlsUntil = 0, drift = 0, seen = "";
 const theme = () => document.querySelector('link[href^="/themes/"]');
-let normal = null;
 
-async function tick() {
-  try {
-    const s = await api("/api/status"), r = s.latest;
-    $("#b-time").textContent = new Date().toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-    $("#b-vals").textContent = r && s.latest_age <= 180 && r.hr != null ? `${Math.round(r.hr)} bpm · ${Math.round(r.ox)}%` : "no reading";
-    $("#b-note").textContent = r && r.alerts ? "Alert: check the Owlet app" : "";
-  } catch { $("#b-vals").textContent = "can't reach NightOwl"; }
+function layout() {   // turn the picture sideways by a setting, whatever the phone's own rotation is
+  const look = current(prefs), rot = $("#b-rot");
+  const deg = look.rot === "land" ? (innerHeight > innerWidth ? 90 : 0) : +look.rot;
+  const sideways = deg === 90 || deg === 270;
+  Object.assign(rot.style, sideways
+    ? { width: "100vh", height: "100vw", transform: `translate(-50%, -50%) rotate(${deg}deg)` }
+    : { width: "100vw", height: "100vh", transform: "translate(-50%, -50%)" });
+  $("#b-stage").dataset.wide = String(sideways ? innerHeight > innerWidth : innerWidth >= innerHeight);
 }
 
+export function render() {
+  if (!open) return;
+  const look = current(prefs), now = Date.now(), alert = status ? alertText(status) : "";
+  const key = `${status ? levelOf(status) : ""}|${alert}`;
+  if (key !== seen) { seen = key; touched = now; }   // a change (he stirred, an alert) brightens the screen
+  const dimmed = look.dim > 0 && !alert && now - touched > look.dim * 1000 && now > controlsUntil;
+  const link = theme(), href = `/themes/${COLORS[look.color]}.css`;
+  if (link.getAttribute("href") !== href) link.setAttribute("href", href);
+  const stage = $("#b-stage");
+  stage.style.setProperty("--bright", alert ? 1 : (dimmed ? Math.max(0.12, look.bright / 100 * 0.35) : look.bright / 100));
+  const [dx, dy] = look.drift ? OFFSETS[drift % OFFSETS.length] : [0, 0];
+  $("#b-drift").style.transform = `translate(${dx}px, ${dy}px)`;
+  const a = $("#b-alert");
+  a.textContent = alert ? `⚠ ${alert}` : "";
+  a.hidden = !alert;
+  if (status) draw($("#b-items"), look, status, now < peekUntil);
+  $("#b-controls").hidden = now >= controlsUntil;
+  layout();
+}
+
+async function tick() {
+  try { status = await api("/api/status"); } catch { status = { ...(status || {}), latest: null, state: "error", detail: "Can't reach NightOwl." }; }
+  render();
+}
+
+function tap() {   // a tap shows everything (and the buttons) for ten seconds and brightens the screen
+  touched = Date.now(); peekUntil = controlsUntil = touched + 10000;
+  render();
+  timers.push(setTimeout(render, 10100));
+}
+
+async function keepOn() {   // the browser lets go of the screen lock when the phone locks or another app is used: ask again when we are back
+  try { lock = await navigator.wakeLock?.request("screen"); lock?.addEventListener?.("release", () => { lock = null; }); } catch { lock = null; }
+}
+const back = () => { if (open && document.visibilityState === "visible" && !lock) keepOn(); };
+
 export async function startBedside() {
-  normal = normal || theme().getAttribute("href");
-  theme().setAttribute("href", "/themes/redlight.css");
+  prefs = load(); open = true; normal = normal || theme().getAttribute("href");
   $("#bedside").hidden = false;
-  try { lock = await navigator.wakeLock?.request("screen"); } catch { lock = null; } // needs https on most browsers
+  await keepOn();
   await tick();
-  timer = setInterval(tick, 15000);
+  timers = [setInterval(tick, 15000), setInterval(() => { drift++; render(); }, 30000), setInterval(render, 5000)];
 }
 
 export function stopBedside() {
-  clearInterval(timer);
+  open = false; timers.forEach((t) => { clearInterval(t); clearTimeout(t); }); timers = [];
   $("#bedside").hidden = true;
   if (normal) theme().setAttribute("href", normal);
-  lock?.release?.().catch(() => {});
+  lock?.release?.().catch(() => {}); lock = null;
 }
+
+$("#b-stage").addEventListener("click", (e) => { if (!e.target.closest("button")) tap(); });
 $("#bedside-off").addEventListener("click", stopBedside);
+$("#bedside-set").addEventListener("click", () => { controlsUntil = Date.now() + 600000; openSettings(prefs, (done) => { save(prefs); if (done) { controlsUntil = Date.now() + 3000; timers.push(setTimeout(render, 3100)); } render(); }); });
+document.addEventListener("visibilitychange", back);
+addEventListener("resize", () => open && render());

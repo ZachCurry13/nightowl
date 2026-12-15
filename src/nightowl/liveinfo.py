@@ -60,6 +60,24 @@ def wakings(rows: list[dict]) -> int:
     return count
 
 
+def since_awake(rows: list[dict]) -> int | None:
+    """Minutes since the end of the last awake stretch (WAKING_S or more) in these readings; 0 if awake now; None if there was none."""
+    end, start, prev = None, None, None
+    for r in rows:
+        if r["sleep"] == 1 and (prev is None or r["ts"] - prev <= stats.MAX_GAP):
+            start = r["ts"] if start is None else start
+            prev = r["ts"]
+            continue
+        if start is not None and prev - start >= WAKING_S:
+            end = prev
+        start = prev = r["ts"] if r["sleep"] == 1 else None
+    if rows and rows[-1]["sleep"] == 1:
+        return 0
+    if start is not None and prev - start >= WAKING_S:
+        end = prev
+    return None if end is None else round((rows[-1]["ts"] - end) / 60)
+
+
 def _skin_usual(db, now: float) -> float | None:
     slot = (id(db), int(now) // 1800)
     if slot not in _cache:
@@ -128,6 +146,7 @@ def compute(db, now: float, tz) -> dict:
         "monitor_start": sess[0]["ts"] if sess else None,
         "monitoring_min": round((sess[-1]["ts"] - sess[0]["ts"]) / 60) if sess else None,
         "wakings": wakings(sess) if sess else None,
+        "since_awake_min": since_awake(sess) if sess else None,
         "hr10": _avg10(sess, now),
         "skin": skin_info(db, rows, now),
         "last_night": last_night(db, now, tz),

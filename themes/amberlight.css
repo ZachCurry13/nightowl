@@ -1,0 +1,25 @@
+/* NightOwl theme "amberlight": dim amber on black for a dark nursery. Used by bedside mode (the Color choice). */
+:root {
+  --page: #000000;
+  --card: #120b02;
+  --card-raised: #1c1104;
+  --tonal-button: #3a2308;
+  --tonal-button-text: #e0902c;
+  --card-edge: #2a1a06;
+  --text: #c07a1f;
+  --text-muted: #7a4e14;
+  --main-button: #8e5a14;
+  --main-button-text: #000000;
+  --good: #a36a1f;
+  --warning: #ff5a4a;
+  --line-heart: #d98a2b;
+  --line-oxygen: #b07022;
+  --sleep-awake: #2a1a06;
+  --sleep-light: #6e4a14;
+  --sleep-deep: #a36a1f;
+  --baseline-band: #241606;
+  --line-skin: #b8802a;
+  --movement: #8e5a1f;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-numbers: ui-rounded, "SF Pro Rounded", system-ui, sans-serif;
+}

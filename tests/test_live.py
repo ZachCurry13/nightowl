@@ -39,6 +39,15 @@ class LiveInfoTests(unittest.TestCase):
         self.assertEqual(liveinfo.run_of(s, lambda r: r["sleep"] in (8, 15)), 7)
         self.assertEqual(liveinfo.wakings(s), 1)                                     # the 2 min awake is too short; the 5 min one counts; the first awake is before sleep
 
+    def test_minutes_since_the_last_real_awake_stretch(self):
+        rows, _ = seq(100000, [(15, 5), (1, 5), (8, 10)])
+        self.assertEqual(liveinfo.since_awake(rows), 10)                      # the awake stretch ended 10 minutes before the newest reading
+        rows, _ = seq(100000, [(15, 5), (1, 2), (8, 10)])
+        self.assertIsNone(liveinfo.since_awake(rows))                         # a 2 minute stir is not a waking
+        rows, _ = seq(100000, [(15, 5), (1, 5)])
+        self.assertEqual(liveinfo.since_awake(rows), 0)                       # awake right now
+        self.assertIsNone(liveinfo.since_awake(seq(100000, [(15, 20)])[0]))   # never awake since the sock went on
+
     def test_session_starts_after_the_charger_or_a_long_hole(self):
         first, t = seq(100000, [(15, 10)])
         gap, t2 = seq(t + 1800, [(15, 5)])                                           # a half hour hole

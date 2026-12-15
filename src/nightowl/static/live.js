@@ -4,7 +4,7 @@ import { lineChart, nightChart } from "./charts.js";
 import { cyclesText } from "./cycles.js";
 import { saved } from "./store.js";
 
-const ALERTS = {
+export const ALERTS = {
   low_heart_rate_alert: "Low heart rate", high_heart_rate_alert: "High heart rate",
   low_oxygen_alert: "Low oxygen", high_oxygen_alert: "High oxygen", critical_oxygen_alert: "Critical oxygen",
   low_battery_alert: "Low battery", critical_battery_alert: "Critical battery",

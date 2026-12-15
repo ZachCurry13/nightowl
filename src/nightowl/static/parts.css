@@ -77,12 +77,22 @@ a { color: var(--main-button); }
 pre.log { white-space: pre-wrap; font-size: 12px; color: var(--text-muted); max-height: 320px; overflow: auto; }
 summary { cursor: pointer; }
 /* Bedside mode: covers the page */
-#bedside { position: fixed; inset: 0; z-index: 50; background: var(--page); color: var(--text); display: grid; place-content: center; text-align: center; gap: 12px; }
-#bedside[hidden] { display: none; }
-#b-time { font: 600 min(22vw, 160px)/1 var(--font-numbers); }
-#b-vals { font: 500 min(9vw, 56px)/1.2 var(--font-numbers); color: var(--text-muted); }
-#b-note { color: var(--warning); min-height: 1.4em; }
-#bedside .chip { justify-self: center; }
+#bedside { position: fixed; inset: 0; z-index: 50; background: var(--page); color: var(--text); overflow: hidden; }
+#bedside[hidden], #b-set[hidden], #b-controls[hidden], #b-alert[hidden] { display: none; }
+#b-rot { position: absolute; top: 50%; left: 50%; }   /* turned by bedside.js when Rotate is on; the buttons and settings turn with it */
+#b-stage { position: absolute; inset: 0; display: grid; place-items: center; opacity: var(--bright, 0.55); }
+#b-drift { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2.2vmin; transition: none; }
+#b-stage[data-wide="true"] #b-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 2.2vmin 6vmin; max-width: 90vmax; }
+#b-stage:not([data-wide="true"]) #b-items { display: flex; flex-direction: column; align-items: center; gap: 2.2vmin; }
+.b-item { font-family: var(--font-numbers); line-height: 1.15; color: var(--text); }
+.b-item.s1 { font-size: max(14px, 4.4vmin); color: var(--text-muted); }
+.b-item.s2 { font-size: max(18px, 8vmin); }
+.b-item.s3 { font-size: max(28px, 14vmin); font-weight: 600; opacity: var(--shade, 1); }
+#b-alert { font: 700 max(22px, 8vmin)/1.2 var(--font-body); color: var(--warning); margin-bottom: 3vmin; }
+#b-controls { position: absolute; bottom: 4%; left: 0; right: 0; display: flex; gap: 12px; justify-content: center; }
+#b-set { position: absolute; inset: 0; overflow: auto; background: var(--page); padding: 16px; }
+.b-panel { max-width: 560px; margin: 0 auto; display: grid; gap: 12px; }
+.b-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .b-row > b { min-width: 9em; }
 
 /* Month in review cards (swipe sideways) and share sheet */
 .deck { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 8px; }

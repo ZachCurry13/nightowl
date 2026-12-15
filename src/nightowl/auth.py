@@ -71,7 +71,7 @@ async def login(request):
     resp = web.json_response({"ok": True})
     sessions = request.app[SESSIONS]
     resp.set_cookie(cookie_name(cfg), await asyncio.to_thread(sessions.create), max_age=await asyncio.to_thread(sessions.days) * 86400, path="/",
-                    httponly=True, samesite="Strict", secure=cfg.https)
+                    httponly=True, samesite="Lax", secure=cfg.https)
     return resp
 
 

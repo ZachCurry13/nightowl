@@ -85,7 +85,7 @@ class WebSecurityTests(unittest.IsolatedAsyncioTestCase):
         r = await self.login(await self.make())
         morsel = r.cookies["nightowl"]
         self.assertTrue(morsel["httponly"])
-        self.assertEqual(morsel["samesite"], "Strict")
+        self.assertEqual(morsel["samesite"], "Lax")   # Strict hid the cookie when a link or notification opened NightOwl, which showed the sign-in page
         self.assertFalse(morsel["secure"])
         self.assertNotIn("Strict-Transport-Security", r.headers)
         r = await self.login(await self.make(https=True))
