@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.14.2. Read this first when picking the project up.
+State as of release 0.15.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -18,9 +18,13 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
 
-## 0.14.2 adds
+## 0.15.0 adds
 
-- The read-only diagnostics (access key) now include `body_position.recent_codes`: the last 90 minutes as [unix time, bp code, movement, sleep flag], so a remembered moment ("on his tummy 10:50 to 11:10") can be matched to the codes shown then. No vitals in it. Nothing on any screen changed. No code is labeled yet; counts on the night of 2026-12-15 were mixed and could not be matched without times.
+NOT tried: on a real sock, a real baby, or the real server. The test card was clicked through in the browser pane with made-up readings, and the analysis only by unit tests.
+- Read-only diagnostics (access key) gained: `body_position.recent_codes` (last 90 minutes as [unix time, bp code, movement, sleep flag], no vitals), `body_position.by_code_and_foot` (the code profile split into left and right foot nights), `field_activity` (last 12 hours: how often each raw sock field changes between readings, sample values, how long it holds, and the typical gap between readings) and `position_tests` (last 3 test runs analyzed).
+- Foot rule (`insights.foot_of`): a "left foot" / "right foot" tag on the Night note wins; otherwise the morning date decides, odd = left, even = right. The morning date, not the evening one, because the user reported the left foot on the evening of Dec 14 (even) and that night ends on the odd Dec 15. This is an inference from one night; check it.
+- Position test (Device page, `positiontest.py`, `postest_routes.py`, `static/postestcard.js`): six steps (back, left side, right side, stomach held awake, held at 45 degrees on a chest, back again), each started by a Ready tap and held 60/90/120 s; fast polling (30 s, the lowest the settings allow) for up to 40 minutes or until Finish. Per step it shows the codes seen after the first 15 s, whether one code is clear (at least 2 readings and 70 percent), how many seconds after the tap the code first changed, and how many seconds each other raw field took to change. It labels nothing. The sock may report no faster than about every 30 s, so a step has only 3 to 4 readings; that was not measured at fast polling on this sock beyond one earlier signal test.
+- Night note tags gained "left foot" and "right foot".
 
 ## 0.14.1 fixes
 

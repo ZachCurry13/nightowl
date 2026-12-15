@@ -16,6 +16,7 @@ import { eventsCard } from "./eventscard.js";
 import { quietCards } from "./quietcard.js";
 import { backupCard } from "./backupcard.js";
 import { signinCard } from "./signincard.js";
+import { postestCard } from "./postestcard.js";
 
 const LABELS = ["back", "side", "tummy", "off", "unsure"];
 const ago = (s) => (s == null ? "never" : s < 90 ? `${s} s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`);
@@ -83,7 +84,7 @@ export async function loadDevice() {
     api("/api/sound"), api("/api/events"), api("/api/autobackup"), api("/api/session")]);
   const groups = {
     Device: [info, chartCard("Battery", "last 48 hours, %", dev.battery.map((p) => ({ t: p.t, v: p.v })), "--good", (v) => v.toFixed(0)),
-      chartCard("Signal strength", "last 48 hours; scale unverified", dev.signal.map((p) => ({ t: p.t, v: p.v })), "--line-oxygen", (v) => v.toFixed(0)), fold(positionCard(pos), `${Object.keys(pos.labels).length} of ${Object.keys(pos.totals).length} codes labeled`), fold(skin, "Check the unit with a thermometer"), box],
+      chartCard("Signal strength", "last 48 hours; scale unverified", dev.signal.map((p) => ({ t: p.t, v: p.v })), "--line-oxygen", (v) => v.toFixed(0)), fold(positionCard(pos), `${Object.keys(pos.labels).length} of ${Object.keys(pos.totals).length} codes labeled`), fold(postestCard(), "Guided moves, fast polling"), fold(skin, "Check the unit with a thermometer"), box],
     Alerts: [await phoneCard(loadDevice), nudgeCard(nud, loadDevice), roomCard(await api("/api/room"), nud, loadDevice), ...quietCards(nud, loadDevice), eventsCard(evs, loadDevice)],
     Sound: ((a, b, c) => [a, ...whenCards(snd, loadDevice), b, c, packCard(snd, loadDevice)])(...soundCards(snd, loadDevice)),
     Insights: [compareSettingsCard(await api("/api/compare/settings"), loadDevice), fold(aiCard(loadDevice), "Optional")],
