@@ -17,6 +17,9 @@
   --sleep-awake: #06122a;
   --sleep-light: #1c3a6e;
   --sleep-deep: #3a62b0;
+  --state-deep: #3a62b0;
+  --state-light: #5a8ad8;
+  --state-awake: #9ec0ff;
   --baseline-band: #081224;
   --line-skin: #5a80c8;
   --movement: #2e4a80;

@@ -5,6 +5,7 @@ import json
 import logging
 
 from . import recap
+from . import restarts
 from .settled import LOOKBACK, baseline_hr, settled
 
 log = logging.getLogger("nightowl")
@@ -83,7 +84,7 @@ class Publisher:
         c = self.cfg
         msgs = [] if self.announced else [(t, p, True) for t, p in discovery(c.mqtt_prefix)]
         state = {k: latest.get(k) for k in FIELDS}
-        rows = await asyncio.to_thread(self.db.between, latest["ts"] - LOOKBACK, latest["ts"] + 1)
+        rows = await asyncio.to_thread(restarts.rows, self.db, latest["ts"] - LOOKBACK, latest["ts"] + 1)
         kind, minutes = settled(rows, latest["ts"], await asyncio.to_thread(baseline_hr, self.db, latest["ts"]))
         state["asleep"] = "ON" if kind == "asleep" and minutes >= 3 else "OFF"
         msgs.append((f"{c.mqtt_prefix}/state", json.dumps(state), True))

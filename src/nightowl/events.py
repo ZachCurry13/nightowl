@@ -9,6 +9,7 @@ import time
 import aiohttp
 
 from .nudges import clean_url
+from . import restarts
 from .settled import LOOKBACK, baseline_hr, settled
 
 log = logging.getLogger("nightowl")
@@ -60,7 +61,7 @@ class Eventer:
 
     async def tick(self) -> str | None:
         now = self.now()
-        rows = await asyncio.to_thread(self.db.between, int(now - LOOKBACK), int(now) + 1)
+        rows = await asyncio.to_thread(restarts.rows, self.db, int(now - LOOKBACK), int(now) + 1)
         kind, minutes = settled(rows, now, await asyncio.to_thread(baseline_hr, self.db, now))
         if kind is None or minutes < SETTLE_MIN or kind == self.state:
             return None
