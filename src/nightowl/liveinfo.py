@@ -3,7 +3,7 @@ Every threshold here is a first guess from one baby's data, set at the top so it
 import datetime as dt
 import statistics
 
-from . import skin, stats
+from . import restarts, skin, stats
 
 SESSION_GAP = 900      # seconds; a longer hole means the sock was off (or out of range): a new monitoring session
 WAKING_S = 180         # an awake stretch at least this long, after sleep, counts as a waking (Owlet's own rule is not known)
@@ -136,7 +136,7 @@ def _avg10(sess: list[dict], now: float) -> int | None:
 
 
 def compute(db, now: float, tz) -> dict:
-    rows = db.between(int(now - 14 * 3600), int(now) + 1)
+    rows = restarts.rows(db, int(now - 14 * 3600), int(now) + 1)
     sess = session(rows)
     latest = rows[-1] if rows else None
     name = stats.SLEEP_NAMES.get(latest["sleep"]) if latest else None

@@ -25,7 +25,9 @@ export function openSettings(prefs, changed) {
     const dl = make("label", "check"); dl.append("Drift the picture a few pixels now and then (protects an OLED screen)", drift);
     const peek = make("input"); peek.type = "checkbox"; peek.checked = look.peek; peek.onchange = () => { look.peek = peek.checked; changed(); };
     const pl = make("label", "check"); pl.append("Quiet screen: only the sleep level, until you tap", peek);
-    box.append(dl, pl, make("b", "", "Items"), make("p", "sub", "Switch on, size, and order (top shows first)."));
+    const full = make("input"); full.type = "checkbox"; full.checked = look.full; full.onchange = () => { look.full = full.checked; changed(); };
+    const fl = make("label", "check"); fl.append("Full screen: hide the browser's bars (a tap brings it back if a swipe leaves it)", full);
+    box.append(dl, pl, fl, make("b", "", "Items"), make("p", "sub", "Switch on, size, and order (top shows first)."));
     look.items.forEach((it, i) => {
       const r = make("div", "b-row"), cb = make("input"); cb.type = "checkbox"; cb.checked = it.on; cb.onchange = () => { it.on = cb.checked; changed(); };
       const l = make("label", "check"); l.append(ITEMS.find((x) => x.id === it.id).name, cb); r.append(l);

@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.14.0. Read this first when picking the project up.
+State as of release 0.14.1. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,13 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.14.1 fixes
+
+NOT tried: a real restart on the NAS, a real phone, or full screen on a real phone (the browser pane does not allow it).
+- A restart hole no longer resets "Asleep · N min", the level minutes, monitoring time, the sound's "asleep for N minutes" wait, the Asleep event and the MQTT sensor. `restarts.fill` copies the reading before a hole of 2 to 30 minutes when a NightOwl start was recorded inside it and both sides match (same sleep state, sock worn, off the charger). The filled readings are marked synthetic, live only in memory, and are not in the Night totals (those still count only observed time). The Night page still lists the gap. A hole with no recorded start, a different state on each side, or over 30 minutes still breaks the run. It cannot know if he woke inside the hole.
+- Bedside: Full screen (a setting, on by default) asks the browser to hide its bars when the bedside screen opens and again on a tap. Needs a phone that allows it; not available on iPhones. The phone's own system bars and any always-on display are not under NightOwl's control.
+- The sign-in page said restarting the app ends a sign-in; that has not been true since 0.11.0. Fixed.
 
 ## 0.14.0 adds
 

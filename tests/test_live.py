@@ -67,6 +67,44 @@ class LiveInfoTests(unittest.TestCase):
         self.assertEqual(liveinfo.skin_info(DB(":memory:"), recent, last)["note"], "")   # no history, no judgment
 
 
+class RestartBridgeTests(unittest.TestCase):
+    def db_with_hole(self, restart, after_sleep=15, hole_min=10, charging_after=0):
+        now = int(__import__("time").time())
+        first, t = seq(now - (20 + hole_min + 20) * 60, [(15, 20)])
+        second, _ = seq(t + hole_min * 60, [(after_sleep, 20)])
+        second = [dict(r, charging=charging_after) for r in second]
+        db = DB(":memory:")
+        db.insert_many(first + second)
+        if restart:
+            db.set_meta("restarts", "[%d]" % (t + 120))
+        return db, now
+
+    def test_a_restart_hole_keeps_the_minutes_counting(self):
+        db, now = self.db_with_hole(restart=True)
+        live = liveinfo.compute(db, now, UTC)
+        self.assertGreaterEqual(live["run"]["asleep_minutes"], 48)         # 20 + 10 + 20 minutes, not just the last 20
+        self.assertGreaterEqual(live["monitoring_min"], 48)
+
+    def test_the_same_hole_without_a_restart_still_breaks_the_run(self):
+        db, now = self.db_with_hole(restart=False)
+        live = liveinfo.compute(db, now, UTC)
+        self.assertLessEqual(live["run"]["asleep_minutes"], 20)
+
+    def test_not_carried_across_a_different_state_the_charger_or_a_long_hole(self):
+        for kw in ({"after_sleep": 1}, {"charging_after": 1}, {"hole_min": 45}):
+            db, now = self.db_with_hole(restart=True, **kw)
+            self.assertLessEqual(liveinfo.compute(db, now, UTC)["run"]["asleep_minutes"], 20, kw)
+
+    def test_filled_readings_are_copies_marked_synthetic_and_stored_data_is_untouched(self):
+        from nightowl import restarts
+        db, now = self.db_with_hole(restart=True)
+        stored = db.between(0, 2 ** 31)
+        filled = restarts.rows(db, 0, 2 ** 31)
+        self.assertGreater(len(filled), len(stored))
+        self.assertEqual(sum(1 for r in filled if r.get("synthetic")), len(filled) - len(stored))
+        self.assertEqual(len(db.between(0, 2 ** 31)), len(stored))
+
+
 class RoomTests(unittest.TestCase):
     def test_usual_and_a_different_night(self):
         db = DB(":memory:")

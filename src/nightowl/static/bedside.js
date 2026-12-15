@@ -46,6 +46,7 @@ async function tick() {
 
 function tap() {   // a tap shows everything (and the buttons) for ten seconds and brightens the screen
   touched = Date.now(); peekUntil = controlsUntil = touched + 10000;
+  goFull();   // a swipe can leave full screen; a tap puts it back
   render();
   timers.push(setTimeout(render, 10100));
 }
@@ -55,9 +56,15 @@ async function keepOn() {   // the browser lets go of the screen lock when the p
 }
 const back = () => { if (open && document.visibilityState === "visible" && !lock) keepOn(); };
 
+async function goFull() {   // hides the browser's own bars (and, on Android, the status and navigation bars); needs a tap, and the phone may not allow it
+  try { if (current(prefs).full && !document.fullscreenElement) await document.documentElement.requestFullscreen({ navigationUI: "hide" }); } catch { /* not allowed here: the bars stay */ }
+}
+
 export async function startBedside() {
-  prefs = load(); open = true; normal = normal || theme().getAttribute("href");
+  prefs = load(); open = true;
+  const full = goFull(); normal = normal || theme().getAttribute("href");
   $("#bedside").hidden = false;
+  await full;
   await keepOn();
   await tick();
   timers = [setInterval(tick, 15000), setInterval(() => { drift++; render(); }, 30000), setInterval(render, 5000)];
@@ -68,6 +75,7 @@ export function stopBedside() {
   $("#bedside").hidden = true;
   if (normal) theme().setAttribute("href", normal);
   lock?.release?.().catch(() => {}); lock = null;
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
 }
 
 $("#b-stage").addEventListener("click", (e) => { if (!e.target.closest("button")) tap(); });

@@ -8,7 +8,7 @@ import os
 import time
 from zoneinfo import ZoneInfo
 
-from . import cast, noise, soundlog, soundpack, soundrules
+from . import cast, noise, restarts, soundlog, soundpack, soundrules
 from .soundsettings import CUSTOM_TYPES, DEFAULTS, LIMITS, MAX_CUSTOM, clean, get, token  # noqa: F401  (re-exported for the routes and tests)
 from .liveinfo import session
 from .settled import FRESH, LOOKBACK, baseline_hr, settled
@@ -133,7 +133,7 @@ class SoundPlayer:
         if not soundrules.in_window(s, now, self.tz):
             return False
         if mode == "on_foot":
-            sess = session(await asyncio.to_thread(self.db.between, int(now - 14 * 3600), int(now) + 1))
+            sess = session(await asyncio.to_thread(restarts.rows, self.db, int(now - 14 * 3600), int(now) + 1))
             begun = sess[0]["ts"] if sess and now - sess[-1]["ts"] <= FRESH else None
             if self.foot_done is None:
                 self.foot_done = begun   # a session already running when NightOwl starts (or the sound is switched on) does not count
@@ -153,7 +153,7 @@ class SoundPlayer:
             self.armed, self.foot_done = False, None
             return
         now = self.now()
-        rows = await asyncio.to_thread(self.db.between, int(now - LOOKBACK), int(now) + 1)
+        rows = await asyncio.to_thread(restarts.rows, self.db, int(now - LOOKBACK), int(now) + 1)
         state, minutes = settled(rows, now, await asyncio.to_thread(baseline_hr, self.db, now))
         if state == "awake":
             self.armed = True
