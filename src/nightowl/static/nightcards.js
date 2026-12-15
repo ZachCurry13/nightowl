@@ -1,0 +1,44 @@
+// The Night page's tiles and extra charts, drawn into a box. Used by the public share page.
+import { lineChart, stripChart } from "./charts.js";
+import { hm, num, skinF } from "./format.js";
+
+const POS_COLORS = { back: "--sleep-light", side: "--sleep-deep", tummy: "--warning", off: "--sleep-awake", unsure: "--sleep-awake" };
+const make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
+
+function tile(parent, label, value, sub = "", cls = "") {
+  const card = make("div", "card");
+  card.append(make("div", "label", label), make("div", "big " + cls, value), make("div", "sub", sub));
+  parent.append(card);
+}
+
+function chartCard(title, note, aria) {
+  const card = make("div", "card"), row = make("div", "row"), svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  row.append(make("h2", "", title), make("span", "sub", note));
+  svg.setAttribute("role", "img");
+  svg.setAttribute("aria-label", aria);
+  card.append(row, svg);
+  return [card, svg];
+}
+
+// Call after `box` is in the page: the charts measure their own width.
+export function nightCards(box, data) {
+  const m = data.summary, s = data.series, tiles = make("div", "tiles");
+  tile(tiles, "Time asleep", hm(m.asleep_min));
+  tile(tiles, "Average heart rate", num(m.avg_hr), "bpm", "heart");
+  tile(tiles, "Average oxygen", num(m.avg_ox), "%", "oxygen");
+  tile(tiles, "Lowest oxygen", num(m.min_ox), "%", "oxygen");
+  const skins = s.map((p) => skinF(p.skin)).filter((v) => v != null);
+  if (skins.length) tile(tiles, "Skin temperature", `${num(Math.min(...skins), 1)}–${num(Math.max(...skins), 1)}`, "°F");
+  tile(tiles, "Readings", String(m.readings));
+  const [move, moveSvg] = chartCard("Restlessness", "movement reported by the sock", "Movement through the night");
+  const [skin, skinSvg] = chartCard("Skin temperature", "°F", "Skin temperature through the night");
+  box.append(tiles, move, skin);
+  lineChart(moveSvg, s.map((p) => ({ t: p.t, v: p.movement })), "--movement", (v) => v.toFixed(0));
+  lineChart(skinSvg, s.map((p) => ({ t: p.t, v: skinF(p.skin) })), "--line-skin", (v) => v.toFixed(1), "°F");
+  const labels = data.bp_labels || {};
+  if (Object.keys(labels).length) { // hidden until position codes are labeled, as the Night page does
+    const [pos, posSvg] = chartCard("Body position", "from the labels on the Device page", "Body position through the night");
+    box.append(pos);
+    stripChart(posSvg, s, (p) => POS_COLORS[labels[String(p.bp)]]);
+  }
+}

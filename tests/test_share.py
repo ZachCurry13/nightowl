@@ -126,7 +126,8 @@ class ShareWebTests(unittest.IsolatedAsyncioTestCase):
         self.assertIn("noindex", page.headers["X-Robots-Tag"])
         data = await (await self.anon.get(path + "/data")).json()
         self.assertEqual((data["kind"], data["data"]["nights_used"]), ("review", 3))
-        self.assertEqual((await self.anon.get("/static/share.js")).status, 200)
+        for name in ("share.js", "nightcards.js"):
+            self.assertEqual((await self.anon.get("/static/" + name)).status, 200)
         self.assertEqual((await self.anon.get("/api/status")).status, 401)   # nothing else opens up
         self.assertEqual((await self.anon.get("/api/shares")).status, 401)
         listing = await (await self.client.get("/api/shares")).json()
@@ -138,7 +139,19 @@ class ShareWebTests(unittest.IsolatedAsyncioTestCase):
         r = await self.make(kind="night", date="2026-11-03", days=1)
         path = (await r.json())["path"]
         point = (await (await self.anon.get(path + "/data")).json())["data"]["series"][0]
-        self.assertEqual(set(point), set(share_routes.KEEP))        # no body-position code or signal
+        self.assertEqual(set(point), set(share_routes.KEEP))        # no body-position code (until labeled) or signal
+
+    async def test_night_share_carries_skin_unit_and_hides_position_until_labeled(self):
+        self.db.set_meta("skin_unit", "fahrenheit")
+        path = (await (await self.make(kind="night", date="2026-11-03", days=1)).json())["path"]
+        data = (await (await self.anon.get(path + "/data")).json())["data"]
+        self.assertEqual((data["skin_unit"], data["bp_labels"]), ("fahrenheit", {}))
+        self.assertNotIn("bp", data["series"][0])
+        self.db.set_meta("bp_labels", '{"4": "back"}')
+        path = (await (await self.make(kind="night", date="2026-11-03", days=1)).json())["path"]
+        data = (await (await self.anon.get(path + "/data")).json())["data"]
+        self.assertEqual(data["bp_labels"], {"4": "back"})
+        self.assertIn("bp", data["series"][0])
 
     async def test_creating_needs_login_header_and_good_input(self):
         self.assertEqual((await self.anon.post("/api/shares", json={}, headers=WRITE)).status, 401)
