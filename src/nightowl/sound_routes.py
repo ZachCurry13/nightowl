@@ -123,4 +123,5 @@ ROUTES = [web.get("/api/sound", sound_get), web.post("/api/sound", sound_post), 
 
 
 def install(app: web.Application, cfg, db) -> None:
-    app[PLAYER] = sound.SoundPlayer(db, os.path.join(cfg.config_dir, "sounds"))
+    app[PLAYER] = sound.SoundPlayer(db, os.path.join(cfg.config_dir, "sounds"), tz=cfg.tz)
+    soundpack.retire(app[PLAYER].folder, db)   # a sound taken off the list (it was not what its title said) is deleted from the disk too

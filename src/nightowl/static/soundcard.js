@@ -15,7 +15,7 @@ export function soundCards(s, reload) {
 
   // 1. Switch and addresses
   const a = make("div", "card"), am = make("p", "sub");
-  a.append(make("h2", "", "Nursery sound"), make("p", "sub", "Plays a calm sound on a Cast speaker (Google Home, Nest) after he has been asleep with good readings for a while. Keep the speaker away from the crib and the volume low. Never a replacement for the Owlet app's alarms."));
+  a.append(make("h2", "", "Nursery sound"), make("p", "sub", "Plays a calm sound on a Cast speaker (Google Home, Nest). You choose when it starts and stops in the cards below. Keep the speaker away from the crib and the volume low. Never a replacement for the Owlet app's alarms."));
   const [onL, on] = check("Play the sound automatically", s.on === "1");
   const spk = text(s.speaker, "Speaker address, like 192.168.1.20"), base = text(s.base, "http://192.168.1.10:8080");
   const saveA = make("button", "primary", "Save"), test = make("button", "chip", "Test the speaker"), stop = make("button", "chip", "Stop the sound");
@@ -59,14 +59,12 @@ export function soundCards(s, reload) {
   const r2 = make("div", "chips"); r2.append(saveB, prev);
   b.append(picks, r2, file, up, bm);
 
-  // 3. Volume and timing
+  // 3. Volume
   const c = make("div", "card"), cm = make("p", "sub");
-  c.append(make("h2", "", "Volume and timing"), make("p", "sub", "The volume cap is set on the speaker each time the sound starts and is never raised. Check it once with a sound-meter app held at the crib; aim under about 50 dB."));
-  const vol = num(s.volume), mins = num(s.minutes), after = num(s.stop_after), [wakeL, wake] = check("Stop when he wakes up", s.stop_wake === "1");
-  const saveC = make("button", "primary", "Save"); saveOnChange(saveC, vol, mins, after, wake);
-  saveC.onclick = post(() => ({ volume: +vol.value, minutes: +mins.value, stop_after: +after.value, stop_wake: wake.checked }), cm);
-  const two = make("div", "two"); two.append(field("Volume cap (%)", vol), field("Asleep for (min) before it starts", mins));
-  c.append(two, field("Stop after (min)", after), wakeL, saveC, cm);
+  c.append(make("h2", "", "Volume cap"), make("p", "sub", "The volume cap is set on the speaker each time the sound starts and is never raised. Check it once with a sound-meter app held at the crib; aim under about 50 dB."));
+  const vol = num(s.volume), saveC = make("button", "primary", "Save"); saveOnChange(saveC, vol);
+  saveC.onclick = post(() => ({ volume: +vol.value }), cm);
+  c.append(field("Volume cap (%)", vol), saveC, cm);
 
-  return [fold(a, `${s.on === "1" ? "On" : "Off"}${s.playing ? " · playing now" : ""} · starts after ${s.minutes} min asleep`), fold(b, names[s.name] || s.name), fold(c, `Cap ${s.volume}% · stop after ${s.stop_after} min`)];
+  return [fold(a, `${s.on === "1" ? "On" : "Off"}${s.playing ? " · playing now" : ""}`), fold(b, names[s.name] || s.name), fold(c, `Cap ${s.volume}%`)];
 }

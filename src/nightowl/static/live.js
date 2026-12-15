@@ -1,6 +1,7 @@
 import { $, api, make } from "./api.js";
-import { ago, num, skinF } from "./format.js";
-import { nightChart } from "./charts.js";
+import { ago, hm, num, skinF } from "./format.js";
+import { lineChart, nightChart } from "./charts.js";
+import { cyclesText } from "./cycles.js";
 import { saved } from "./store.js";
 
 const ALERTS = {
@@ -23,9 +24,9 @@ export function heroState(s) {
     : ["bad", "No recent data", `Last reading ${ago(s.latest_age)}. Sock off, base station unplugged, or out of range.`];
   if (r.hr == null) return charging
     ? ["note", "On the charger", "Readings resume when the sock is worn."]
-    : ["note", "Sock not reading", "The sock may be off, or out of range of the base station."];
-  const name = r.sleep_name;
-  const text = name === "awake" ? "Awake" : name === "light" || name === "deep" ? "Asleep" : "Sock is on";
+    : ["note", "Sock not on his foot", "The base station is reporting, but the sock is not reading him. It may have come off or lost contact."];
+  const name = r.sleep_name, run = s.run || {}, mins = (m) => (m >= 1 ? ` · ${m < 60 ? `${m} min` : hm(m)}` : "");
+  const text = name === "awake" ? `Awake${mins(run.minutes)}` : name === "light" || name === "deep" ? `Asleep${mins(run.asleep_minutes)}` : "Sock is on";
   return ["good", text, `Updated ${ago(s.latest_age)}`];
 }
 
@@ -45,21 +46,50 @@ export function renderStatus(s, band, extra = "") {
   if (note) note.hidden = !s.has_history;
   setBig("#t-hr", r ? num(r.hr) : "—", "bpm");
   setBig("#t-ox", r ? num(r.ox) : "—", "%");
-  // The sock reports whole degrees, assumed Celsius (the library accepts 1 to 60); shown in Fahrenheit.
   $("#t-skin").textContent = r && r.skin != null ? `${num(skinF(r.skin), 1)}°F` : "—";
-  $("#s-hr").textContent = r && r.hr == null ? "no reading" : band ? `usual ${Math.round(band.lo)}–${Math.round(band.hi)}` : "";
+  $("#s-skin").textContent = (s.skin && s.skin.note) || s.room || "";
+  $("#s-hr").textContent = r && r.hr == null ? "no reading" : hrNote(s, band);
   $("#s-ox").textContent = r && r.ox10 != null ? `10-min avg ${num(r.ox10)}` : "";
   const sn = r && r.sleep_name && r.sleep_name !== "unknown" ? r.sleep_name : null;
-  $("#t-sleep").textContent = sn ? sn[0].toUpperCase() + sn.slice(1) : "—";
-  $("#s-sleep").textContent = r && r.sleep != null ? `state ${r.sleep}` : "";
+  $("#t-sleep").textContent = sn ? (sn === "awake" ? "Awake" : `${sn[0].toUpperCase()}${sn.slice(1)} sleep`) : "—";
+  $("#s-sleep").textContent = sn && s.run && s.run.minutes >= 1 ? `${s.run.minutes} min so far` : "";
   $("#t-bat").textContent = r && r.battery != null ? `${num(r.battery)}%` : "—";
-  $("#s-bat").textContent = r ? (r.charging > 0 ? "charging" : "not charging") : "";
+  $("#s-bat").textContent = r ? (r.charging > 0 ? "on the charger" : "off the charger") : "";
+  extras(s);
 
   const box = $("#alerts");
   box.replaceChildren();
   const active = r && r.alerts ? r.alerts.split(",") : [];
   for (const a of active) box.appendChild(make("span", "pill warn", ALERTS[a] || a));
-  if (!active.length) { const p = make("span", "pill ok"); p.append(make("b", "", "✓ "), r ? "No active alerts" : "Waiting for a reading"); box.appendChild(p); }
+  $("#alerts-card").hidden = !active.length;   // nothing wrong: just one quiet line
+  $("#alert-line").textContent = active.length ? "" : r ? "✓ No active alerts. NightOwl does not replace the Owlet app's alarms." : "Waiting for a reading.";
+}
+
+// "in his usual range" and the like, from the usual asleep range for this hour; the 10-minute average goes first.
+function hrNote(s, band) {
+  const r = s.latest, avg = s.hr10 != null ? `10-min avg ${s.hr10}` : "";
+  if (!band || r.hr == null) return avg;
+  const where = r.hr > band.hi ? "above his usual" : r.hr < band.lo ? "below his usual" : "in his usual range";
+  return [avg, `${where} (${Math.round(band.lo)}–${Math.round(band.hi)} asleep)`].filter(Boolean).join(" · ");
+}
+
+const minText = (m) => (m == null ? "—" : m < 60 ? `${m} min` : hm(m));
+function extras(s) {
+  $("#t-mon").textContent = minText(s.monitoring_min);
+  $("#t-wake").textContent = s.wakings == null ? "—" : String(s.wakings);
+  $("#s-wake").textContent = s.wakings == null ? "" : "3 min or more awake";
+  const l = s.last_night;
+  $("#t-last").textContent = l ? hm(l.asleep_min) : "—";
+  $("#s-last").textContent = l ? `${l.wakings} waking${l.wakings === 1 ? "" : "s"}` : "not enough readings";
+}
+
+// Draw Tonight from when the sock went on, not the whole noon-to-noon night, so the chart is not squeezed into one corner.
+function drawTonight(s, night) {
+  const from = s.monitor_start ? s.monitor_start - 300 : null, series = from ? night.series.filter((p) => p.t >= from) : night.series;
+  nightChart($("#chart-live"), { ...night, series });
+  $("#cycles").textContent = cyclesText(series, night.sleep_names);
+  $("#s-room").textContent = s.room || "°F";
+  lineChart($("#chart-skin-live"), series.map((p) => ({ t: p.t, v: skinF(p.skin) })), "--line-skin", (v) => v.toFixed(1), "°F");
 }
 
 const bandNow = (night) => (night.band || []).find((b) => b.t0 <= Date.now() / 1000 && Date.now() / 1000 < b.t1);
@@ -67,9 +97,9 @@ const bandNow = (night) => (night.band || []).find((b) => b.t0 <= Date.now() / 1
 // Show the copy saved on this phone, with its age, while fresh data loads (or when the server cannot be reached).
 function paintSaved(entry, offline) {
   const age = Math.round((Date.now() - entry.t) / 1000), { status, night } = entry.v;
-  renderStatus({ ...status, latest_age: status.latest_age == null ? null : status.latest_age + age }, bandNow(night),
-    `saved copy from ${ago(age)}${offline ? ", can't reach NightOwl" : ", refreshing"}`);
-  nightChart($("#chart-live"), night);
+  const aged = { ...status, latest_age: status.latest_age == null ? null : status.latest_age + age };
+  renderStatus(aged, bandNow(night), `saved copy from ${ago(age)}${offline ? ", can't reach NightOwl" : ", refreshing"}`);
+  drawTonight(status, night);
 }
 
 let first = true;
@@ -79,7 +109,7 @@ export async function refreshLive() {
     const [s, night] = await Promise.all([api("/api/status"), api("/api/night")]);
     document.getElementById("version").textContent = s.version ? `NightOwl ${s.version}` : "";
     renderStatus(s, bandNow(night));
-    nightChart($("#chart-live"), night);
+    drawTonight(s, night);
     saved.set("live", { status: s, night });
   } catch (e) {
     if (e.message === "signed out") return;

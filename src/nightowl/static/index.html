@@ -47,17 +47,28 @@
       <div class="card"><div class="label">Oxygen</div><div class="big oxygen skel" id="t-ox">—</div><div class="sub" id="s-ox"></div></div>
     </div>
     <div class="sub3">
-      <div class="card"><div class="label">Skin</div><b id="t-skin">—</b><div class="sub">converted to °F</div></div>
+      <div class="card"><div class="label">Skin</div><b id="t-skin">—</b><div class="sub" id="s-skin"></div></div>
       <div class="card"><div class="label">Sleep</div><b id="t-sleep">—</b><div class="sub" id="s-sleep"></div></div>
       <div class="card"><div class="label">Battery</div><b id="t-bat">—</b><div class="sub" id="s-bat"></div></div>
     </div>
-    <div class="card">
+    <div class="sub3" id="extras">
+      <div class="card"><div class="label">Monitoring</div><b id="t-mon">—</b><div class="sub">since the sock went on</div></div>
+      <div class="card"><div class="label">Wakings</div><b id="t-wake">—</b><div class="sub" id="s-wake"></div></div>
+      <div class="card"><div class="label">Last night</div><b id="t-last">—</b><div class="sub" id="s-last"></div></div>
+    </div>
+    <p class="sub" id="alert-line"></p>
+    <div class="card" id="alerts-card" hidden>
       <div class="row"><h2>Alerts</h2><span class="sub">Shown here only. Not a replacement for the Owlet app's alarms.</span></div>
       <div class="alerts" id="alerts"></div>
     </div>
     <div class="card">
       <div class="row"><h2>Tonight</h2><div class="legend" data-legend></div></div>
       <svg id="chart-live" viewBox="0 0 1000 300" role="img" aria-label="Tonight: heart rate, oxygen and sleep state"></svg>
+      <p class="sub" id="cycles"></p>
+    </div>
+    <div class="card">
+      <div class="row"><h2>Skin temperature</h2><span class="sub" id="s-room">°F</span></div>
+      <svg id="chart-skin-live" role="img" aria-label="Skin temperature since the sock went on"></svg>
     </div>
   </section>
 
@@ -74,6 +85,7 @@
       <p class="sub" id="night-range"></p>
       <svg id="chart-night" viewBox="0 0 1000 300" role="img" aria-label="Chosen night: heart rate, oxygen and sleep state"></svg>
       <p class="sub" id="night-gaps"></p>
+      <p class="sub" id="night-sound"></p>
     </div>
     <div id="night-compare"></div>
     <div id="night-notes"></div>
