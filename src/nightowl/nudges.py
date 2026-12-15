@@ -14,7 +14,7 @@ log = logging.getLogger("nightowl")
 REPEAT_S = 6 * 3600       # the same nudge is not repeated sooner than this
 SILENT_MIN = 30           # minutes without a reading before "no readings"
 BATTERY_LOW = 20
-URGENT = {"login", "silent"}   # still sent during quiet hours
+URGENT = {"login", "silent", "sock_off", "skin_warm"}   # still sent during quiet hours
 
 
 def clean_url(text) -> str:
@@ -76,6 +76,7 @@ class Nudger:
         now = self.now()
         latest = await asyncio.to_thread(self.db.latest)
         todo = due(latest, now, int(self.db.get_meta("nudge_silent_min") or SILENT_MIN), int(self.db.get_meta("nudge_battery") or BATTERY_LOW), getattr(self.status, "state", ""))
+        todo.update(await asyncio.to_thread(self._watch, now))
         self.sent = {k: t for k, t in self.sent.items() if k in todo}
         sent, quiet = [], await asyncio.to_thread(in_quiet, self.db, now, self.tz)
         for name, message in todo.items():
@@ -86,6 +87,17 @@ class Nudger:
                 sent.append(name)
                 await self.notify(name, message, alert=True)
         return sent
+
+    def _watch(self, now: float) -> dict[str, str]:
+        """Nudges that need the last few hours of readings: the sock came off, and (only if switched on) skin warmer than usual."""
+        from . import liveinfo   # late: keeps this module light for the tests that only use due()
+        rows = self.db.between(int(now - 3 * 3600), int(now) + 1)
+        out = {}
+        if liveinfo.off_foot(rows, now):
+            out["sock_off"] = "The sock is not reading him. It may have come off or lost contact."
+        if self.db.get_meta("skin_alert") == "1" and liveinfo.skin_warm(self.db, rows, now):
+            out["skin_warm"] = "His skin temperature has been higher than usual for a while. Check the room and his bedding."
+        return out
 
     async def notify(self, kind: str, message: str, alert: bool = False) -> None:
         """Bell first, then the push address and phones; an alert is also an event for other apps."""

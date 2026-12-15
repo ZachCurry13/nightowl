@@ -3,6 +3,7 @@ import { $, api } from "./api.js";
 import { hm, num, clockOfNight, skinF, setSkinUnit } from "./format.js";
 import { notesCard, trendNotesCard } from "./notescard.js";
 import { gapsText } from "./gapscard.js";
+import { soundText } from "./soundtext.js";
 import { changesCard } from "./changescard.js";
 import { rhythmCard } from "./rhythmcard.js";
 import { loadSignal } from "./signal.js";
@@ -57,6 +58,8 @@ async function showCompare(date) {
   } catch { $("#night-compare").replaceChildren(); }
 }
 
+const SOUND_NAMES = { white: "white noise", pink: "pink noise", brown: "brown noise", fan: "fan", ocean: "ocean", rain: "rain", heartbeat: "heartbeat", custom: "your file" };
+
 async function loadNight(date) {
   const data = await api("/api/night" + (date ? `?date=${date}` : ""));
   nightDate = data.date;
@@ -65,6 +68,7 @@ async function loadNight(date) {
   $("#night-range").textContent = "A night runs from noon to noon. Tap the chart to read a moment.";
   nightChart($("#chart-night"), data);
   $("#night-gaps").textContent = gapsText(data.gaps);
+  $("#night-sound").textContent = soundText(data.sound, data.room, SOUND_NAMES);
   nightExtras(data);
   $("#night-sheet").replaceChildren();
   showCompare(nightDate);
@@ -75,6 +79,8 @@ async function loadNight(date) {
   tile(sum, "Average heart rate", num(m.avg_hr), "bpm", "heart");
   tile(sum, "Average oxygen", num(m.avg_ox), "%", "oxygen");
   tile(sum, "Lowest oxygen", num(m.min_ox), "%", "oxygen");
+  const skins = data.series.map((p) => skinF(p.skin)).filter((v) => v != null);
+  if (skins.length) tile(sum, "Skin temperature", `${num(Math.min(...skins), 1)}–${num(Math.max(...skins), 1)}`, "°F");
   tile(sum, "Readings", String(m.readings));
 }
 

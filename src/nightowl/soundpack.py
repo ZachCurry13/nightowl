@@ -1,6 +1,6 @@
 """Free nature sounds from Wikimedia Commons, fetched only when you tap Get. Nothing is bundled in NightOwl.
 The list below was checked by hand on CHECKED (license, author, link, size, and that each file is plain PCM WAV); Commons can change or remove a file,
-so a failed download is reported plainly. Only CC0 and CC BY files are listed; the app shows each author and license. This is not legal advice.
+so a failed download is reported plainly. Four 'Gravity Sound' files were dropped on 2026-12-14: their Commons pages say nothing about what they are, and one turned out to be music, not rain. Only files whose page describes a field recording are listed now. Only CC0 and CC BY files are listed; the app shows each author and license. This is not legal advice.
 A downloaded recording is turned into a quiet mono loop with its ends blended, so a speaker can play it for ten minutes without a gap; the original is not kept."""
 import array
 import asyncio
@@ -23,14 +23,6 @@ OUT_RATE = 24000      # Hz of the finished loop; a smaller original keeps its ow
 LOOP_SECONDS = 600
 FADE_S = 2
 PACK = [
-    {"id": "rain-leaves", "name": "Rain on leaves", "title": "Rain on leaves (Gravity Sound).wav", "author": "Gravity Sound", "license": "CC BY 4.0", "license_url": "https://creativecommons.org/licenses/by/4.0/",
-     "url": "https://upload.wikimedia.org/wikipedia/commons/9/92/Rain_on_leaves_%28Gravity_Sound%29.wav", "size": 22257052},
-    {"id": "rain-drops", "name": "Rain drops", "title": "Rain drops (Gravity Sound).wav", "author": "Gravity Sound", "license": "CC BY 4.0", "license_url": "https://creativecommons.org/licenses/by/4.0/",
-     "url": "https://upload.wikimedia.org/wikipedia/commons/6/6b/Rain_drops_%28Gravity_Sound%29.wav", "size": 20784862},
-    {"id": "forest-wind", "name": "Wind in the forest", "title": "Wind in forest (Gravity Sound).wav", "author": "Gravity Sound", "license": "CC BY 4.0", "license_url": "https://creativecommons.org/licenses/by/4.0/",
-     "url": "https://upload.wikimedia.org/wikipedia/commons/4/47/Wind_in_forest_%28Gravity_Sound%29.wav", "size": 13778554},
-    {"id": "forest", "name": "Forest ambience", "title": "Forest ambience (Gravity Sound).wav", "author": "Gravity Sound", "license": "CC BY 4.0", "license_url": "https://creativecommons.org/licenses/by/4.0/",
-     "url": "https://upload.wikimedia.org/wikipedia/commons/b/be/Forest_ambience_%28Gravity_Sound%29.wav", "size": 8744482},
     {"id": "stream", "name": "Stream", "title": "433589 jackthemurray stream-river-water-up-close.wav", "author": "jackthemurray", "license": "CC0", "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
      "url": "https://upload.wikimedia.org/wikipedia/commons/5/54/433589_jackthemurray_stream-river-water-up-close.wav", "size": 19841038},
     {"id": "trickle", "name": "Water trickle", "title": "363120 fractalstudios water-trickle.wav", "author": "FractalStudios", "license": "CC0", "license_url": "https://creativecommons.org/publicdomain/zero/1.0/",
@@ -44,6 +36,18 @@ def get(pack_id: str) -> dict | None:
 
 def path_for(folder: str, pack_id: str) -> str:
     return os.path.join(folder, f"pack-{pack_id}.wav")
+
+
+def retire(folder: str, db) -> list[str]:
+    """Delete downloaded sounds that are no longer in the list, and switch away from one if it was the chosen sound."""
+    gone = []
+    for name in os.listdir(folder) if os.path.isdir(folder) else []:
+        if name.startswith("pack-") and name.endswith(".wav") and name[5:-4] not in {p["id"] for p in PACK}:
+            os.remove(os.path.join(folder, name))
+            gone.append(name[5:-4])
+            if db.get_meta("sound_name") == name[:-4]:
+                db.set_meta("sound_name", "pink")
+    return gone
 
 
 def installed(folder: str) -> set[str]:

@@ -58,6 +58,19 @@ class ListTests(unittest.TestCase):
             self.assertRegex(p["id"], r"^[a-z0-9-]+$")
 
 
+class RetireTests(unittest.TestCase):
+    def test_a_sound_taken_off_the_list_is_deleted_and_not_left_chosen(self):
+        db = DB(":memory:")
+        with tempfile.TemporaryDirectory() as d:
+            for name in ("pack-stream.wav", "pack-rain-drops.wav", "pink.wav"):
+                open(os.path.join(d, name), "wb").write(b"x")
+            db.set_meta("sound_name", "pack-rain-drops")
+            self.assertEqual(soundpack.retire(d, db), ["rain-drops"])
+            self.assertEqual(sorted(os.listdir(d)), ["pack-stream.wav", "pink.wav"])
+            self.assertEqual(db.get_meta("sound_name"), "pink")
+            self.assertEqual(soundpack.retire(os.path.join(d, "nothing"), db), [])
+
+
 class ConvertTests(unittest.TestCase):
     def convert(self, data, **patch):
         with tempfile.TemporaryDirectory() as d, mock.patch.object(soundpack, "LOOP_SECONDS", 20), mock.patch.object(soundpack, "FADE_S", 1):

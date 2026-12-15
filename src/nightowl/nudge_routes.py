@@ -12,7 +12,7 @@ def _state(db) -> dict:
     return {"on": db.get_meta("nudge_on") == "1", "url_set": bool(db.get_meta("nudge_url")), "battery": int(db.get_meta("nudge_battery") or nudges.BATTERY_LOW),
             "silent_min": int(db.get_meta("nudge_silent_min") or nudges.SILENT_MIN),
             "quiet_on": db.get_meta("quiet_on") == "1", "quiet_from": db.get_meta("quiet_from") or "21:00", "quiet_to": db.get_meta("quiet_to") or "06:00",
-            "summary_on": db.get_meta("summary_on") == "1", "summary_time": db.get_meta("summary_time") or "07:30"}   # the address itself is never sent back: it may hold a secret topic
+            "skin_alert": db.get_meta("skin_alert") == "1", "summary_on": db.get_meta("summary_on") == "1", "summary_time": db.get_meta("summary_time") or "07:30"}   # the address itself is never sent back: it may hold a secret topic
 
 
 async def nudges_get(request):
@@ -39,7 +39,7 @@ async def nudges_post(request):
                 await asyncio.to_thread(db.set_meta, key, body[key])
     except (ValueError, TypeError) as err:
         raise web.HTTPBadRequest(text=str(err)) from None
-    for key in ("quiet_on", "summary_on"):
+    for key in ("quiet_on", "summary_on", "skin_alert"):
         if key in body:
             await asyncio.to_thread(db.set_meta, key, "1" if body[key] is True else "0")
     if "on" in body:

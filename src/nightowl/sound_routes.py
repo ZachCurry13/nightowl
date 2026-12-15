@@ -52,11 +52,10 @@ async def _prepare(p, name):
 async def sound_test(request):
     require_admin(request)
     try:
-        await request.app[PLAYER].test()
-    except (ValueError, sound.cast.CastError) as err:
-        log.warning("sound test failed: %s", err)   # 424, not 502: a proxy such as Cloudflare replaces a 502 with its own page and hides this message
-        raise web.HTTPFailedDependency(text=str(err)) from None
-    return web.json_response({"playing": True, "seconds": 10})
+        await request.app[PLAYER].test_later()
+    except ValueError as err:
+        raise web.HTTPBadRequest(text=str(err)) from None
+    return web.json_response({"started": True})
 
 
 async def sound_stop(request):
@@ -124,4 +123,5 @@ ROUTES = [web.get("/api/sound", sound_get), web.post("/api/sound", sound_post), 
 
 
 def install(app: web.Application, cfg, db) -> None:
-    app[PLAYER] = sound.SoundPlayer(db, os.path.join(cfg.config_dir, "sounds"))
+    app[PLAYER] = sound.SoundPlayer(db, os.path.join(cfg.config_dir, "sounds"), tz=cfg.tz)
+    soundpack.retire(app[PLAYER].folder, db)   # a sound taken off the list (it was not what its title said) is deleted from the disk too
