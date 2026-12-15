@@ -16,9 +16,13 @@ from .collector import Collector, Status
 from .db import DB
 from .owlet import Reader, TokenFileError, TokenStore
 from .logstore import DBLogHandler
+from .autobackup import AutoBackup
+from .events import Eventer
+from .morning import Morning
 from .mqtt import Publisher
 from .nudges import Nudger
 from .push_routes import push_key
+from .sound_routes import PLAYER
 from .web import make_app
 
 log = logging.getLogger("nightowl")
@@ -82,7 +86,10 @@ async def main() -> int:
     for sig in (signal.SIGINT, signal.SIGTERM):
         asyncio.get_running_loop().add_signal_handler(sig, stop.set)
     task = asyncio.create_task(collector.run()) if collector else None
-    extras = [asyncio.create_task(Nudger(db, status, push_key=lambda: push_key(app)).run())] if db and can_write else []
+    extras = []
+    if db and can_write:
+        nudger = Nudger(db, status, push_key=lambda: push_key(app), tz=cfg.tz)
+        extras = [asyncio.create_task(c.run()) for c in (nudger, Morning(db, nudger, cfg.tz), Eventer(db), app[PLAYER], AutoBackup(db, cfg))]
     if db and cfg.mqtt_host:
         extras.append(asyncio.create_task(Publisher(cfg, db).run()))
     history = asyncio.create_task(run_backfill(cfg, reader, db, status)) if collector and cfg.backfill else None

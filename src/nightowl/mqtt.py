@@ -5,6 +5,7 @@ import json
 import logging
 
 from . import recap
+from .settled import LOOKBACK, settled
 
 log = logging.getLogger("nightowl")
 FIELDS = {"hr": ("Heart rate", "bpm", None), "ox": ("Oxygen", "%", None), "battery": ("Sock battery", "%", "battery"), "movement": ("Movement", None, None),
@@ -47,6 +48,9 @@ def discovery(prefix: str) -> list[tuple[str, str]]:
         if cls:
             cfg["device_class"] = cls
         out.append((f"homeassistant/sensor/nightowl_{key}/config", json.dumps(cfg)))
+    cfg = {"name": "NightOwl Asleep", "state_topic": f"{prefix}/state", "value_template": "{{ value_json.asleep }}",
+           "unique_id": "nightowl_asleep", "device": {"identifiers": ["nightowl"], "name": "NightOwl"}}   # on after a few minutes asleep with good readings
+    out.append(("homeassistant/binary_sensor/nightowl_asleep/config", json.dumps(cfg)))
     return out
 
 
@@ -79,6 +83,8 @@ class Publisher:
         c = self.cfg
         msgs = [] if self.announced else [(t, p, True) for t, p in discovery(c.mqtt_prefix)]
         state = {k: latest.get(k) for k in FIELDS}
+        kind, minutes = settled(await asyncio.to_thread(self.db.between, latest["ts"] - LOOKBACK, latest["ts"] + 1), latest["ts"])
+        state["asleep"] = "ON" if kind == "asleep" and minutes >= 3 else "OFF"
         msgs.append((f"{c.mqtt_prefix}/state", json.dumps(state), True))
         await publish(c.mqtt_host, c.mqtt_port, c.mqtt_user, c.mqtt_password, msgs)
         self.announced, self.last_ts = True, latest["ts"]

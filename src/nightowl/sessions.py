@@ -1,7 +1,8 @@
-"""Login sessions and the failed-login lockout. Both live in memory.
+"""Login sessions and the failed-login lockout.
 
-A restart signs everyone out, which also means a changed password takes effect at once.
 Only a hash of each session cookie is kept, and sessions can be revoked on the server.
+With "stay signed in" on (the default) the hashes are also saved in the database, so an update or restart does not sign you out;
+a changed web password still signs everyone out, and the lockout counters stay in memory.
 """
 import hashlib
 import secrets
@@ -18,8 +19,19 @@ def _hash(token: str) -> str:
 
 
 class Sessions:
-    def __init__(self, days: int):
-        self.ttl, self._live = days * 86400, {}
+    def __init__(self, days: int, db=None, fingerprint: str = ""):
+        self.ttl, self._live, self.db = days * 86400, {}, db
+        if db is not None and not db.read_only:
+            if db.get_meta("sessions_fp") != fingerprint:   # the web password (or user) changed: nobody stays signed in
+                db.run("DELETE FROM sessions")
+                db.set_meta("sessions_fp", fingerprint)
+            self._live = {r["h"]: r["exp"] for r in db.rows("SELECT h, exp FROM sessions WHERE exp > ?", (time.time(),))}
+
+    def _keeps(self) -> bool:
+        return self.db is not None and not self.db.read_only and self.db.get_meta("stay_on") != "0"
+
+    def days(self) -> int:
+        return int(self.db.get_meta("stay_days") or self.ttl // 86400) if self.db is not None else self.ttl // 86400
 
     def create(self, now: float | None = None) -> str:
         now = time.time() if now is None else now
@@ -27,7 +39,11 @@ class Sessions:
         while len(self._live) >= MAX_SESSIONS:
             self._live.pop(min(self._live, key=self._live.get))   # drop the oldest
         token = secrets.token_urlsafe(32)
-        self._live[_hash(token)] = now + self.ttl
+        self._live[_hash(token)] = now + self.days() * 86400
+        if self._keeps():
+            self.db.run("DELETE FROM sessions")
+            for h, exp in self._live.items():
+                self.db.run("INSERT INTO sessions (h, exp) VALUES (?, ?)", (h, exp))
         return token
 
     def valid(self, token: str | None, now: float | None = None) -> bool:
@@ -39,6 +55,14 @@ class Sessions:
     def revoke(self, token: str | None) -> None:
         if token:
             self._live.pop(_hash(token), None)
+            if self.db is not None and not self.db.read_only:
+                self.db.run("DELETE FROM sessions WHERE h = ?", (_hash(token),))
+
+    def clear(self) -> None:
+        """Sign everyone out, on every device."""
+        self._live = {}
+        if self.db is not None and not self.db.read_only:
+            self.db.run("DELETE FROM sessions")
 
 
 class LoginGuard:

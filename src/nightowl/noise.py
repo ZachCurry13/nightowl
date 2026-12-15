@@ -1,0 +1,119 @@
+"""Made-up sleep sounds, written as plain WAV files with the standard library only.
+One minute is made once, its ends are blended so it loops without a click, then it is repeated into a long file.
+Rain and ocean are simple imitations (filtered noise); they do not sound like recordings."""
+import array
+import math
+import os
+import random
+import tempfile
+
+RATE = 16000
+BLOCK_S = 60        # seconds made fresh
+REPEATS = 10        # the file is the block repeated, so a speaker loops rarely
+FADE_S = 2          # seconds blended at the seam
+SOUNDS = {"white": "White noise", "pink": "Pink noise", "brown": "Brown noise", "fan": "Fan hum", "ocean": "Ocean waves", "rain": "Rain", "heartbeat": "Heartbeat"}
+
+
+def _white(n, rnd):
+    return [rnd.gauss(0, 1) for _ in range(n)]
+
+
+def _pink(n, rnd):
+    b0 = b1 = b2 = b3 = b4 = b5 = b6 = 0.0
+    out = []
+    for w in _white(n, rnd):   # Paul Kellet's pink-noise filter
+        b0 = 0.99886 * b0 + w * 0.0555179; b1 = 0.99332 * b1 + w * 0.0750759; b2 = 0.96900 * b2 + w * 0.1538520
+        b3 = 0.86650 * b3 + w * 0.3104856; b4 = 0.55000 * b4 + w * 0.5329522; b5 = -0.7616 * b5 - w * 0.0168980
+        out.append(b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362); b6 = w * 0.115926
+    return out
+
+
+def _lowpass(xs, k):
+    y, out = 0.0, []
+    for x in xs:
+        y += k * (x - y)
+        out.append(y)
+    return out
+
+
+def _brown(n, rnd):
+    y, out = 0.0, []
+    for w in _white(n, rnd):
+        y = (y + 0.02 * w) / 1.02
+        out.append(y)
+    return out
+
+
+def _fan(n, rnd):
+    low = _lowpass(_white(n, rnd), 0.12)
+    return [x + 0.25 * math.sin(2 * math.pi * 120 * i / RATE) for i, x in enumerate(low)]
+
+
+def _ocean(n, rnd):
+    low = _lowpass(_white(n, rnd), 0.08)
+    wave = BLOCK_S / 8   # a wave every 7.5 seconds, a whole number of times in the block
+    return [x * (0.25 + 0.75 * (0.5 + 0.5 * math.sin(2 * math.pi * wave * i / n - 1.2)) ** 2) for i, x in enumerate(low)]
+
+
+def _rain(n, rnd):
+    wh = _white(n, rnd)
+    hiss = [a - b for a, b in zip(wh, _lowpass(wh, 0.15))]   # keeps the bright part
+    drops = [0.0] * (n + 200)
+    for _ in range(int(n / RATE * 60)):   # about 60 drops a second
+        p, amp = rnd.randrange(n), rnd.uniform(0.5, 3)
+        for k in range(120):
+            drops[p + k] += amp * rnd.gauss(0, 1) * math.exp(-k / 18)
+    return [0.35 * h + d for h, d in zip(hiss, drops)]
+
+
+def _beat(n, rnd):
+    period = RATE * 8 // 10   # 75 beats a minute
+    soft = _lowpass(_brown(n, rnd), 0.05)
+    out = []
+    for i in range(n):
+        t = (i % period) / RATE
+        thump = math.sin(2 * math.pi * 55 * t) * math.exp(-t * 28) + 0.7 * (math.sin(2 * math.pi * 48 * (t - 0.28)) * math.exp(-(t - 0.28) * 32) if t > 0.28 else 0)
+        out.append(soft[i] * 8 + 1.4 * thump)
+    return out
+
+
+MAKERS = {"white": _white, "pink": _pink, "brown": _brown, "fan": _fan, "ocean": _ocean, "rain": _rain, "heartbeat": _beat}
+
+
+def block(name: str, seed: int = 1) -> array.array:
+    """One minute of 16-bit samples that loops without a click."""
+    n, f = BLOCK_S * RATE, FADE_S * RATE
+    rnd = random.Random(seed)
+    xs = MAKERS[name](n + f, rnd)
+    if name == "heartbeat":   # already repeats every 0.8 s, and the block is a whole number of beats
+        xs = xs[:n]
+    else:
+        for i in range(f):   # blend the extra tail into the head so the end meets the start
+            a = i / f
+            xs[i] = xs[i] * math.sin(a * math.pi / 2) + xs[n + i] * math.cos(a * math.pi / 2)
+        xs = xs[:n]
+    mean = sum(xs) / n
+    rms = math.sqrt(sum((x - mean) ** 2 for x in xs) / n) or 1.0
+    scale = 0.15 * 32767 / rms   # about -16 dB of full scale: the speaker volume does the rest
+    return array.array("h", (max(-32767, min(32767, int((x - mean) * scale))) for x in xs))
+
+
+def wav_header(samples: int) -> bytes:
+    data = samples * 2
+    return b"RIFF" + (36 + data).to_bytes(4, "little") + b"WAVEfmt " + (16).to_bytes(4, "little") + (1).to_bytes(2, "little") + (1).to_bytes(2, "little") \
+        + RATE.to_bytes(4, "little") + (RATE * 2).to_bytes(4, "little") + (2).to_bytes(2, "little") + (16).to_bytes(2, "little") + b"data" + data.to_bytes(4, "little")
+
+
+def write(name: str, path: str) -> None:
+    """Make the sound and save it at path (written whole, then moved, so a half file is never served)."""
+    if name not in MAKERS:
+        raise ValueError("Unknown sound")
+    samples = block(name)
+    if os.sys.byteorder == "big":
+        samples.byteswap()
+    fd, tmp = tempfile.mkstemp(dir=os.path.dirname(path) or ".", suffix=".part")
+    with os.fdopen(fd, "wb") as f:
+        f.write(wav_header(len(samples) * REPEATS))
+        for _ in range(REPEATS):
+            f.write(samples.tobytes())
+    os.replace(tmp, path)

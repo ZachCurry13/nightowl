@@ -1,5 +1,6 @@
 """Sign-in with a session cookie: the login page, sign-in, sign-out, and the guard in front of everything."""
 import asyncio
+import hashlib
 import hmac
 import logging
 
@@ -24,7 +25,7 @@ def signed_in(request: web.Request) -> bool:
 
 
 def _public(cfg, path: str) -> bool:
-    return path in PUBLIC or path.startswith("/s/") or path.startswith("/api/access/") or path in {f"/themes/{n}.css" for n in ("night", "day", cfg.theme)}
+    return path in PUBLIC or path.startswith("/s/") or path.startswith("/api/access/") or path.startswith("/sound/") or path in {f"/themes/{n}.css" for n in ("night", "day", cfg.theme)}
 
 
 @web.middleware
@@ -68,7 +69,8 @@ async def login(request):
         return web.json_response({"error": "Wrong username or password."}, status=401)
     logins.ok(who)
     resp = web.json_response({"ok": True})
-    resp.set_cookie(cookie_name(cfg), request.app[SESSIONS].create(), max_age=cfg.session_days * 86400, path="/",
+    sessions = request.app[SESSIONS]
+    resp.set_cookie(cookie_name(cfg), await asyncio.to_thread(sessions.create), max_age=await asyncio.to_thread(sessions.days) * 86400, path="/",
                     httponly=True, samesite="Strict", secure=cfg.https)
     return resp
 
@@ -77,7 +79,7 @@ async def logout(request):
     if request.headers.get("X-NightOwl") != "1":
         raise web.HTTPForbidden(text="Missing X-NightOwl header.")
     cfg = request.app[CFG]
-    request.app[SESSIONS].revoke(request.cookies.get(cookie_name(cfg)))
+    await asyncio.to_thread(request.app[SESSIONS].revoke, request.cookies.get(cookie_name(cfg)))
     resp = web.json_response({"ok": True})
     resp.del_cookie(cookie_name(cfg), path="/")
     return resp
@@ -86,5 +88,6 @@ async def logout(request):
 ROUTES = [web.get("/login", login_page), web.post("/api/login", login), web.post("/api/logout", logout)]
 
 
-def install(app: web.Application, days: int) -> None:
-    app[SESSIONS], app[LOGINS] = Sessions(days), LoginGuard()
+def install(app: web.Application, cfg, db=None) -> None:
+    fingerprint = hashlib.sha256(f"{cfg.web_user}\0{cfg.web_password}".encode()).hexdigest()
+    app[SESSIONS], app[LOGINS] = Sessions(cfg.session_days, db, fingerprint), LoginGuard()

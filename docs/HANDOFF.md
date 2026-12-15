@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.10.2. Read this first when picking the project up.
+State as of release 0.11.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,12 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.11.0 adds
+Nursery sound (noise.py makes white/pink/brown/fan/ocean/rain/heartbeat as WAV files in the config folder; cast.py talks to a Cast speaker by typed address with pychromecast; sound.py is the settings and the loop; sound_routes.py serves files at /sound/<secret>/). Events to other apps (events.py, event_routes.py), quiet hours (nudges.in_quiet), morning summary (morning.py), automatic backup (autobackup.py), stay signed in (sessions saved in a `sessions` table as hashes, session_routes.py), `settled.py` (shared "asleep for N minutes" rule), MQTT "Asleep" sensor. New dependency: pychromecast (brings zeroconf, protobuf, casttube). CSP now allows `media-src 'self'` for the preview.
+Behavior change: sign-ins now survive restarts, so the first update to 0.11.0 signs everyone out once and later updates do not. Not built: a free sound pack (no source checked for license), lullabies, a read-only family link, feeding buttons.
+NOT tried: any real speaker (connect, volume, loop, stop by hand), whether the sounds are pleasant or loud enough, loop gaps, whether the speaker accepts the CORS headers, a real webhook receiver, Home Assistant, real phones for quiet hours and the summary message, a container run with the new dependency.
+Dependencies: pinned like the rest; a request to let dependencies update without a NightOwl release is open (see the conversation).
 
 ## 0.10.2 adds
 Per-release file addresses (/static/v/<version>/, /themes/v/<version>/) and an update bar (updatebar.js) with a Reload button. Reason: Cloudflare was overriding no-cache with a 4 hour max-age, so updates did not show. The first load after upgrading from 0.10.1 or older may still need a hard refresh once, because those pages hold old files and no update bar. NOT tried: through the real Cloudflare, on a phone, the Home Screen app.

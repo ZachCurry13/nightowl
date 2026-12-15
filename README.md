@@ -67,7 +67,7 @@ Imported rows are marked `history` in the database; live rows are never overwrit
 
 What the app does: the dashboard needs a sign-in (a random session cookie that scripts cannot read and other sites cannot send),
 five wrong passwords lock that address for 15 minutes (and a spread-out guessing attack slows everyone down), the password check
-takes the same time whichever part is wrong, sessions can be ended on the server (Sign out), a restart or a changed password signs
+takes the same time whichever part is wrong, sessions can be ended on the server (Sign out), a changed password signs
 everyone out, only hashes of session cookies and share-link codes are kept, pages send strict security headers (no inline scripts,
 no framing, no referrer), changes must come from the app's own page, and request sizes are capped. Credentials are read from
 environment variables only and never logged.
@@ -153,6 +153,11 @@ The page footer shows `NightOwl <version>` once Live has loaded. A phone's insta
 - **Skin temperature check:** Device. With the sock on, enter a thermometer reading in °F; the app shows which unit makes the sock's number match and lets you pick it.
 - **Picture card:** Review, Save as picture downloads the month as an image.
 - **Home Assistant / MQTT (off unless set):** set `NIGHTOWL_MQTT_HOST` (a broker on your own network; other addresses are refused), optionally `NIGHTOWL_MQTT_PORT`, `NIGHTOWL_MQTT_USER`, `NIGHTOWL_MQTT_PASSWORD`, `NIGHTOWL_MQTT_PREFIX`. Each new reading is published as JSON to `<prefix>/state`, and Home Assistant sensors are announced by auto-discovery. Plain unencrypted MQTT only. Live health values go to your broker, so keep it private.
+- **Nursery sound (off by default):** Settings, Sound. Plays a calm sound on a Cast speaker (Google Home, Nest) after he has been asleep with good readings for a set number of minutes (default 5). You type the speaker's address and the address the speaker uses to reach NightOwl; both must be on your own network, and nothing is searched for. The sound is served at `/sound/<secret>/<file>`, open only to whoever has the secret in the address, and only for the sound files. The volume is set to your cap (default 30%, at most 60%) each time the sound starts and is never raised. It stops after a timer (default 60 minutes) and optionally when he wakes; if someone stops it on the speaker, it stays off until he has been awake and asleep again. A Test button plays for 10 seconds. Sounds: white, pink and brown noise, fan hum, ocean, rain and heartbeat are made by the app (rain and ocean are simple imitations, not recordings), or upload your own wav, mp3, ogg or m4a file (up to 25 MB). Keep the speaker away from the crib and check the loudness with a sound-meter app; aim under about 50 dB. It never replaces the Owlet app's alarms.
+- **Events to other apps (off by default):** Settings, Alerts. NightOwl calls a web address with a short JSON message (`source`, `event`, `time`) when he falls asleep or wakes (after 3 minutes in the new state) or an alert fires, each with its own switch. No readings are sent. A "dim red light" option adds `"hint": "dim_red_light"` to the wake-up message so a Home Assistant webhook automation can turn on a night light. MQTT now also announces an "Asleep" on/off sensor.
+- **Quiet hours and morning summary:** Settings, Alerts. Quiet hours hold back phone messages such as a low battery until they end; the sock going quiet and a rejected login still come through, and the bell keeps everything. The morning summary is one message a day, "Last night's summary is ready.", with no numbers in it.
+- **Automatic backup (off by default):** Settings, Data. One database backup a day in a `backups` folder inside the data folder, keeping the newest few (default 7). Files are mode 0600 but hold everything, so keep the folder private.
+- **Stay signed in:** Settings, Access. On by default: sign-ins survive an update or restart for the chosen number of days (only hashes are saved). Changing the web password signs everyone out. "Sign out everywhere" ends all sign-ins.
 - **More than one sock:** `OWLET_SOCK=2` follows the second sock on the Owlet account (default 1). The app still follows one sock at a time; to watch two babies, run two copies, each with its own data folder.
 
 ## Run with Docker Compose
@@ -167,13 +172,13 @@ Open `http://<host>:8080`. `/healthz` answers `ok` without a login.
 
 ## TrueNAS SCALE (untested; menu names vary by version)
 
-The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.10.2`. It is not verified
+The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.11.0`. It is not verified
 that it starts correctly yet. If the package is private, make it public in its GitHub package settings, or sign in
 to `ghcr.io` on the NAS with a token that can read packages.
 
 1. Nothing to build: the compose file already points at the published image.
-   (To build it yourself instead: `docker build -t nightowl:0.10.2 .`, `docker save nightowl:0.10.2 | gzip > nightowl.tar.gz`,
-   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.10.2`.)
+   (To build it yourself instead: `docker build -t nightowl:0.11.0 .`, `docker save nightowl:0.11.0 | gzip > nightowl.tar.gz`,
+   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.11.0`.)
 2. Check that the image can be pulled before continuing.
 3. Create two folders (datasets) for `/config` and `/data` and give your chosen user and group write access
    (TrueNAS docs use `568:568`, the `apps` user). Do not open the folder to everyone.

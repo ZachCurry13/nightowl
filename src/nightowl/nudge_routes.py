@@ -1,5 +1,6 @@
 """Routes for the phone-nudge settings and a test message."""
 import asyncio
+import re
 
 from aiohttp import web
 
@@ -9,7 +10,9 @@ from .webcommon import db_of, json_body, require_admin
 
 def _state(db) -> dict:
     return {"on": db.get_meta("nudge_on") == "1", "url_set": bool(db.get_meta("nudge_url")), "battery": int(db.get_meta("nudge_battery") or nudges.BATTERY_LOW),
-            "silent_min": int(db.get_meta("nudge_silent_min") or nudges.SILENT_MIN)}   # the address itself is never sent back: it may hold a secret topic
+            "silent_min": int(db.get_meta("nudge_silent_min") or nudges.SILENT_MIN),
+            "quiet_on": db.get_meta("quiet_on") == "1", "quiet_from": db.get_meta("quiet_from") or "21:00", "quiet_to": db.get_meta("quiet_to") or "06:00",
+            "summary_on": db.get_meta("summary_on") == "1", "summary_time": db.get_meta("summary_time") or "07:30"}   # the address itself is never sent back: it may hold a secret topic
 
 
 async def nudges_get(request):
@@ -29,8 +32,16 @@ async def nudges_post(request):
                 if not low <= value <= high:
                     raise ValueError(f"{key} must be between {low} and {high}")
                 await asyncio.to_thread(db.set_meta, meta, str(value))
+        for key in ("quiet_from", "quiet_to", "summary_time"):
+            if key in body:
+                if not re.fullmatch(r"([01]\d|2[0-3]):[0-5]\d", str(body[key])):
+                    raise ValueError(f"{key} must look like 21:00")
+                await asyncio.to_thread(db.set_meta, key, body[key])
     except (ValueError, TypeError) as err:
         raise web.HTTPBadRequest(text=str(err)) from None
+    for key in ("quiet_on", "summary_on"):
+        if key in body:
+            await asyncio.to_thread(db.set_meta, key, "1" if body[key] is True else "0")
     if "on" in body:
         await asyncio.to_thread(db.set_meta, "nudge_on", "1" if body["on"] is True else "0")
     return web.json_response(await asyncio.to_thread(_state, db))

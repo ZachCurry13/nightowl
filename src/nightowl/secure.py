@@ -5,7 +5,7 @@ from aiohttp import web
 
 from .webcommon import CFG
 
-CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; "
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; "
        "connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 COMPRESSIBLE = ("text/", "application/json", "application/javascript", "image/svg", "application/manifest")
 BASE = {
