@@ -5,6 +5,8 @@ import re
 
 import aiohttp
 
+from .webcommon import read_limited
+
 REGISTRY = "https://registry.ollama.ai"
 LIMIT = 1 << 20
 
@@ -30,7 +32,7 @@ async def remote_digest(model: str) -> str:
     repo = repo if "/" in repo else "library/" + repo
     headers = {"Accept": "application/vnd.docker.distribution.manifest.v2+json"}
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=20)) as s, s.get(f"{REGISTRY}/v2/{repo}/manifests/{tag or 'latest'}", headers=headers) as r:
-        raw = await r.content.read(LIMIT + 1)
+        raw = await read_limited(r.content, LIMIT)
         if r.status != 200 or len(raw) > LIMIT:
             raise ValueError(f"The model library answered {r.status} for {model}")
     return hashlib.sha256(raw).hexdigest()

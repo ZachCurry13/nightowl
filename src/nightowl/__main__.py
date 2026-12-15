@@ -10,7 +10,7 @@ from aiohttp import web
 from . import config
 import time
 
-from . import reports
+from . import reports, restarts
 from .backfill import run_backfill
 from .collector import Collector, Status
 from .db import DB
@@ -52,6 +52,8 @@ async def main() -> int:
     status = Status(state="disabled")
     started = time.time()
     db, can_write = open_storage(cfg, status)
+    if db and can_write:
+        restarts.record(db, started)
     if db and can_write:  # keep recent logs for problem reports, with secrets scrubbed
         logging.getLogger().addHandler(DBLogHandler(db, [cfg.owlet_email, cfg.owlet_password, cfg.web_password]))
         running = db.running_test(started)

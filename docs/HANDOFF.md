@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.11.1. Read this first when picking the project up.
+State as of release 0.12.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,11 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.12.0 adds
+Restart gaps: each start is remembered (meta `restarts`, restarts.py), the Night page lists missing stretches of 5+ minutes and names the ones where NightOwl restarted (gapscard.js, `gaps` in /api/night), diagnostics list recent restarts. A "Back up now before updating" tip and README update steps. Owlet history gap-fill was NOT built: on the user's data history holds a few values a night (a few minutes covered at most), so it cannot repair a 1 to 3 minute gap and would only add Owlet traffic on every start.
+Bug fixed: reading a request body with one read(n) call stopped early, so a 2.9 MB readings CSV imported 905 of 40,000 rows with no error. Now `webcommon.read_limited` reads it all; the same helper is used for the AI server and model-library answers. Anyone who imported a large CSV before 0.12.0 may be missing rows: import it again (existing times are skipped).
+NOT tried: the page against a real restart on the NAS.
 
 ## 0.11.1 fixes
 Failed tests (speaker, push address, AI explanation, event address) answered HTTP 502, and Cloudflare replaced that with its own error page, so the reason was never shown. They now answer 424, the page shows a plain line if it ever gets an HTML error page, and a failed speaker test is logged. The speaker message now says to check the address (a router or the wrong device will not answer). Also: the Sound preview played over itself (a second preview, or a new pick, did not stop the first, and a redraw lost track of it). Now one preview at a time, a new pick switches a playing preview, a redraw or section change stops it, and it ends by itself after 30 seconds. Rain, fan and ocean were nearly the same as white noise or each other in measurements, so they were remade (rain is ringing drops, fan has hum tones, ocean swells from near silence); a test now checks the sounds differ and never clip. NOT tried: a real speaker, so the reason for the first failed test is still unknown, and I have not listened to any sound, so "different" is measured, not heard.

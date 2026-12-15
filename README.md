@@ -172,13 +172,13 @@ Open `http://<host>:8080`. `/healthz` answers `ok` without a login.
 
 ## TrueNAS SCALE (untested; menu names vary by version)
 
-The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.11.1`. It is not verified
+The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.12.0`. It is not verified
 that it starts correctly yet. If the package is private, make it public in its GitHub package settings, or sign in
 to `ghcr.io` on the NAS with a token that can read packages.
 
 1. Nothing to build: the compose file already points at the published image.
-   (To build it yourself instead: `docker build -t nightowl:0.11.1 .`, `docker save nightowl:0.11.1 | gzip > nightowl.tar.gz`,
-   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.11.1`.)
+   (To build it yourself instead: `docker build -t nightowl:0.12.0 .`, `docker save nightowl:0.12.0 | gzip > nightowl.tar.gz`,
+   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.12.0`.)
 2. Check that the image can be pulled before continuing.
 3. Create two folders (datasets) for `/config` and `/data` and give your chosen user and group write access
    (TrueNAS docs use `568:568`, the `apps` user). Do not open the folder to everyone.
@@ -201,7 +201,9 @@ Chrome only shows its "Install app" button on https or `localhost`, so on plain 
 ## Updating
 
 Containers do not update themselves. Build or pull the new pinned tag and recreate the container.
-Keep your `/data` and `/config` folders and back up `/data` first; there are no database migrations yet.
+Keep your `/data` and `/config` folders and back up `/data` first (Settings, Data, **Back up now**); there are no database migrations yet.
+
+NightOwl records the sock's reading once a minute while it runs, so every restart leaves a gap of about one to three minutes that nothing can fill: Owlet's own history is too sparse to repair it (a few values a night). To lose as little as possible, update right after a feed or in a quiet stretch, update once instead of several times in a row, and use a normal restart, not a power pull. The Night page lists missing stretches and marks the ones where NightOwl restarted.
 
 ## Troubleshooting
 

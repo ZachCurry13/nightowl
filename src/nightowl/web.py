@@ -6,7 +6,7 @@ import time
 
 from aiohttp import web
 
-from . import __version__, auth, cache, insights, pages, stats
+from . import __version__, auth, cache, insights, pages, restarts, stats
 from .api_routes import ROUTES
 from .secure import headers_mw
 from .ai_routes import PULLER
@@ -58,11 +58,12 @@ async def night(request):
         data = stats.night(db, day, cfg.tz)
         data["band"] = insights.baseline(db, day, cfg.tz)
         data["bp_labels"] = insights.get_labels(db)
+        data["gaps"] = restarts.gaps([p["t"] for p in data["series"]], restarts.recent(db, 100))
         return data
 
     # the usual-range band looks 14 nights back, so the cached copy covers that span too
     text = await asyncio.to_thread(request.app[cache.CACHE].get_json, db, ("night", day), start_end[0] - 14 * 86400, start_end[1],
-                                   compute, db.get_meta("bp_labels") or "")
+                                   compute, (db.get_meta("bp_labels") or "") + (db.get_meta("restarts") or ""))
     return cache.json_response(text)
 
 

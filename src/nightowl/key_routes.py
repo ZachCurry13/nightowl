@@ -6,7 +6,7 @@ import time
 
 from aiohttp import web
 
-from . import changes, insights, keys, notes, reports, rhythm, signal_test, stats
+from . import changes, insights, keys, notes, reports, restarts, rhythm, signal_test, stats
 from .auth import LOGINS
 from .secure import client_ip
 from .webcommon import CFG, STARTED, STATUS, db_of, json_body, require_admin
@@ -72,6 +72,7 @@ def _diagnostics(request) -> dict:
     today = stats.current_night(now, app[CFG].tz)
     out["body_position"] = {"start_of_sleep": insights.start_of_sleep_codes(db, today, app[CFG].tz), "by_code": insights.code_profile(db, today, app[CFG].tz),
                             "labels": insights.get_labels(db)}
+    out["restarts"] = restarts.recent(db, 20)   # when NightOwl started, newest last (unix seconds)
     out["night_notes"] = notes.get(db, (today - dt.timedelta(days=30)).isoformat(), today.isoformat())
     try:
         out["owlet_properties"] = json.loads(db.get_meta("property_probe") or "[]")   # names and shapes only, never values

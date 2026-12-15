@@ -25,3 +25,15 @@ async def json_body(request: web.Request) -> dict:
     if not isinstance(data, dict):
         raise web.HTTPBadRequest(text="Body must be a JSON object.")
     return data
+
+
+async def read_limited(stream, limit: int) -> bytes:
+    """All the stream holds, up to limit + 1 bytes (one more than the limit, so a caller can tell it was too long).
+    A single read(n) may return less than is there, which silently cut large uploads short."""
+    out = bytearray()
+    while len(out) <= limit:
+        chunk = await stream.read(min(65536, limit + 1 - len(out)))
+        if not chunk:
+            break
+        out += chunk
+    return bytes(out)

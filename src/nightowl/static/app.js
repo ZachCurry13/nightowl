@@ -2,6 +2,7 @@ import { nightChart, barChart, lineChart, stripChart } from "./charts.js";
 import { $, api } from "./api.js";
 import { hm, num, clockOfNight, skinF, setSkinUnit } from "./format.js";
 import { notesCard, trendNotesCard } from "./notescard.js";
+import { gapsText } from "./gapscard.js";
 import { changesCard } from "./changescard.js";
 import { rhythmCard } from "./rhythmcard.js";
 import { loadSignal } from "./signal.js";
@@ -63,6 +64,7 @@ async function loadNight(date) {
   $("#next").disabled = nightDate >= new Date().toLocaleDateString("en-CA");
   $("#night-range").textContent = "A night runs from noon to noon. Tap the chart to read a moment.";
   nightChart($("#chart-night"), data);
+  $("#night-gaps").textContent = gapsText(data.gaps);
   nightExtras(data);
   $("#night-sheet").replaceChildren();
   showCompare(nightDate);

@@ -10,6 +10,7 @@ from urllib.parse import urlsplit
 import aiohttp
 
 from . import recap
+from .webcommon import read_limited
 
 log = logging.getLogger("nightowl")
 PORTS, NAMES = (11434, 30068), ("ollama", "host.docker.internal", "127.0.0.1")
@@ -71,7 +72,7 @@ def candidates(extra: list[str]) -> list[str]:
 
 async def _get(session, url):
     async with session.get(url) as r:
-        raw = await r.content.read(LIMIT + 1)
+        raw = await read_limited(r.content, LIMIT)
         if r.status != 200 or len(raw) > LIMIT:
             raise ValueError(f"bad answer {r.status}")
         return json.loads(raw)
@@ -113,7 +114,7 @@ async def test(url: str, model: str) -> dict:
     start = time.monotonic()
     try:
         async with _session(120) as s, s.post(url + "/api/generate", json=body) as r:
-            raw = await r.content.read(LIMIT + 1)
+            raw = await read_limited(r.content, LIMIT)
             if r.status != 200:
                 return {"ok": False, "error": f"The AI server answered {r.status}: {raw[:120].decode(errors='replace')}"}
             answer = str(json.loads(raw).get("response", "")).strip()[:80]

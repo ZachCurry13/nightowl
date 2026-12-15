@@ -5,7 +5,7 @@ import { field, fold, saveOnChange, toast } from "./fold.js";
 export function backupCard(s, reload) {
   const card = make("div", "card"), msg = make("p", "sub");
   card.append(make("h2", "", "Automatic backup"),
-    make("p", "sub", "Saves the whole database once a day in a backups folder inside the data folder and keeps the newest few. The files are private to the account that runs NightOwl, but they hold everything, so keep that folder private. To restore one, stop the app and replace nightowl.db with it."));
+    make("p", "sub", "Saves the whole database once a day in a backups folder inside the data folder and keeps the newest few. The files are private to the account that runs NightOwl, but they hold everything, so keep that folder private. To restore one, stop the app and replace nightowl.db with it. Before you update NightOwl, press Back up now."));
   const on = make("input"); on.type = "checkbox"; on.checked = s.on;
   const l = make("label", "check"); l.append("Back up every day", on);
   const at = make("input"); at.type = "time"; at.value = s.time;
