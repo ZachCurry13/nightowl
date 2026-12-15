@@ -21,7 +21,7 @@ export function soundCards(s, reload) {
   const saveA = make("button", "primary", "Save"), test = make("button", "chip", "Test the speaker"), stop = make("button", "chip", "Stop the sound");
   saveOnChange(saveA, on, spk, base);
   saveA.onclick = post(() => ({ on: on.checked, speaker: spk.value, base: base.value }), am);
-  test.onclick = async () => { am.textContent = "Connecting to the speaker…"; try { await api("/api/sound/test", {}); am.textContent = "Playing for 10 seconds."; } catch (e) { am.textContent = e.message; } };
+  test.onclick = async () => { am.textContent = "Connecting to the speaker…"; try { await api("/api/sound/test", {}); for (let i = 0; i < 20; i++) { await new Promise((r) => setTimeout(r, 2000)); const t = await api("/api/sound"); if (t.error) { am.textContent = t.error; return; } if (t.playing) { am.textContent = "Playing for 10 seconds."; return; } } am.textContent = "No answer from the speaker yet. Check the addresses."; } catch (e) { am.textContent = e.message; } };
   stop.onclick = async () => { try { await api("/api/sound/stop", {}); am.textContent = "Stopped."; } catch (e) { am.textContent = e.message; } };
   const row = make("div", "chips"); row.append(saveA, test, stop);
   if (s.error) am.textContent = `Last problem: ${s.error}`;

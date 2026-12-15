@@ -130,6 +130,27 @@ class SoundPlayer:
             self.error = str(err)
             log.warning("sound: %s", err)
 
+    async def test_later(self) -> None:
+        """Start the test in the background and return at once: a slow speaker must not make the web request time out (a proxy answers 504 after about 30 s).
+        The page watches `playing` and `error` in /api/sound."""
+        s = await asyncio.to_thread(get, self.db)
+        if not (s["speaker"] and s["base"]):
+            raise ValueError("Fill in both addresses first")
+        self.error = ""
+
+        async def go():
+            try:
+                await self.test()
+            except (ValueError, cast.CastError) as err:
+                self.error = str(err)
+                log.warning("sound test failed: %s", err)
+            except Exception:
+                self.error = "The test failed for an unknown reason"
+                log.exception("sound test failed")
+        task = asyncio.create_task(go())
+        self._bg.add(task)
+        task.add_done_callback(self._bg.discard)
+
     async def test(self, seconds: int = 10) -> None:
         """Play for a few seconds so the speaker and the address can be checked."""
         s = await asyncio.to_thread(get, self.db)

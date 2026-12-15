@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.12.0. Read this first when picking the project up.
+State as of release 0.12.1. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,10 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.12.1 fixes
+
+"Test the speaker" returned a 504 behind the proxy even though the sound played: the request waited for the speaker (connect, volume, play, up to about 30 s). The test now starts in the background and answers at once; the Sound card watches /api/sound for `playing` or `error`. Same wait still applies to the automatic start, which runs in the background already. NOT tried on a real speaker or behind the proxy.
 
 ## 0.12.0 adds
 Restart gaps: each start is remembered (meta `restarts`, restarts.py), the Night page lists missing stretches of 5+ minutes and names the ones where NightOwl restarted (gapscard.js, `gaps` in /api/night), diagnostics list recent restarts. A "Back up now before updating" tip and README update steps. Owlet history gap-fill was NOT built: on the user's data history holds a few values a night (a few minutes covered at most), so it cannot repair a 1 to 3 minute gap and would only add Owlet traffic on every start.
