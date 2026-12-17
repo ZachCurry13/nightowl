@@ -17,6 +17,7 @@ export function heroState(s) {
   if (s.state === "disabled") return ["bad", "Setup needed", s.detail];
   if (s.state === "login_rejected") return ["bad", "Owlet refused the sign-in", s.detail];
   if (s.state === "error") return ["bad", "Trouble reaching Owlet", `${s.detail} Trying again soon.`];
+  if (s.state === "paused") return ["note", "On the charger", s.detail];
   if (!r) return ["", "Waiting for the first reading", "Nothing has been saved yet."];
   const charging = r.charging > 0; // UNVERIFIED: any non-zero charging value is taken to mean "charging"
   if (!fresh) return charging

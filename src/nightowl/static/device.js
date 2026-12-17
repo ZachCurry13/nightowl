@@ -5,6 +5,7 @@ import { keysCard } from "./keycard.js";
 import { compareSettingsCard } from "./comparecard.js";
 import { aiCard } from "./aicard.js";
 import { nudgeCard } from "./nudgecard.js";
+import { chargerCard } from "./chargercard.js";
 import { phoneCard } from "./phonecard.js";
 import { fold } from "./fold.js";
 import { dataCard, skinCard } from "./datacard.js";
@@ -83,7 +84,7 @@ export async function loadDevice() {
   const [pos, nud, reps, skin, push, snd, evs, bak, ses] = await Promise.all([api("/api/position"), api("/api/nudges"), api("/api/reports"), skinCard(loadDevice), api("/api/push/state").catch(() => ({ phones: 0 })),
     api("/api/sound"), api("/api/events"), api("/api/autobackup"), api("/api/session")]);
   const groups = {
-    Device: [info, chartCard("Battery", "last 48 hours, %", dev.battery.map((p) => ({ t: p.t, v: p.v })), "--good", (v) => v.toFixed(0)),
+    Device: [info, chargerCard(await api("/api/charger"), loadDevice), chartCard("Battery", "last 48 hours, %", dev.battery.map((p) => ({ t: p.t, v: p.v })), "--good", (v) => v.toFixed(0)),
       chartCard("Signal strength", "last 48 hours; scale unverified", dev.signal.map((p) => ({ t: p.t, v: p.v })), "--line-oxygen", (v) => v.toFixed(0)), fold(positionCard(pos), `${Object.keys(pos.labels).length} of ${Object.keys(pos.totals).length} codes labeled`), fold(postestCard(), "Guided moves, fast polling"), fold(skin, "Check the unit with a thermometer"), box],
     Alerts: [await phoneCard(loadDevice), nudgeCard(nud, loadDevice), roomCard(await api("/api/room"), nud, loadDevice), ...quietCards(nud, loadDevice), eventsCard(evs, loadDevice)],
     Sound: ((a, b, c) => [a, ...whenCards(snd, loadDevice), b, c, packCard(snd, loadDevice)])(...soundCards(snd, loadDevice)),
@@ -91,7 +92,7 @@ export async function loadDevice() {
     Data: [backupCard(bak, loadDevice), fold(dataCard(), "Export, import, backup")],
     Access: [signinCard(ses, loadDevice), fold(reportsCard(reps), reps.length ? `${reps.length} open` : "None open"), keysCard(await api("/api/keys"), loadDevice)],
   };
-  const dots = { Device: st.state === "ok" ? "good" : "warn", Sound: snd.on === "1" ? (snd.error ? "warn" : "good") : null, Alerts: nud.on ? (push.phones || nud.url_set ? "good" : "warn") : null, Access: reps.length ? "warn" : null };
+  const dots = { Device: st.state === "ok" || st.state === "paused" ? "good" : "warn", Sound: snd.on === "1" ? (snd.error ? "warn" : "good") : null, Alerts: nud.on ? (push.phones || nud.url_set ? "good" : "warn") : null, Access: reps.length ? "warn" : null };
   const bar = make("div", "chips tabs-bar");
   for (const name of Object.keys(groups)) {
     const b = make("button", "chip" + (name === section ? " on" : ""), name);

@@ -34,7 +34,7 @@ def clean_url(text) -> str:
 def due(latest: dict | None, now: float, silent_min: int = SILENT_MIN, battery_low: int = BATTERY_LOW, state: str = "") -> dict[str, str]:
     """Which nudges apply right now, as {name: message}. Charging sock: no nudges about it (it is on the dock)."""
     out = {"login": "Owlet rejected the login. Check the email and password."} if state == "login_rejected" else {}
-    if not latest or (latest.get("charging") or 0) > 0:
+    if state == "paused" or not latest or (latest.get("charging") or 0) > 0:
         return out
     if latest.get("battery") is not None and latest["battery"] <= battery_low:
         out["battery"] = f"Sock battery is {round(latest['battery'])}%. Put it on the charger."

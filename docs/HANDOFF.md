@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.15.2. Read this first when picking the project up.
+State as of release 0.16.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,15 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.16.0 adds
+
+NOT tried on a real sock or base station. It is not known that asking less often prevents the stall; this is a way to find out.
+- Settings, Device, "While the sock is charging": keep checking (default, same behavior as before), check every 5 minutes, or stop until a set time. "Stop until" only applies between the two times (default 07:00 to 17:30), so a top-up at night never stops recording; outside them a charging sock is checked every 5 minutes. A sock put back on during the pause is not seen until the pause ends. A signal or position test overrides it.
+- After a slowed-down wait the first answer from Owlet is old (the request is what wakes the base station), so the collector asks once more a minute later (`collector.py`).
+- Tapping a night chart now says "sleep state not reported" instead of "unknown sleep" (the sock sends state 0; in the few live cases looked at, he was moving). Totals are unchanged: it counts as not asleep.
+- A test with a fixed birth date failed as the calendar moved; it now derives the date.
+- Stall log (`stalls.py`): when readings stay old for 10 minutes and 3 checks, the start, end, charging state and battery are kept (last 100), shown on the same card and in diagnostics as `stalls`. Paused time is not counted as a stall.
 
 ## 0.15.2 adds
 

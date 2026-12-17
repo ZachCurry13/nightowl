@@ -10,6 +10,7 @@ from owletapi.exceptions import (
     OwletAuthenticationError, OwletCredentialsError, OwletError, OwletRateLimitError,
 )
 
+from . import charger, stalls
 from .owlet import age_seconds
 
 log = logging.getLogger("nightowl")
@@ -31,7 +32,7 @@ def next_delay(base: float, failures: int, retry_after: float | None = None,
 
 @dataclass
 class Status:
-    state: str = "starting"     # ok, stale, error, login_rejected, disabled
+    state: str = "starting"     # ok, stale, error, login_rejected, disabled, paused
     detail: str = ""
     last_ok: float | None = None
     failures: int = 0
@@ -41,11 +42,12 @@ class Status:
 
 
 class Collector:
-    def __init__(self, base: int, reader, db, status: Status, now=time.time, on_fail=None):
+    def __init__(self, base: int, reader, db, status: Status, now=time.time, on_fail=None, tz=None):
         self.base, self.reader, self.db, self.status, self.now = base, reader, db, status, now
         self.on_fail = on_fail
         self._relogged = False
         self._probe = ""
+        self.tz, self._charging, self._last_read, self._woke, self._stale_reads = tz, False, 0.0, False, 0
 
     def _fail(self, state: str, detail: str, wait: float) -> float:
         self.status.failures += 1
@@ -69,13 +71,37 @@ class Collector:
         except Exception:
             log.exception("could not record the property list")
 
+    def _resting(self) -> bool:
+        """True when the sock is charging and the owner asked NightOwl to hold off for now."""
+        now = self.now()
+        if not self._charging or not self.db or now < self.status.fast_until:
+            return False
+        chosen = charger.settings(self.db)
+        if charger.paused(chosen, now, self.tz):
+            self.status.state, self.status.failures, self._stale_reads = "paused", 0, 0
+            self.status.detail = f"The sock was on the charger. Checking again at {charger.clock_text(chosen['until'])}."
+            return True
+        return chosen["mode"] != "normal" and now - self._last_read < charger.SLOW - self.base / 2
+
     async def step(self) -> float:
         """One poll. Returns how many seconds to wait before the next."""
         st = self.status
+        if self._resting():
+            return next_delay(self.base, 0)   # still ticking, so a changed setting takes effect within one interval
         try:
             row = await asyncio.wait_for(self.reader.read(), READ_TIMEOUT)
             age = age_seconds(row, self.now())
-            if age is None or age > STALE_AFTER:
+            stale = age is None or age > STALE_AFTER
+            self._charging = (row.get("charging") or 0) > 0
+            # The request itself wakes the base station, so after a long wait the first answer is old: ask once more soon.
+            if stale and not self._woke:
+                self._woke = True
+            else:
+                self._woke, self._last_read = False, self.now()
+            self._stale_reads = self._stale_reads + 1 if stale else 0
+            if self.db and not self.db.read_only:
+                await asyncio.to_thread(stalls.note, self.db, row, stale, self._stale_reads, self.now())
+            if stale:
                 st.state, st.detail, st.failures = "stale", "Owlet has no recent reading", 0
             else:
                 await asyncio.to_thread(self.db.insert, row)

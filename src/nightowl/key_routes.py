@@ -6,7 +6,7 @@ import time
 
 from aiohttp import web
 
-from . import changes, fieldactivity, insights, keys, notes, positiontest, reports, restarts, rhythm, signal_test, stats
+from . import changes, charger, fieldactivity, insights, keys, notes, positiontest, reports, restarts, rhythm, signal_test, stalls, stats
 from .auth import LOGINS
 from .secure import client_ip
 from .webcommon import CFG, STARTED, STATUS, db_of, json_body, require_admin
@@ -75,6 +75,8 @@ def _diagnostics(request) -> dict:
                             "by_code_and_foot": {f: insights.code_profile(db, today, app[CFG].tz, foot=f) for f in ("left", "right")}}   # [time, code, movement, sleep] for the last 90 minutes
     out["field_activity"] = fieldactivity.activity(db, now)   # how often each sock field changes (last 12 hours)
     out["position_tests"] = [positiontest.analyze(db, r) for r in positiontest.runs(db)[-3:]]
+    out["charger"] = charger.settings(db)
+    out["stalls"] = stalls.load(db)[-30:]   # when Owlet stopped sending new readings (unix seconds)
     out["restarts"] = restarts.recent(db, 20)   # when NightOwl started, newest last (unix seconds)
     out["night_notes"] = notes.get(db, (today - dt.timedelta(days=30)).isoformat(), today.isoformat())
     try:

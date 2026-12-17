@@ -95,7 +95,7 @@ class SetupRouteTests(unittest.IsolatedAsyncioTestCase):
         start = stats.night_window(DAY, UTC)[0] + 9 * 3600
         self.db.insert_many([{"ts": start + i * 30, "hr": 119.0, "ox": 97.0, "sleep": 8, "movement": 1, "bp": 4} for i in range(600)])
         self.db.set_meta("compare_on", "1")
-        self.db.set_meta("compare_birthdate", "2026-06-01")
+        self.db.set_meta("compare_birthdate", str(DAY - dt.timedelta(days=195)))   # always 6.4 months, as the fake answer says
         cfg = Config("me@example.com", "pw", "world", 60, "/x", UTC, 8080, "u", "p")
         self.client = TestClient(TestServer(make_app(cfg, self.db, col.Status(), 1.0)))
         await self.client.start_server()
