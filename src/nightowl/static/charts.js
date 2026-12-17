@@ -79,7 +79,7 @@ export function nightChart(svg, data) {
   const names = data.sleep_names || {};
   enableReadout(svg, { W, L, R, T, H, B, t0, t1 }, s, (p) => [
     p.hr == null ? "no heart rate" : `${Math.round(p.hr)} bpm`, p.ox == null ? "no oxygen" : `${Math.round(p.ox)}% oxygen`,
-    names[String(p.sleep)] ? `${names[String(p.sleep)]} sleep` : ""].filter(Boolean));
+    names[String(p.sleep)] === "unknown" ? "sleep state not reported" : names[String(p.sleep)] ? `${names[String(p.sleep)]} sleep` : ""].filter(Boolean));
 }
 
 // lo is the value at the bottom of the chart; use a non-zero lo when the values stay in a narrow band.

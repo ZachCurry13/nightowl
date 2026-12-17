@@ -69,7 +69,7 @@ async def main() -> int:
             store.load()
             reader = Reader(cfg.region, cfg.owlet_email, cfg.owlet_password, store, cfg.sock_number)
             collector = Collector(cfg.poll_seconds, reader, db, status,
-                                  on_fail=lambda: reports.maybe_auto_report(cfg, db, status, started))
+                                  tz=cfg.tz, on_fail=lambda: reports.maybe_auto_report(cfg, db, status, started))
         except TokenFileError as err:
             status.detail = str(err)
             log.error("%s Collector is off.", err)
