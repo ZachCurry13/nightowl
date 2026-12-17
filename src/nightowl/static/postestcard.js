@@ -26,25 +26,55 @@ export function postestCard() {
     return out;
   }
 
+  let ac = null, lock = null, phase = null;
+  const unlock = () => {   // phones only allow sound and a screen lock after a tap, so this runs inside the Start and Ready taps
+    try { ac = ac || new AudioContext(); ac.resume(); } catch { ac = null; }
+    try { navigator.wakeLock?.request("screen").then((l) => { lock = l; }, () => {}); } catch { /* optional */ }
+  };
+  const cue = () => {
+    navigator.vibrate?.([400, 150, 400]);
+    if (!ac) return;
+    for (const [i, hz] of [[0, 660], [0.25, 880]]) {
+      const o = ac.createOscillator(), g = ac.createGain(); o.frequency.value = hz; o.connect(g); g.connect(ac.destination);
+      g.gain.setValueAtTime(0.3, ac.currentTime + i); g.gain.exponentialRampToValueAtTime(0.001, ac.currentTime + i + 0.22);
+      o.start(ac.currentTime + i); o.stop(ac.currentTime + i + 0.25);
+    }
+  };
+  const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
+
   function draw(d) {
-    clearTimeout(timer); skew = d.now - Date.now() / 1000;
+    skew = d.now - Date.now() / 1000; tick(d);
+  }
+
+  function tick(d) {
+    clearTimeout(timer);
     const run = d.run && !d.run.ended && d.active ? d.run : null, kids = [];
     if (!run) {
-      kids.push(say("Run this when he is awake and someone is holding him. NightOwl polls as fast as allowed and you move him through six positions, tapping Ready each time."));
+      phase = null; lock?.release?.().catch(() => {}); lock = null;
+      kids.push(say("Run this when he is awake and someone is holding him. Tap Start and he is already in the first position. You get a beep, a buzz and a big message when it is time to move him."));
       const foot = make("select", ""), hold = make("select", "");
       for (const f of ["left", "right"]) foot.append(new Option(`Sock on his ${f} foot`, f, false, f === d.default_foot));
-      for (const h of d.holds) hold.append(new Option(`${h} seconds per step`, h, false, h === 90));
-      const go = make("button", "primary", "Start test"); go.onclick = () => post({ action: "start", foot: foot.value, hold: Number(hold.value) });
+      for (const h of d.holds.filter((x) => x >= 90)) hold.append(new Option(`${h >= 120 ? h / 60 + " minutes" : h + " seconds"} per step`, h, false, h === 180));
+      const go = make("button", "primary", "Start test: he is in the first position");
+      go.onclick = () => { unlock(); api("/api/postest", { action: "start", foot: foot.value, hold: Number(hold.value) }).then(() => post({ action: "ready" })).catch((e) => alert(e.message)); };
       kids.push(foot, hold, go);
       const r = results(d.analysis); if (r) kids.push(r);
     } else {
-      const done = run.steps.filter((s) => s.start), i = done.length - 1, left = i < 0 ? 0 : Math.ceil(run.hold - (Date.now() / 1000 + skew - done[i].start));
+      const done = run.steps.filter((s) => s.start), i = done.length - 1, n = run.steps.length;
+      const left = i < 0 ? 0 : Math.ceil(run.hold - (Date.now() / 1000 + skew - done[i].start));
       const stop = make("button", "chip", "Finish and see results"); stop.onclick = () => post({ action: "finish" });
-      if (left > 0) { kids.push(make("b", "", `${run.steps[i].name}: ${left} s`), say("Keep him in this position.")); timer = setTimeout(() => draw(d), 1000); }
-      else if (done.length < run.steps.length) {
-        const go = make("button", "primary", "Ready"); go.onclick = () => post({ action: "ready" });
-        kids.push(make("b", "", `Next: ${run.steps[done.length].name}`), say("Put him in position, then tap Ready."), go);
-      } else kids.push(make("b", "", "All steps done"));
+      const next = left > 0 ? "hold" : done.length < n ? "ready" : "done";
+      if (phase && phase !== next && next !== "hold") cue();
+      phase = next;
+      if (next === "hold") {
+        const bar = make("div", "ptbar"); bar.append(make("i", "")); bar.firstChild.style.width = `${100 * (1 - left / run.hold)}%`;
+        kids.push(make("p", "sub", `Step ${i + 1} of ${n}`), make("h3", "", run.steps[i].name), make("div", "ptclock", mmss(left)), bar, say("Keep him in this position. You will hear a beep and feel a buzz when the time is up."));
+        timer = setTimeout(() => tick(d), 1000);
+      } else if (next === "ready") {
+        const go = make("button", "primary ptgo", "Ready: he is in position"); go.onclick = () => { unlock(); post({ action: "ready" }); };
+        kids.push(make("p", "sub", `Step ${done.length + 1} of ${n}`), make("h3", "", `Move him now: ${run.steps[done.length].name}`), say("Put him in position, then tap Ready. The timer starts when you tap."), go);
+        timer = setTimeout(() => { cue(); tick(d); }, 15000);   // keeps nudging until you tap
+      } else kids.push(make("h3", "", "All steps done"), say("Tap Finish to see what the readings did."));
       kids.push(stop);
     }
     box.replaceChildren(...kids);

@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.16.0. Read this first when picking the project up.
+State as of release 0.16.1. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,13 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.16.1 adds
+
+NOT tried on a real phone: sound, vibration and keeping the screen awake depend on the phone and browser.
+- Position test fix: the countdown was frozen. Each redraw reset its clock offset from the same old server time, so the timer never moved and never reached the next step. Two live runs on the first test day each got only step 1 (cause confirmed from the stored runs, not from the screen).
+- New screen: Start puts him in step 1 at once, a big mm:ss countdown with a bar, "Step n of 6", then a beep, a buzz and "Move him now: <position>" with a big Ready button that nudges every 15 s. Step lengths offered: 90 s, 2, 3 (default) and 4 minutes. 60 s is still accepted by the server but no longer offered.
+- Measured earlier: signal tests at 30 s polling gave one new value about every 30 s (longest gap 46 s). Faster than 30 s was never tried; the settings floor is 30 s.
 
 ## 0.16.0 adds
 
