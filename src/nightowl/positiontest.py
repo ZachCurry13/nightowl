@@ -4,7 +4,7 @@ import json
 from collections import Counter
 
 STEPS = ("On his back", "On his left side", "On his right side", "On his stomach (held, awake)", "Held upright at 45° on a chest", "On his back again")
-HOLDS = (60, 90, 120)   # seconds per step
+HOLDS = (60, 90, 120, 180, 240)   # seconds per step   # 60 is still accepted but the screen offers 90 and up: the sock reports about once a minute
 SETTLE = 15             # seconds at the start of a step that are ignored while he is moved
 SLACK = 30              # a reading stamped just after the step ended still counts
 MAXRUN = 40 * 60        # a test is abandoned after this long
