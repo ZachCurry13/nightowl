@@ -1,5 +1,5 @@
 // The public share page: one frozen night or month, no menu, no other pages.
-import { nightChart } from "./charts.js";
+import { nightChart } from "./nightchart.js";
 import { renderDeck } from "./slides.js";
 import { hm, setSkinUnit } from "./format.js";
 import { nightCards } from "./nightcards.js";

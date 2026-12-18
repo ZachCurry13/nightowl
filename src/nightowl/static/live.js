@@ -1,6 +1,7 @@
 import { $, api, make } from "./api.js";
 import { ago, hm, num, skinF } from "./format.js";
-import { lineChart, nightChart } from "./charts.js";
+import { lineChart } from "./charts.js";
+import { nightChart } from "./nightchart.js";
 import { cyclesText } from "./cycles.js";
 import { saved } from "./store.js";
 
@@ -70,24 +71,41 @@ export function renderStatus(s, band, extra = "") {
 function hrNote(s, band) {
   const r = s.latest, avg = s.hr10 != null ? `10-min avg ${s.hr10}` : "";
   if (!band || r.hr == null) return avg;
+  const range = `${Math.round(band.lo)}–${Math.round(band.hi)}`;
+  if (r.sleep_name === "awake") return [avg, `his usual asleep range is ${range}`].filter(Boolean).join(" · ");   // an asleep range says nothing about an awake heart rate
   const where = r.hr > band.hi ? "above his usual" : r.hr < band.lo ? "below his usual" : "in his usual range";
-  return [avg, `${where} (${Math.round(band.lo)}–${Math.round(band.hi)} asleep)`].filter(Boolean).join(" · ");
+  return [avg, `${where} (${range} asleep)`].filter(Boolean).join(" · ");
 }
 
 const minText = (m) => (m == null ? "—" : m < 60 ? `${m} min` : hm(m));
 function extras(s) {
   $("#t-mon").textContent = minText(s.monitoring_min);
   $("#t-wake").textContent = s.wakings == null ? "—" : String(s.wakings);
-  $("#s-wake").textContent = s.wakings == null ? "" : "3 min or more awake";
+  $("#s-wake").textContent = s.wakings == null ? "" : `waking${s.wakings === 1 ? "" : "s"} of 3 min or more`;
   const l = s.last_night;
   $("#t-last").textContent = l ? hm(l.asleep_min) : "—";
-  $("#s-last").textContent = l ? `${l.wakings} waking${l.wakings === 1 ? "" : "s"}` : "not enough readings";
+  $("#t-lastw").textContent = l ? String(l.wakings) : "—";
+  $("#s-last").textContent = l ? (l.wakings === 1 ? "waking" : "wakings") : "not enough readings";
+}
+
+// A small line of the last half hour of heart rate on the tile.
+function spark(series) {
+  const svg = $("#hr-spark"), last = series.at(-1);
+  svg.replaceChildren();
+  const pts = last ? series.filter((p) => p.t >= last.t - 1800 && p.hr != null) : [];
+  if (pts.length < 3) return;
+  const lo = Math.min(...pts.map((p) => p.hr)), span = Math.max(...pts.map((p) => p.hr)) - lo || 1, W = 100, H = 28;
+  const line = document.createElementNS("http://www.w3.org/2000/svg", "polyline");
+  line.setAttribute("points", pts.map((p, i) => `${(W * i / (pts.length - 1)).toFixed(1)},${(H - 2 - ((H - 4) * (p.hr - lo)) / span).toFixed(1)}`).join(" "));
+  for (const [k, v] of Object.entries({ fill: "none", stroke: "var(--line-heart)", "stroke-width": 2, "stroke-linejoin": "round", "vector-effect": "non-scaling-stroke" })) line.setAttribute(k, v);
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`); svg.setAttribute("preserveAspectRatio", "none"); svg.append(line);
 }
 
 // Draw Tonight from when the sock went on, not the whole noon-to-noon night, so the chart is not squeezed into one corner.
 function drawTonight(s, night) {
   const from = s.monitor_start ? s.monitor_start - 300 : null, series = from ? night.series.filter((p) => p.t >= from) : night.series;
   nightChart($("#chart-live"), { ...night, series });
+  spark(night.series);
   $("#cycles").textContent = cyclesText(series, night.sleep_names);
   $("#s-room").textContent = s.room || "°F";
   lineChart($("#chart-skin-live"), series.map((p) => ({ t: p.t, v: skinF(p.skin) })), "--line-skin", (v) => v.toFixed(1), "°F");
@@ -108,7 +126,7 @@ export async function refreshLive() {
   if (first) { first = false; const e = saved.get("live"); if (e) paintSaved(e, false); }
   try {
     const [s, night] = await Promise.all([api("/api/status"), api("/api/night")]);
-    document.getElementById("version").textContent = s.version ? `NightOwl ${s.version}` : "";
+    document.getElementById("version").textContent = s.version ? `NightOwl ${s.version} · What's new` : "";
     renderStatus(s, bandNow(night));
     drawTonight(s, night);
     saved.set("live", { status: s, night });

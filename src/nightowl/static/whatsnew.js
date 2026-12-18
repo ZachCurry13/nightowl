@@ -1,0 +1,37 @@
+import { make } from "./api.js";
+
+// Newest first. Plain words, no setup details. A test checks the first entry matches the running version, so add one with every release.
+export const NEWS = [
+  { v: "0.17.0", items: ["The Live page is grouped: Right now, Tonight so far, Last night.", "The heart rate tile has a small line of the last half hour.", "While he is awake, the heart rate note no longer says above or below usual (that range is for sleep).", "The night chart now has three stacked panels (heart rate, oxygen, sleep) on one time axis, on Live, Night and shared nights.", "This What's new list."] },
+  { v: "0.16.2", items: ["Tapping a night chart at an awake moment says \"awake\", not \"awake sleep\".", "Trend chart times are no longer cut off on the left."] },
+  { v: "0.16.1", items: ["Position test: the countdown works, with a big timer, a beep and a buzz when it is time to move him, and 3 minutes per step by default."] },
+  { v: "0.16.0", items: ["Settings, Device, While the sock is charging: keep checking, check every 5 minutes, or stop until a set time.", "A log of the times readings stopped."] },
+  { v: "0.15.2", items: ["Shared night links load their newest files straight away."] },
+  { v: "0.15.1", items: ["Shared night links show the tiles, restlessness and skin temperature charts."] },
+  { v: "0.15.0", items: ["Guided Position test, left and right foot split, and a list of which sock fields change."] },
+];
+const KEY = "nightowl-seen";
+const seen = (v) => { try { return v === undefined ? localStorage.getItem(KEY) : localStorage.setItem(KEY, v); } catch { return null; /* private mode */ } };
+
+export function openNews() {
+  const box = make("div", "card"), ov = make("div", "overlay"), close = make("button", "primary", "Close");
+  ov.setAttribute("role", "dialog"); ov.setAttribute("aria-modal", "true"); ov.setAttribute("aria-label", "What's new");
+  close.onclick = () => ov.remove(); ov.onclick = (e) => { if (e.target === ov) ov.remove(); };
+  box.style.cssText = "max-height:80vh;overflow:auto;width:min(480px,100%)";
+  box.append(make("h2", "", "What's new"));
+  for (const n of NEWS) { box.append(make("h3", "", n.v)); const ul = make("ul", "sub"); for (const t of n.items) ul.append(make("li", "", t)); box.append(ul); }
+  box.append(close); ov.append(box); document.body.append(ov);
+}
+
+// After an update, say so once. The first ever visit just records the version.
+export function announce(version) {
+  if (!version) return;
+  const last = seen();
+  seen(version);
+  if (!last || last === version) return;
+  const bar = make("div", "update-bar"), open = make("button", "primary", "What's new");
+  bar.setAttribute("role", "status");
+  open.onclick = () => { bar.remove(); openNews(); };
+  bar.append(make("span", "", `Updated to ${version}.`), open);
+  document.body.append(bar); setTimeout(() => bar.remove(), 20000);
+}

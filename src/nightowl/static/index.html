@@ -42,8 +42,9 @@
 <main>
   <section id="live">
     <div class="card hero" role="status" aria-live="polite"><div class="state" id="h-state"><span class="dot" id="h-dot"></span><span id="h-text">Loading…</span></div><div class="sub" id="h-detail"></div></div>
+    <h3 class="group">Right now</h3>
     <div class="main2">
-      <div class="card"><div class="label">Heart rate</div><div class="big heart skel" id="t-hr">—</div><div class="sub" id="s-hr"></div></div>
+      <div class="card"><div class="label">Heart rate</div><div class="big heart skel" id="t-hr">—</div><svg id="hr-spark" class="spark" aria-hidden="true"></svg><div class="sub" id="s-hr"></div></div>
       <div class="card"><div class="label">Oxygen</div><div class="big oxygen skel" id="t-ox">—</div><div class="sub" id="s-ox"></div></div>
     </div>
     <div class="sub3">
@@ -51,21 +52,20 @@
       <div class="card"><div class="label">Sleep</div><b id="t-sleep">—</b><div class="sub" id="s-sleep"></div></div>
       <div class="card"><div class="label">Battery</div><b id="t-bat">—</b><div class="sub" id="s-bat"></div></div>
     </div>
-    <div class="sub3" id="extras">
-      <div class="card"><div class="label">Monitoring</div><b id="t-mon">—</b><div class="sub">since the sock went on</div></div>
-      <div class="card"><div class="label">Wakings</div><b id="t-wake">—</b><div class="sub" id="s-wake"></div></div>
-      <div class="card"><div class="label">Last night</div><b id="t-last">—</b><div class="sub" id="s-last"></div></div>
-    </div>
     <p class="sub" id="alert-line"></p>
     <div class="card" id="alerts-card" hidden>
       <div class="row"><h2>Alerts</h2><span class="sub">Shown here only. Not a replacement for the Owlet app's alarms.</span></div>
       <div class="alerts" id="alerts"></div>
     </div>
+    <h3 class="group">Tonight so far</h3>
     <div class="card">
       <div class="row"><h2>Tonight</h2><div class="legend" data-legend></div></div>
       <svg id="chart-live" viewBox="0 0 1000 300" role="img" aria-label="Tonight: heart rate, oxygen and sleep state"></svg>
       <p class="sub" id="cycles"></p>
+      <p class="sub"><b id="t-mon">—</b> monitored · <b id="t-wake">—</b> <span id="s-wake"></span></p>
     </div>
+    <h3 class="group">Last night</h3>
+    <div class="card two"><div><b id="t-last">—</b><div class="sub">asleep</div></div><div><b id="t-lastw">—</b><div class="sub" id="s-last">wakings</div></div></div>
     <div class="card">
       <div class="row"><h2>Skin temperature</h2><span class="sub" id="s-room">°F</span></div>
       <svg id="chart-skin-live" role="img" aria-label="Skin temperature since the sock went on"></svg>
@@ -132,7 +132,7 @@
   </section>
   <section id="signal" hidden></section>
   <section id="device" hidden></section>
-  <p class="sub version" id="version"></p>
+  <p class="sub version" id="version" role="button" tabindex="0"></p>
 </main>
 <div id="report" class="overlay" hidden role="dialog" aria-modal="true" aria-label="Report a problem"></div>
 <div id="bedside" hidden>
