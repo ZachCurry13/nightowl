@@ -1,0 +1,47 @@
+import { clock, css, el, emptyNote, label, linePath, MAX_GAP } from "./charts.js";
+import { enableReadout } from "./readout.js";
+
+// Tonight and Night: three stacked panels on one time axis (heart rate with his usual asleep range, oxygen, sleep state), so no two lines share a scale.
+export function nightChart(svg, data) {
+  svg.replaceChildren();
+  const W = svg.clientWidth || 1000, narrow = W < 560, L = narrow ? 34 : 44, R = 10, T = 8;
+  const hrTop = 26, hrBot = 126, oxTop = 156, oxBot = 200, slTop = 230, slBot = 248, H = 272;   // each panel: title row, then plot
+  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
+  const s = data.series;
+  if (s.length < 2) return emptyNote(svg, W, H, "No readings for this night");
+  const t0 = s[0].t, t1 = s[s.length - 1].t, x = (t) => L + ((W - L - R) * (t - t0)) / (t1 - t0 || 1);
+  const hrs = s.map((p) => p.hr).filter((v) => v != null), oxs = s.map((p) => p.ox).filter((v) => v != null);
+  const lo = hrs.length ? Math.floor((Math.min(...hrs) - 5) / 10) * 10 : 60, hi = hrs.length ? Math.ceil((Math.max(...hrs) + 5) / 10) * 10 : 180;
+  const oxLo = oxs.length && Math.min(...oxs) < 90 ? 80 : 90;
+  const yHr = (v) => hrBot - (hrBot - hrTop) * ((v - lo) / (hi - lo)), yOx = (v) => oxBot - (oxBot - oxTop) * ((v - oxLo) / (100 - oxLo));
+  const grid = (y) => el(svg, "line", { x1: L, x2: W - R, y1: y, y2: y, stroke: css("--card-edge") });
+
+  label(svg, L, hrTop - 8, "start", "Heart rate (bpm)", 12);
+  for (let i = 0; i <= 2; i++) { const y = hrTop + ((hrBot - hrTop) * i) / 2; grid(y); label(svg, L - 6, y + 4, "end", Math.round(hi - ((hi - lo) * i) / 2)); }
+  for (const b of data.band || []) { // usual asleep range for this hour, from earlier nights
+    const a = Math.max(b.t0, t0), z = Math.min(b.t1, t1), top = yHr(Math.min(b.hi, hi)), bot = yHr(Math.max(b.lo, lo));
+    if (z > a && bot > top) el(svg, "rect", { x: x(a), y: top, width: x(z) - x(a), height: bot - top, fill: css("--baseline-band") });
+  }
+  el(svg, "path", { d: linePath(s.map((p) => ({ t: p.t, v: p.hr })), x, yHr), fill: "none", stroke: css("--line-heart"), "stroke-width": 2, "stroke-linejoin": "round" });
+
+  label(svg, L, oxTop - 8, "start", "Oxygen (%)", 12);
+  for (const [y, v] of [[oxTop, 100], [oxBot, oxLo]]) { grid(y); label(svg, L - 6, y + 4, "end", `${v}`); }
+  el(svg, "path", { d: linePath(s.map((p) => ({ t: p.t, v: p.ox })), x, yOx), fill: "none", stroke: css("--line-oxygen"), "stroke-width": 2, "stroke-linejoin": "round" });
+
+  label(svg, L, slTop - 8, "start", "Sleep", 12);
+  const colors = { awake: "--sleep-awake", light: "--sleep-light", deep: "--sleep-deep" };
+  for (let i = 0; i < s.length - 1; i++) {
+    const name = data.sleep_names[String(s[i].sleep)];
+    if (!colors[name] || s[i + 1].t - s[i].t > MAX_GAP) continue;
+    el(svg, "rect", { x: x(s[i].t), y: slTop, width: x(s[i + 1].t) - x(s[i].t) + 0.5, height: slBot - slTop, fill: css(colors[name]) });
+  }
+  const ticks = narrow ? 2 : 4;
+  for (let k = 0; k <= ticks; k++) {
+    const t = t0 + ((t1 - t0) * k) / ticks;
+    label(svg, x(t), H - 6, k === 0 ? "start" : k === ticks ? "end" : "middle", clock(t));
+  }
+  const names = data.sleep_names || {};
+  enableReadout(svg, { W, L, R, T: hrTop, H, B: H - slBot, t0, t1 }, s, (p) => [
+    p.hr == null ? "no heart rate" : `${Math.round(p.hr)} bpm`, p.ox == null ? "no oxygen" : `${Math.round(p.ox)}% oxygen`,
+    names[String(p.sleep)] === "unknown" ? "sleep state not reported" : names[String(p.sleep)] === "awake" ? "awake" : names[String(p.sleep)] ? `${names[String(p.sleep)]} sleep` : ""].filter(Boolean));
+}

@@ -2,10 +2,10 @@
 import { enableReadout } from "./readout.js";
 
 const NS = "http://www.w3.org/2000/svg";
-const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
-const MAX_GAP = 300; // seconds; a longer hole in the data is drawn as a gap
+export const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+export const MAX_GAP = 300; // seconds; a longer hole in the data is drawn as a gap
 
-function el(parent, tag, attrs = {}, text) {
+export function el(parent, tag, attrs = {}, text) {
   const e = document.createElementNS(NS, tag);
   for (const k in attrs) e.setAttribute(k, attrs[k]);
   if (text !== undefined) e.textContent = text;
@@ -13,18 +13,18 @@ function el(parent, tag, attrs = {}, text) {
   return e;
 }
 
-function label(svg, x, y, anchor, text, size = 12) {
+export function label(svg, x, y, anchor, text, size = 12) {
   el(svg, "text", { x, y, "text-anchor": anchor, "font-size": size, fill: css("--text-muted") }, text);
 }
 
-function emptyNote(svg, W, H, text) {
+export function emptyNote(svg, W, H, text) {
   label(svg, W / 2, H / 2, "middle", text, 15);
 }
 
-const clock = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+export const clock = (t) => new Date(t * 1000).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 // A line that restarts after a gap or a missing value.
-function linePath(points, x, y) {
+export function linePath(points, x, y) {
   let d = "", prev = null;
   for (const p of points) {
     if (p.v == null) { prev = null; continue; }
@@ -33,53 +33,6 @@ function linePath(points, x, y) {
     prev = p;
   }
   return d;
-}
-
-export function nightChart(svg, data) {
-  svg.replaceChildren();
-  // Draw in real pixels so text stays readable on a phone (a fixed viewBox would shrink it).
-  const W = svg.clientWidth || 1000, narrow = W < 560, H = narrow ? 260 : 300;
-  const L = narrow ? 34 : 44, R = narrow ? 38 : 44, T = 10, B = 70;
-  svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
-  const s = data.series;
-  if (s.length < 2) return emptyNote(svg, W, H, "No readings for this night");
-  const t0 = s[0].t, t1 = s[s.length - 1].t;
-  const x = (t) => L + ((W - L - R) * (t - t0)) / (t1 - t0 || 1);
-  const hrs = s.map((p) => p.hr).filter((v) => v != null);
-  const lo = hrs.length ? Math.floor((Math.min(...hrs) - 5) / 10) * 10 : 60;
-  const hi = hrs.length ? Math.ceil((Math.max(...hrs) + 5) / 10) * 10 : 180;
-  const plotH = H - B - T;
-  const yHr = (v) => T + plotH * (1 - (v - lo) / (hi - lo));
-  const yOx = (v) => T + plotH * (1 - (v - 85) / 15);
-
-  for (let i = 0; i <= 3; i++) {
-    const y = T + (plotH * i) / 3;
-    el(svg, "line", { x1: L, x2: W - R, y1: y, y2: y, stroke: css("--card-edge") });
-    label(svg, L - 8, y + 4, "end", Math.round(hi - ((hi - lo) * i) / 3));
-    label(svg, W - R + 8, y + 4, "start", Math.round(100 - 5 * i) + "%");
-  }
-  for (const b of data.band || []) { // usual asleep heart-rate range for this hour, from earlier nights
-    const a = Math.max(b.t0, t0), z = Math.min(b.t1, t1), top = yHr(Math.min(b.hi, hi)), bot = yHr(Math.max(b.lo, lo));
-    if (z > a && bot > top) el(svg, "rect", { x: x(a), y: top, width: x(z) - x(a), height: bot - top, fill: css("--baseline-band") });
-  }
-  el(svg, "path", { d: linePath(s.map((p) => ({ t: p.t, v: p.hr })), x, yHr), fill: "none", stroke: css("--line-heart"), "stroke-width": 2.2, "stroke-linejoin": "round" });
-  el(svg, "path", { d: linePath(s.map((p) => ({ t: p.t, v: p.ox })), x, yOx), fill: "none", stroke: css("--line-oxygen"), "stroke-width": 2.2, "stroke-linejoin": "round" });
-
-  const colors = { awake: "--sleep-awake", light: "--sleep-light", deep: "--sleep-deep" };
-  for (let i = 0; i < s.length - 1; i++) {
-    const name = data.sleep_names[String(s[i].sleep)];
-    if (!colors[name] || s[i + 1].t - s[i].t > MAX_GAP) continue;
-    el(svg, "rect", { x: x(s[i].t), y: H - B + 16, width: x(s[i + 1].t) - x(s[i].t) + 0.5, height: 26, fill: css(colors[name]) });
-  }
-  const ticks = narrow ? 2 : 4;
-  for (let k = 0; k <= ticks; k++) {
-    const t = t0 + ((t1 - t0) * k) / ticks;
-    label(svg, x(t), H - 6, k === 0 ? "start" : k === ticks ? "end" : "middle", clock(t));
-  }
-  const names = data.sleep_names || {};
-  enableReadout(svg, { W, L, R, T, H, B, t0, t1 }, s, (p) => [
-    p.hr == null ? "no heart rate" : `${Math.round(p.hr)} bpm`, p.ox == null ? "no oxygen" : `${Math.round(p.ox)}% oxygen`,
-    names[String(p.sleep)] === "unknown" ? "sleep state not reported" : names[String(p.sleep)] === "awake" ? "awake" : names[String(p.sleep)] ? `${names[String(p.sleep)]} sleep` : ""].filter(Boolean));
 }
 
 // lo is the value at the bottom of the chart; use a non-zero lo when the values stay in a narrow band.

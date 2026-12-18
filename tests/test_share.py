@@ -131,7 +131,7 @@ class ShareWebTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.anon.get(base + "app.js")).status, 401)    # still only the share page's files
         data = await (await self.anon.get(path + "/data")).json()
         self.assertEqual((data["kind"], data["data"]["nights_used"]), ("review", 3))
-        for name in ("share.js", "nightcards.js"):
+        for name in ("share.js", "nightcards.js", "nightchart.js"):
             self.assertEqual((await self.anon.get("/static/" + name)).status, 200)
         self.assertEqual((await self.anon.get("/api/status")).status, 401)   # nothing else opens up
         self.assertEqual((await self.anon.get("/api/shares")).status, 401)

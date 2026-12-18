@@ -1,4 +1,5 @@
-import { nightChart, barChart, lineChart, stripChart } from "./charts.js";
+import { barChart, lineChart, stripChart } from "./charts.js";
+import { nightChart } from "./nightchart.js";
 import { $, api } from "./api.js";
 import { hm, num, clockOfNight, skinF, setSkinUnit } from "./format.js";
 import { notesCard, trendNotesCard } from "./notescard.js";
@@ -16,6 +17,7 @@ import "./errors.js";
 import { setupNav } from "./nav.js";
 import { setupBell } from "./bell.js";
 import { watchForUpdates } from "./updatebar.js";
+import { announce, openNews } from "./whatsnew.js";
 import { openReport } from "./report.js";
 import { compareNightCard } from "./comparecard.js";
 
@@ -131,6 +133,9 @@ const loaders = { live: refreshLive, night: () => loadNight(nightDate), trends: 
 let tab = "live";
 setupBell();
 watchForUpdates();
+announce(document.querySelector('meta[name="nightowl-version"]')?.content);
+document.getElementById("version").onclick = openNews;
+document.getElementById("version").onkeydown = (e) => { if (e.key === "Enter") openNews(); };
 const show = setupNav(loaders, (name) => { tab = name; });
 $("#prev").addEventListener("click", () => loadNight(shift(nightDate, -1)));
 $("#next").addEventListener("click", () => loadNight(shift(nightDate, 1)));

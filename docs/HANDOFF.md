@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.16.2. Read this first when picking the project up.
+State as of release 0.17.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,14 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.17.0 adds
+
+Not seen on a real phone. Only checked with made-up data in a browser.
+- Live page regrouped (Right now, Tonight so far, Last night): monitoring time and wakings moved under the Tonight chart, Last night is one card (asleep, wakings), a 30-minute heart-rate sparkline sits on the heart rate tile (`live.js`, `spark`).
+- While he is awake the heart-rate note shows "his usual asleep range is X to Y" and no above/below verdict, since the stored range is for sleep only. No awake range exists yet.
+- What's new: the version line at the bottom opens a list (`static/whatsnew.js`, `NEWS`); after an update a bar says "Updated to X" once per device (remembered in local storage; the first visit only records the version). Add an entry for every release: `tests/test_whatsnew.py` fails if the first entry is not the running version.
+- Night chart (Live, Night and shared night pages) is three stacked panels on one time axis: heart rate with the usual asleep band, oxygen (axis 90 to 100, or 80 to 100 if it dipped under 90), and the sleep-state strip. It moved from `charts.js` to `static/nightchart.js` (public for the share page). Tap readout unchanged. Not checked on a real phone or with real nights.
 
 ## 0.16.2 adds
 
