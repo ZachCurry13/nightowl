@@ -79,18 +79,19 @@ export function nightChart(svg, data) {
   const names = data.sleep_names || {};
   enableReadout(svg, { W, L, R, T, H, B, t0, t1 }, s, (p) => [
     p.hr == null ? "no heart rate" : `${Math.round(p.hr)} bpm`, p.ox == null ? "no oxygen" : `${Math.round(p.ox)}% oxygen`,
-    names[String(p.sleep)] === "unknown" ? "sleep state not reported" : names[String(p.sleep)] ? `${names[String(p.sleep)]} sleep` : ""].filter(Boolean));
+    names[String(p.sleep)] === "unknown" ? "sleep state not reported" : names[String(p.sleep)] === "awake" ? "awake" : names[String(p.sleep)] ? `${names[String(p.sleep)]} sleep` : ""].filter(Boolean));
 }
 
 // lo is the value at the bottom of the chart; use a non-zero lo when the values stay in a narrow band.
 export function barChart(svg, labels, values, color, fmt, lo = 0, onPick = null) {
   svg.replaceChildren();
-  const W = svg.clientWidth || 500, H = W < 560 ? 180 : 200, L = 36, B = 24, T = 8;
+  const W = svg.clientWidth || 500, H = W < 560 ? 180 : 200, B = 24, T = 8;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const real = values.filter((v) => v != null);
   if (!real.length) return emptyNote(svg, W, H, "No data yet");
   const top = Math.max(...real);
   const hi = top + (top - lo) * 0.1 || lo + 1;
+  const L = Math.max(36, 12 + 6.3 * Math.max(...[0, 0.5, 1].map((f) => String(fmt(lo + (hi - lo) * f)).length)));
   const w = (W - L) / values.length;
   for (const f of [0, 0.5, 1]) {
     const y = T + (H - B - T) * (1 - f);
@@ -113,7 +114,7 @@ export function barChart(svg, labels, values, color, fmt, lo = 0, onPick = null)
 // One line over time, scaled to its own values. points: [{t, v}].
 export function lineChart(svg, points, color, fmt, unit = "") {
   svg.replaceChildren();
-  const W = svg.clientWidth || 500, H = 170, L = 40, R = 10, T = 8, B = 24;
+  const W = svg.clientWidth || 500, H = 170, R = 10, T = 8, B = 24;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const real = points.filter((p) => p.v != null);
   if (real.length < 2) return emptyNote(svg, W, H, "Not enough data yet");
@@ -122,6 +123,7 @@ export function lineChart(svg, points, color, fmt, unit = "") {
   if (hi === lo) { lo -= 1; hi += 1; }
   const floor0 = lo >= 0, pad = (hi - lo) * 0.1; lo -= pad; hi += pad;
   if (floor0 && lo < 0) lo = 0;
+  const L = Math.max(40, 12 + 6.3 * Math.max(...[0, 0.5, 1].map((f) => String(fmt(lo + (hi - lo) * f)).length)));
   const x = (t) => L + ((W - L - R) * (t - t0)) / (t1 - t0 || 1), y = (v) => T + (H - B - T) * (1 - (v - lo) / (hi - lo));
   for (const f of [0, 0.5, 1]) {
     const yy = T + (H - B - T) * (1 - f);

@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.16.1. Read this first when picking the project up.
+State as of release 0.16.2. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,13 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.16.2 adds
+
+Not seen on a real phone. The "awake" wording fix was not seen working in a browser (the tap readout could not be triggered in the test); it is a one-line change.
+- Night chart tap readout says "awake" instead of "awake sleep" (light and deep still say "light sleep" and "deep sleep").
+- Trend charts (bar and line) grow their left margin to fit the widest axis label, so times like "6:28 PM" are no longer cut off.
+- Known and unchanged: the Bedtime and Wake time charts scale to the data, so a few nights that differ by a couple of minutes look very uneven.
 
 ## 0.16.1 adds
 
