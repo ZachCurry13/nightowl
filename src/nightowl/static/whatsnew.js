@@ -2,6 +2,7 @@ import { make } from "./api.js";
 
 // Newest first. Plain words, no setup details. A test checks the first entry matches the running version, so add one with every release.
 export const NEWS = [
+  { v: "0.18.0", items: ["The night chart has a Restlessness panel (movement the sock reports), on Live, Night and shared nights.", "Behind the scenes: the diagnostics now list what the sock reported before each recent waking, so a \"he may be waking up\" notice can be checked against real nights first."] },
   { v: "0.17.0", items: ["The Live page is grouped: Right now, Tonight so far, Last night.", "The heart rate tile has a small line of the last half hour.", "While he is awake, the heart rate note no longer says above or below usual (that range is for sleep).", "The night chart now has three stacked panels (heart rate, oxygen, sleep) on one time axis, on Live, Night and shared nights.", "This What's new list."] },
   { v: "0.16.2", items: ["Tapping a night chart at an awake moment says \"awake\", not \"awake sleep\".", "Trend chart times are no longer cut off on the left."] },
   { v: "0.16.1", items: ["Position test: the countdown works, with a big timer, a beep and a buzz when it is time to move him, and 3 minutes per step by default."] },
