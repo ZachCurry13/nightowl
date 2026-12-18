@@ -2,7 +2,8 @@ import { barChart, lineChart, stripChart } from "./charts.js";
 import { attachEstimate, nightChart } from "./nightchart.js";
 import { marksCard } from "./markscard.js";
 import { $, api } from "./api.js";
-import { hm, num, clockOfNight, skinF, setSkinUnit } from "./format.js";
+import { hm, num, skinF, setSkinUnit } from "./format.js";
+import { scheduleCard } from "./schedulecard.js";
 import { notesCard, trendNotesCard } from "./notescard.js";
 import { gapsText } from "./gapscard.js";
 import { soundText } from "./soundtext.js";
@@ -113,16 +114,12 @@ async function loadTrends() {
   rhythmCard().then((c) => $("#trend-rhythm").replaceChildren(c)).catch(() => $("#trend-rhythm").replaceChildren());
   changesCard().then((c) => $("#trend-changes").replaceChildren(c)).catch(() => $("#trend-changes").replaceChildren());
   trendNotesCard(rows).then((c) => $("#trend-notes").replaceChildren(...(c ? [c] : []))).catch(() => $("#trend-notes").replaceChildren());
-  if (!used) return document.querySelectorAll("#trends svg").forEach((s) => s.replaceChildren());
+  if (!used) { $("#trend-schedule").replaceChildren(); return document.querySelectorAll("#trends svg").forEach((s) => s.replaceChildren()); }
   tile(sum, "Avg time asleep", hm(avg(pick("asleep_min"))), `${used} of ${rows.length} nights had enough data`);
   tile(sum, "Avg heart rate", num(avg(pick("avg_hr"))), "bpm", "heart");
   tile(sum, "Avg oxygen", num(avg(pick("avg_ox"))), "%", "oxygen");
   const open = (i) => { nightDate = rows[i].date; show("night"); };   // tap a bar to open that night
-  const range = (vals) => { const v = vals.filter((x) => x != null); return v.length ? Math.max(0, Math.floor((Math.min(...v) - 30) / 30) * 30) : 0; };
-  for (const [id, key] of [["bed", "bed_min"], ["wake", "wake_min"]]) {
-    const vals = pick(key);
-    barChart($("#chart-" + id), labels, vals, "--sleep-deep", clockOfNight, range(vals), open);
-  }
+  $("#trend-schedule").replaceChildren(scheduleCard(rows, open));
   barChart($("#chart-asleep"), labels, pick("asleep_min").map((m) => (m == null ? null : m / 60)), "--sleep-light", (v) => `${+v.toFixed(1)}h`, 0, open);
   const hrs = pick("avg_hr").filter((v) => v != null);
   const lo = hrs.length ? Math.max(0, Math.floor((Math.min(...hrs) - 10) / 10) * 10) : 0;
