@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.19.0. Read this first when picking the project up.
+State as of release 0.20.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,11 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.20.0 adds
+
+Not seen on a real phone or with real nights. Only checked with made-up data in a browser.
+- Trends: the Bedtime and Wake time bar charts (bars from the bottom made no sense for a clock time) are replaced by a Sleep schedule card (`static/schedulecard.js`): median bedtime and wake time of the last 14 good nights (at least 60 minutes covered), the spread of each (standard deviation in minutes), and one dot per night on a strip of 90 minutes either side of the usual (dots past that sit at the edge). Needs 3 nights. The existing rhythm card text is unchanged.
 
 ## 0.19.0 adds
 
