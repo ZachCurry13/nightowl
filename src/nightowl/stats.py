@@ -77,7 +77,8 @@ def summarize(rows: list[dict]) -> dict:
 
 
 def night(db, day: dt.date, tz) -> dict:
-    rows = db.between(*night_window(day, tz))
+    from . import feeding
+    rows = feeding.apply(db, db.between(*night_window(day, tz)))
     series = [{"t": r["ts"], "hr": r["hr"], "ox": r["ox"], "sleep": r["sleep"], "skin": r["skin"],
                "movement": r["movement"], "bp": r["bp"], "signal": r["signal"]} for r in rows]
     window = sleep_window(rows)
@@ -89,12 +90,12 @@ def night(db, day: dt.date, tz) -> dict:
 
 def trends(db, days: int, today: dt.date, tz) -> list[dict]:
     """One summary per night, oldest first, for the last `days` nights."""
-    from . import stretches
+    from . import feeding, stretches
     out = []
     for i in range(days - 1, -1, -1):
         day = today - dt.timedelta(days=i)
         start, end = night_window(day, tz)
-        rows = db.between(start, end)
+        rows = feeding.apply(db, db.between(start, end))
         window = sleep_window(rows)
         out.append({"date": day.isoformat(), **summarize(rows), "stretch": stretches.of(rows),
                     "bed_min": window and (window[0] - start) // 60, "wake_min": window and (window[1] - start) // 60})

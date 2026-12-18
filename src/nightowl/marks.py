@@ -1,7 +1,8 @@
-"""Notes about what really happened (rocking, asleep, woke, body position), to check the sock's state and NightOwl's own guess against."""
+"""Notes about what really happened (rocking, asleep, woke, feeding, body position, which foot the sock is on), to check the sock's state and NightOwl's own guess against."""
 import time
 
-KINDS = ("rocking", "asleep", "woke", "position")
+KINDS = ("rocking", "asleep", "woke", "position", "feeding", "fed", "foot")
+FEET = ("left", "right")
 POSITIONS = ("back", "left side", "right side", "tummy", "held")
 AGO = (0, 5, 10)   # minutes: a mark is often made a little after the fact
 
@@ -16,6 +17,9 @@ def add(db, kind, value, ago, now: float) -> dict:
     if kind == "position":
         if value not in POSITIONS:
             raise ValueError("Unknown position")
+    elif kind == "foot":
+        if value not in FEET:
+            raise ValueError("Choose left or right foot")
     else:
         value = ""
     if ago not in AGO:

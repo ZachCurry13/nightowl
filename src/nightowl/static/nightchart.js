@@ -1,5 +1,6 @@
 import { clock, css, el, emptyNote, label, linePath, MAX_GAP } from "./charts.js";
 import { enableReadout } from "./readout.js";
+import { markText } from "./markscard.js";
 
 // The server sends NightOwl's guess as one label per reading; put each on its point so filtering the series keeps them together.
 export const attachEstimate = (d) => (d.estimate && d.estimate.length === d.series.length ? { ...d, series: d.series.map((p, i) => ({ ...p, est: d.estimate[i] })) } : d);
@@ -56,7 +57,7 @@ export function nightChart(svg, data) {
   for (const m of data.marks || []) {   // notes made by hand
     if (m.ts < t0 || m.ts > t1 + 300) continue;   // a note made just now is a little after the newest reading
     const dot = el(svg, "circle", { cx: x(Math.min(m.ts, t1)), cy: slTop - 4, r: 4, fill: css("--main-button") });
-    el(dot, "title", {}, `${m.kind === "position" ? `on his ${m.value}` : m.kind} at ${clock(m.ts)}`);
+    el(dot, "title", {}, `${markText(m)} at ${clock(m.ts)}`);
   }
   const ticks = narrow ? 2 : 4;
   for (let k = 0; k <= ticks; k++) {

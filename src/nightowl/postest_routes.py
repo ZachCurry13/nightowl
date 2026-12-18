@@ -11,7 +11,7 @@ from .webcommon import CFG, STATUS, db_of, json_body, require_admin
 def _state(db, tz, now) -> dict:
     last = (pt.runs(db) or [None])[-1]
     return {"steps": pt.STEPS, "holds": pt.HOLDS, "now": now, "active": pt.active(db, now) is not None,
-            "default_foot": insights.foot_of(db, stats.current_night(now, tz)), "run": last, "analysis": pt.analyze(db, last) if last else None}
+            "default_foot": insights.foot_of(db, stats.current_night(now, tz), tz), "run": last, "analysis": pt.analyze(db, last) if last else None}
 
 
 async def get(request):

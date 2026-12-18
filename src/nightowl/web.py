@@ -6,7 +6,7 @@ import time
 
 from aiohttp import web
 
-from . import __version__, auth, cache, estimate, insights, marks, pages, restarts, stats
+from . import __version__, auth, cache, estimate, feeding, insights, marks, pages, restarts, stats
 from .api_routes import ROUTES
 from .secure import headers_mw
 from .ai_routes import PULLER
@@ -48,7 +48,7 @@ async def status(request):
         "test_running": st.fast_until > now,
         "backfill": st.backfill, "has_history": await asyncio.to_thread(db_of(request).has_history),
         "seconds_since_ok": None if st.last_ok is None else round(now - st.last_ok),
-        "latest": _label(latest), "estimate": await asyncio.to_thread(estimate.current, db, now),
+        "latest": _label(feeding.apply(db, [latest])[0] if latest else None), "estimate": await asyncio.to_thread(estimate.current, db, now),
         "latest_age": None if latest is None else round(now - latest["ts"]),
     })
 

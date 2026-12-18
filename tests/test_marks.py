@@ -79,3 +79,34 @@ class ScoringTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FeedingFootTest(unittest.TestCase):
+    def test_feeding_is_awake_until_done(self):
+        import tempfile, pathlib
+        from nightowl import feeding, marks
+        from nightowl.db import DB
+        with tempfile.TemporaryDirectory() as d:
+            db = DB(str(pathlib.Path(d) / "x.db"))
+            rows = [{"ts": 1000 + 60 * i, "sleep": 15} for i in range(30)]
+            marks.add(db, "feeding", "", 0, 1000 + 60 * 5)
+            marks.add(db, "fed", "", 0, 1000 + 60 * 10)
+            out = feeding.apply(db, rows)
+            self.assertEqual([r["sleep"] for r in out[:4]], [15] * 4)
+            self.assertEqual({r["sleep"] for r in out[5:11]}, {1})
+            self.assertEqual({r["sleep"] for r in out[12:]}, {15})
+            self.assertEqual(rows[6]["sleep"], 15)   # the input is not changed
+
+    def test_foot_tap_wins(self):
+        import datetime as dt, tempfile, pathlib
+        from nightowl import insights, marks, stats
+        from nightowl.db import DB
+        with tempfile.TemporaryDirectory() as d:
+            db = DB(str(pathlib.Path(d) / "x.db"))
+            tz, day = dt.timezone.utc, dt.date(2026, 12, 14)
+            date_rule = insights.foot_of(db, day, tz)
+            other = "right" if date_rule == "left" else "left"
+            db.run("INSERT INTO marks (ts, kind, value) VALUES (?, 'foot', ?)", (stats.night_window(day, tz)[0] + 3600, other))
+            self.assertEqual(insights.foot_of(db, day, tz), other)
+            with self.assertRaises(ValueError):
+                marks.add(db, "foot", "up", 0, 1.0)
