@@ -86,7 +86,7 @@ function extras(s) {
   const l = s.last_night;
   $("#t-last").textContent = l ? hm(l.asleep_min) : "—";
   $("#t-lastw").textContent = l ? String(l.wakings) : "—";
-  $("#s-last").textContent = l ? (l.wakings === 1 ? "waking" : "wakings") : "not enough readings";
+  $("#s-last").textContent = l ? `${l.wakings === 1 ? "waking" : "wakings"}${l.stretch ? ` · avg ${hm(l.stretch.avg_min)} between` : ""}` : "not enough readings";
 }
 
 // A small line of the last half hour of heart rate on the tile.

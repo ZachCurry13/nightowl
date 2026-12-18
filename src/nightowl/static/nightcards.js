@@ -25,6 +25,10 @@ export function nightCards(box, data) {
   const m = data.summary, s = data.series, tiles = make("div", "tiles");
   tile(tiles, "Time asleep", hm(m.asleep_min));
   tile(tiles, "Average heart rate", num(m.avg_hr), "bpm", "heart");
+  if (m.stretch) {
+    tile(tiles, "Sleep between wakings", hm(m.stretch.avg_min), `average of ${m.stretch.count} stretch${m.stretch.count === 1 ? "" : "es"}`);
+    tile(tiles, "Longest stretch", hm(m.stretch.longest_min));
+  }
   tile(tiles, "Average oxygen", num(m.avg_ox), "%", "oxygen");
   tile(tiles, "Lowest oxygen", num(m.min_ox), "%", "oxygen");
   const skins = s.map((p) => skinF(p.skin)).filter((v) => v != null);

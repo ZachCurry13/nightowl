@@ -2,6 +2,7 @@ import { make } from "./api.js";
 
 // Newest first. Plain words, no setup details. A test checks the first entry matches the running version, so add one with every release.
 export const NEWS = [
+  { v: "0.21.0", items: ["Sleep between wakings: the Night page shows the average and longest stretch he slept before waking, Trends has a chart of it per night, and Live (Last night) shows the average."] },
   { v: "0.20.0", items: ["Trends: the Bedtime and Wake time bar charts are replaced by one Sleep schedule card: when he is usually asleep, how much bedtime and wake time vary, and a dot for each night. Tap a dot to open that night."] },
   { v: "0.19.0", items: ["Live has a \"Note what's happening\" card: tap Rocking, Asleep, He woke or which way he is lying. It changes nothing by itself; it is how NightOwl learns how the sock reads him.", "NightOwl now makes its own asleep or awake guess. The Sleep tile says so when it disagrees with the sock, and the night chart shows it as a second strip. The sock's state is still the one used everywhere else.", "Your notes appear as dots on the night chart."] },
   { v: "0.18.0", items: ["The night chart has a Restlessness panel (movement the sock reports), on Live, Night and shared nights.", "Behind the scenes: the diagnostics now list what the sock reported before each recent waking, so a \"he may be waking up\" notice can be checked against real nights first."] },
