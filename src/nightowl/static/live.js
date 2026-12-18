@@ -1,7 +1,7 @@
 import { $, api, make } from "./api.js";
 import { ago, hm, num, skinF } from "./format.js";
 import { lineChart } from "./charts.js";
-import { nightChart } from "./nightchart.js";
+import { attachEstimate, nightChart } from "./nightchart.js";
 import { cyclesText } from "./cycles.js";
 import { saved } from "./store.js";
 
@@ -54,7 +54,8 @@ export function renderStatus(s, band, extra = "") {
   $("#s-ox").textContent = r && r.ox10 != null ? `10-min avg ${num(r.ox10)}` : "";
   const sn = r && r.sleep_name && r.sleep_name !== "unknown" ? r.sleep_name : null;
   $("#t-sleep").textContent = sn ? (sn === "awake" ? "Awake" : `${sn[0].toUpperCase()}${sn.slice(1)} sleep`) : "—";
-  $("#s-sleep").textContent = sn && s.run && s.run.minutes >= 1 ? `${s.run.minutes} min so far` : "";
+  const e = s.estimate, sockAsleep = sn && sn !== "awake", differs = e && e.state && sn && (e.state === "asleep") !== sockAsleep;
+  $("#s-sleep").textContent = [sn && s.run && s.run.minutes >= 1 ? `${s.run.minutes} min so far` : "", differs ? `NightOwl thinks ${e.state}${e.minutes >= 1 ? ` ${e.minutes} min` : ""}` : ""].filter(Boolean).join(" · ");
   $("#t-bat").textContent = r && r.battery != null ? `${num(r.battery)}%` : "—";
   $("#s-bat").textContent = r ? (r.charging > 0 ? "on the charger" : "off the charger") : "";
   extras(s);
@@ -125,7 +126,7 @@ let first = true;
 export async function refreshLive() {
   if (first) { first = false; const e = saved.get("live"); if (e) paintSaved(e, false); }
   try {
-    const [s, night] = await Promise.all([api("/api/status"), api("/api/night")]);
+    const [s, rawNight] = await Promise.all([api("/api/status"), api("/api/night")]), night = attachEstimate(rawNight);
     document.getElementById("version").textContent = s.version ? `NightOwl ${s.version} · What's new` : "";
     renderStatus(s, bandNow(night));
     drawTonight(s, night);

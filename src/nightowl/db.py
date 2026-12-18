@@ -43,6 +43,9 @@ CREATE TABLE IF NOT EXISTS notices (   -- the bell: what NightOwl noticed
 CREATE TABLE IF NOT EXISTS sessions (   -- stay-signed-in: only a hash of each login cookie, and when it ends
   h TEXT PRIMARY KEY, exp REAL NOT NULL
 );
+CREATE TABLE IF NOT EXISTS marks (   -- what really happened, noted by hand: rocking, asleep, woke, body position
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS tests (   -- signal tests: one place, one time window
   id INTEGER PRIMARY KEY AUTOINCREMENT, location TEXT NOT NULL,
   start_ts INTEGER NOT NULL, end_ts INTEGER NOT NULL, stopped INTEGER NOT NULL DEFAULT 0

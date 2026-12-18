@@ -1,12 +1,15 @@
 import { clock, css, el, emptyNote, label, linePath, MAX_GAP } from "./charts.js";
 import { enableReadout } from "./readout.js";
 
+// The server sends NightOwl's guess as one label per reading; put each on its point so filtering the series keeps them together.
+export const attachEstimate = (d) => (d.estimate && d.estimate.length === d.series.length ? { ...d, series: d.series.map((p, i) => ({ ...p, est: d.estimate[i] })) } : d);
+
 // Tonight and Night: stacked panels on one time axis (heart rate with his usual asleep range, oxygen, restlessness, sleep state), so no two lines share a scale.
 export function nightChart(svg, data) {
   svg.replaceChildren();
   const W = svg.clientWidth || 1000, narrow = W < 560, L = narrow ? 34 : 44, R = 10, T = 8;
   const mvs = data.series.map((p) => p.movement).filter((v) => v != null), mvOn = mvs.length > 0, extra = mvOn ? 74 : 0;   // the restlessness panel only appears when the sock sent movement
-  const hrTop = 26, hrBot = 126, oxTop = 156, oxBot = 200, mvTop = 230, mvBot = 274, slTop = 230 + extra, slBot = 248 + extra, H = 272 + extra;   // each panel: title row, then plot
+  const hrTop = 26, hrBot = 126, oxTop = 156, oxBot = 200, mvTop = 230, mvBot = 274, slTop = 230 + extra, slBot = 248 + extra, estOn = data.series.some((p) => p.est), H = 272 + extra + (estOn ? 20 : 0);   // each panel: title row, then plot
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const s = data.series;
   if (s.length < 2) return emptyNote(svg, W, H, "No readings for this night");
@@ -35,12 +38,25 @@ export function nightChart(svg, data) {
     for (const [y, v] of [[mvTop, mvHi], [mvBot, 0]]) { grid(y); label(svg, L - 6, y + 4, "end", `${v}`); }
     el(svg, "path", { d: linePath(s.map((p) => ({ t: p.t, v: p.movement })), x, yMv), fill: "none", stroke: css("--movement"), "stroke-width": 1.6, "stroke-linejoin": "round" });
   }
-  label(svg, L, slTop - 8, "start", "Sleep", 12);
+  if (!estOn) label(svg, L, slTop - 8, "start", "Sleep", 12);
   const colors = { awake: "--sleep-awake", light: "--sleep-light", deep: "--sleep-deep" };
   for (let i = 0; i < s.length - 1; i++) {
     const name = data.sleep_names[String(s[i].sleep)];
     if (!colors[name] || s[i + 1].t - s[i].t > MAX_GAP) continue;
     el(svg, "rect", { x: x(s[i].t), y: slTop, width: x(s[i + 1].t) - x(s[i].t) + 0.5, height: slBot - slTop, fill: css(colors[name]) });
+  }
+  if (estOn) {
+    const gc = { asleep: "--sleep-light", awake: "--sleep-awake" };
+    for (let i = 0; i < s.length - 1; i++) {
+      if (!gc[s[i].est] || s[i + 1].t - s[i].t > MAX_GAP) continue;
+      el(svg, "rect", { x: x(s[i].t), y: slBot + 4, width: x(s[i + 1].t) - x(s[i].t) + 0.5, height: 10, fill: css(gc[s[i].est]) });
+    }
+    label(svg, L, slTop - 8, "start", "Sleep: sock above, NightOwl's guess below", 12);
+  }
+  for (const m of data.marks || []) {   // notes made by hand
+    if (m.ts < t0 || m.ts > t1 + 300) continue;   // a note made just now is a little after the newest reading
+    const dot = el(svg, "circle", { cx: x(Math.min(m.ts, t1)), cy: slTop - 4, r: 4, fill: css("--main-button") });
+    el(dot, "title", {}, `${m.kind === "position" ? `on his ${m.value}` : m.kind} at ${clock(m.ts)}`);
   }
   const ticks = narrow ? 2 : 4;
   for (let k = 0; k <= ticks; k++) {
@@ -49,6 +65,6 @@ export function nightChart(svg, data) {
   }
   const names = data.sleep_names || {};
   enableReadout(svg, { W, L, R, T: hrTop, H, B: H - slBot, t0, t1 }, s, (p) => [
-    p.hr == null ? "no heart rate" : `${Math.round(p.hr)} bpm`, p.ox == null ? "no oxygen" : `${Math.round(p.ox)}% oxygen`, ...(p.movement == null ? [] : [`restlessness ${Math.round(p.movement)}`]),
+    p.hr == null ? "no heart rate" : `${Math.round(p.hr)} bpm`, p.ox == null ? "no oxygen" : `${Math.round(p.ox)}% oxygen`, ...(p.movement == null ? [] : [`restlessness ${Math.round(p.movement)}`]), ...(p.est ? [`NightOwl guess: ${p.est}`] : []),
     names[String(p.sleep)] === "unknown" ? "sleep state not reported" : names[String(p.sleep)] === "awake" ? "awake" : names[String(p.sleep)] ? `${names[String(p.sleep)]} sleep` : ""].filter(Boolean));
 }

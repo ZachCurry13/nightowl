@@ -6,7 +6,7 @@ import time
 
 from aiohttp import web
 
-from . import changes, charger, fieldactivity, insights, keys, notes, positiontest, prewake, reports, restarts, rhythm, signal_test, stalls, stats
+from . import changes, charger, fieldactivity, insights, keys, marks, notes, positiontest, prewake, reports, restarts, rhythm, scoring, signal_test, stalls, stats
 from .auth import LOGINS
 from .secure import client_ip
 from .webcommon import CFG, STARTED, STATUS, db_of, json_body, require_admin
@@ -76,6 +76,8 @@ def _diagnostics(request) -> dict:
     out["field_activity"] = fieldactivity.activity(db, now)   # how often each sock field changes (last 12 hours)
     out["position_tests"] = [positiontest.analyze(db, r) for r in positiontest.runs(db)[-3:]]
     out["charger"] = charger.settings(db)
+    out["marks"] = marks.recent(db, 60)   # what really happened, noted by hand (newest first)
+    out["sleep_scores"] = scoring.scores(db, now)   # the sock and the NightOwl guess against the marks
     out["pre_waking"] = prewake.summary(db, now)   # the 30 minutes before each recent waking
     out["stalls"] = stalls.load(db)[-30:]   # when Owlet stopped sending new readings (unix seconds)
     out["restarts"] = restarts.recent(db, 20)   # when NightOwl started, newest last (unix seconds)
