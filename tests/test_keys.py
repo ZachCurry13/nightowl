@@ -73,6 +73,7 @@ class KeyRouteTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(r.status, 200)
         text = await r.text()
         self.assertIn("slow chart", text)
+        self.assertIn("pre_waking", text)
         for secret in ("owlet-secret-pw", "me@example.com", key):
             self.assertNotIn(secret, text)
         self.assertEqual((await self.anon.get("/api/access/diagnostics")).status, 401)

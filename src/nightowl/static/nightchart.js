@@ -1,11 +1,12 @@
 import { clock, css, el, emptyNote, label, linePath, MAX_GAP } from "./charts.js";
 import { enableReadout } from "./readout.js";
 
-// Tonight and Night: three stacked panels on one time axis (heart rate with his usual asleep range, oxygen, sleep state), so no two lines share a scale.
+// Tonight and Night: stacked panels on one time axis (heart rate with his usual asleep range, oxygen, restlessness, sleep state), so no two lines share a scale.
 export function nightChart(svg, data) {
   svg.replaceChildren();
   const W = svg.clientWidth || 1000, narrow = W < 560, L = narrow ? 34 : 44, R = 10, T = 8;
-  const hrTop = 26, hrBot = 126, oxTop = 156, oxBot = 200, slTop = 230, slBot = 248, H = 272;   // each panel: title row, then plot
+  const mvs = data.series.map((p) => p.movement).filter((v) => v != null), mvOn = mvs.length > 0, extra = mvOn ? 74 : 0;   // the restlessness panel only appears when the sock sent movement
+  const hrTop = 26, hrBot = 126, oxTop = 156, oxBot = 200, mvTop = 230, mvBot = 274, slTop = 230 + extra, slBot = 248 + extra, H = 272 + extra;   // each panel: title row, then plot
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
   const s = data.series;
   if (s.length < 2) return emptyNote(svg, W, H, "No readings for this night");
@@ -28,6 +29,12 @@ export function nightChart(svg, data) {
   for (const [y, v] of [[oxTop, 100], [oxBot, oxLo]]) { grid(y); label(svg, L - 6, y + 4, "end", `${v}`); }
   el(svg, "path", { d: linePath(s.map((p) => ({ t: p.t, v: p.ox })), x, yOx), fill: "none", stroke: css("--line-oxygen"), "stroke-width": 2, "stroke-linejoin": "round" });
 
+  if (mvOn) {
+    const mvHi = Math.max(10, Math.ceil(Math.max(...mvs) / 10) * 10), yMv = (v) => mvBot - (mvBot - mvTop) * (v / mvHi);
+    label(svg, L, mvTop - 8, "start", "Restlessness", 12);
+    for (const [y, v] of [[mvTop, mvHi], [mvBot, 0]]) { grid(y); label(svg, L - 6, y + 4, "end", `${v}`); }
+    el(svg, "path", { d: linePath(s.map((p) => ({ t: p.t, v: p.movement })), x, yMv), fill: "none", stroke: css("--movement"), "stroke-width": 1.6, "stroke-linejoin": "round" });
+  }
   label(svg, L, slTop - 8, "start", "Sleep", 12);
   const colors = { awake: "--sleep-awake", light: "--sleep-light", deep: "--sleep-deep" };
   for (let i = 0; i < s.length - 1; i++) {
@@ -42,6 +49,6 @@ export function nightChart(svg, data) {
   }
   const names = data.sleep_names || {};
   enableReadout(svg, { W, L, R, T: hrTop, H, B: H - slBot, t0, t1 }, s, (p) => [
-    p.hr == null ? "no heart rate" : `${Math.round(p.hr)} bpm`, p.ox == null ? "no oxygen" : `${Math.round(p.ox)}% oxygen`,
+    p.hr == null ? "no heart rate" : `${Math.round(p.hr)} bpm`, p.ox == null ? "no oxygen" : `${Math.round(p.ox)}% oxygen`, ...(p.movement == null ? [] : [`restlessness ${Math.round(p.movement)}`]),
     names[String(p.sleep)] === "unknown" ? "sleep state not reported" : names[String(p.sleep)] === "awake" ? "awake" : names[String(p.sleep)] ? `${names[String(p.sleep)]} sleep` : ""].filter(Boolean));
 }

@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.17.0. Read this first when picking the project up.
+State as of release 0.18.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,14 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.18.0 adds
+
+Not seen on a real phone. The pre-waking list has not been looked at with real nights yet.
+- Night chart gets a fourth panel, Restlessness (the sock's `movement`), between oxygen and sleep. It only appears when the night has movement values. Also shown on shared nights, and the tap readout lists it.
+- Diagnostics gain `pre_waking` (`prewake.py`): for up to 20 wakings in the last 14 days, the 30 minutes before each as `[seconds before, hr, movement, sleep code]` plus the hour before that (median hr, mean movement). A waking needs at least 10 asleep readings in its lead window. Purpose: look at real nights before building a "he may be waking up" notice. That notice does not exist yet; if built it ships switched off and logs each notice and whether he woke within 15 minutes.
+- `liveinfo.waking_spans` now holds the waking logic; `wakings` counts it (same result as before).
+- Open idea, not built: reconcile the sock saying awake while he is being rocked asleep (a "rocked" note that is compared with the sock's state).
 
 ## 0.17.0 adds
 

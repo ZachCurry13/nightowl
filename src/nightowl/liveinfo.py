@@ -41,9 +41,9 @@ def run_of(rows: list[dict], same) -> int:
     return round((rows[-1]["ts"] - start) / 60)
 
 
-def wakings(rows: list[dict]) -> int:
-    """Awake stretches of WAKING_S or more that come after sleep."""
-    count, seen_sleep, start, prev = 0, False, None, None
+def waking_spans(rows: list[dict]) -> list[tuple[int, int]]:
+    """(start, end) of each awake stretch of WAKING_S or more that comes after sleep."""
+    spans, seen_sleep, start, prev = [], False, None, None
     for r in rows + [None]:
         awake = r is not None and r["sleep"] == 1 and (prev is None or r["ts"] - prev <= stats.MAX_GAP)
         if awake:
@@ -51,13 +51,18 @@ def wakings(rows: list[dict]) -> int:
             prev = r["ts"]
             continue
         if start is not None and seen_sleep and prev - start >= WAKING_S:
-            count += 1
+            spans.append((start, prev))
         start, prev = None, None
         if r is not None:
             seen_sleep = seen_sleep or r["sleep"] in stats.ASLEEP
             if r["sleep"] == 1:   # a new awake stretch begins after a hole
                 start = prev = r["ts"]
-    return count
+    return spans
+
+
+def wakings(rows: list[dict]) -> int:
+    """Awake stretches of WAKING_S or more that come after sleep."""
+    return len(waking_spans(rows))
 
 
 def since_awake(rows: list[dict]) -> int | None:
