@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.20.0. Read this first when picking the project up.
+State as of release 0.21.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,11 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.21.0 adds
+
+Not checked against real nights; the 3-minute waking rule (`liveinfo.WAKING_S`) is a guess.
+- `stretches.py`: asleep minutes in each stretch between bedtime and wake time, cut at each waking (same rule as Live). Gives count, average, longest. Added as `stretch` to night summary, trends rows and Live `last_night`; shown on Night tiles, a Trends chart and the Live Last night card.
 
 ## 0.20.0 adds
 

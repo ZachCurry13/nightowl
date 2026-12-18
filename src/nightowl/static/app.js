@@ -121,6 +121,7 @@ async function loadTrends() {
   const open = (i) => { nightDate = rows[i].date; show("night"); };   // tap a bar to open that night
   $("#trend-schedule").replaceChildren(scheduleCard(rows, open));
   barChart($("#chart-asleep"), labels, pick("asleep_min").map((m) => (m == null ? null : m / 60)), "--sleep-light", (v) => `${+v.toFixed(1)}h`, 0, open);
+  barChart($("#chart-stretch"), labels, rows.map((r, i) => (good[i] && r.stretch ? r.stretch.avg_min / 60 : null)), "--sleep-deep", (v) => `${+v.toFixed(1)}h`, 0, open);
   const hrs = pick("avg_hr").filter((v) => v != null);
   const lo = hrs.length ? Math.max(0, Math.floor((Math.min(...hrs) - 10) / 10) * 10) : 0;
   barChart($("#chart-avghr"), labels, pick("avg_hr"), "--line-heart", (v) => v.toFixed(0), lo, open);

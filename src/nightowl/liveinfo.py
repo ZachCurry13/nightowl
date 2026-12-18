@@ -132,7 +132,8 @@ def last_night(db, now: float, tz) -> dict | None:
     rows = db.between(*stats.night_window(day, tz))
     if stats.covered_minutes(rows) < 120:
         return None
-    return {"date": day.isoformat(), "asleep_min": stats.asleep_minutes(rows), "wakings": wakings(rows)}
+    from . import stretches
+    return {"date": day.isoformat(), "asleep_min": stats.asleep_minutes(rows), "wakings": wakings(rows), "stretch": stretches.of(rows)}
 
 
 def _avg10(sess: list[dict], now: float) -> int | None:
