@@ -1,5 +1,6 @@
 import { barChart, lineChart, stripChart } from "./charts.js";
-import { nightChart } from "./nightchart.js";
+import { attachEstimate, nightChart } from "./nightchart.js";
+import { marksCard } from "./markscard.js";
 import { $, api } from "./api.js";
 import { hm, num, clockOfNight, skinF, setSkinUnit } from "./format.js";
 import { notesCard, trendNotesCard } from "./notescard.js";
@@ -63,7 +64,7 @@ async function showCompare(date) {
 const SOUND_NAMES = { white: "white noise", pink: "pink noise", brown: "brown noise", fan: "fan", ocean: "ocean", rain: "rain", heartbeat: "heartbeat", custom: "your file" };
 
 async function loadNight(date) {
-  const data = await api("/api/night" + (date ? `?date=${date}` : ""));
+  const data = attachEstimate(await api("/api/night" + (date ? `?date=${date}` : "")));
   nightDate = data.date;
   $("#date").value = nightDate;
   $("#next").disabled = nightDate >= new Date().toLocaleDateString("en-CA");
@@ -133,6 +134,7 @@ const loaders = { live: refreshLive, night: () => loadNight(nightDate), trends: 
 let tab = "live";
 setupBell();
 watchForUpdates();
+$("#marks-card").append(marksCard());
 announce(document.querySelector('meta[name="nightowl-version"]')?.content);
 document.getElementById("version").onclick = openNews;
 document.getElementById("version").onkeydown = (e) => { if (e.key === "Enter") openNews(); };

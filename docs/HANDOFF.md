@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.18.0. Read this first when picking the project up.
+State as of release 0.19.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,15 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.19.0 adds
+
+Not seen on a real phone. NOT known: whether the estimate is any better than the sock's state. Its numbers are untuned guesses and nothing has been scored against real marks yet.
+- Live "Note what's happening" card (`static/markscard.js`, `mark_routes.py`, `marks.py`, table `marks`): Rocking him, Asleep now, He woke, and a body position (back, left side, right side, tummy, held), each "just now", 5 or 10 minutes ago, with Undo last. Marks change nothing by themselves. They show as dots on the night chart and in diagnostics (`marks`).
+- NightOwl's own guess (`estimate.py`): moving is awake; asleep needs calm movement and a heart rate nearer his asleep level than his awake level (levels are weekly medians of the sock's own readings, needs 30 calm asleep readings); the sock's "awake" is overridden only after 5 calm, low-heart-rate readings in a row. It is shown on the Sleep tile only when it disagrees with the sock, and as a second strip under the sleep strip. It changes no totals, wakings, alerts, sound, events or MQTT. The existing stricter check in `settled.py` is separate and unchanged.
+- Scoring (`scoring.py`, diagnostics `sleep_scores`): for each Asleep and Woke mark in the last 30 days, minutes until the sock and the guess agreed (null if not within an hour; 0 means it already said so), and for each position mark the sock position codes (`bp`) seen 1 to 4 minutes later. Read it with an access key after some days of marks.
+- The night chart's cache now also watches `marks_rev` (changed on every mark). The estimate uses today's levels even for older nights.
+- Next stages (not built): use the scores to tune or learn, then an optional setting (off by default) to use the guess as the main state.
 
 ## 0.18.0 adds
 

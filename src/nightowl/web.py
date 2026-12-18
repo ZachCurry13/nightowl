@@ -6,7 +6,7 @@ import time
 
 from aiohttp import web
 
-from . import __version__, auth, cache, insights, pages, restarts, stats
+from . import __version__, auth, cache, estimate, insights, marks, pages, restarts, stats
 from .api_routes import ROUTES
 from .secure import headers_mw
 from .ai_routes import PULLER
@@ -24,6 +24,7 @@ from .share_routes import ROUTES as SHARE_ROUTES
 from . import liveinfo, room, soundlog, sound_routes
 from .postest_routes import ROUTES as POSTEST_ROUTES
 from .charger_routes import ROUTES as CHARGER_ROUTES
+from .mark_routes import ROUTES as MARK_ROUTES
 from .room_routes import ROUTES as ROOM_ROUTES
 from .pack_routes import ROUTES as PACK_ROUTES
 from .stats import SLEEP_NAMES
@@ -47,7 +48,7 @@ async def status(request):
         "test_running": st.fast_until > now,
         "backfill": st.backfill, "has_history": await asyncio.to_thread(db_of(request).has_history),
         "seconds_since_ok": None if st.last_ok is None else round(now - st.last_ok),
-        "latest": _label(latest),
+        "latest": _label(latest), "estimate": await asyncio.to_thread(estimate.current, db, now),
         "latest_age": None if latest is None else round(now - latest["ts"]),
     })
 
@@ -68,12 +69,14 @@ async def night(request):
         data["gaps"] = restarts.gaps([p["t"] for p in data["series"]], restarts.recent(db, 100))
         data["sound"] = soundlog.within(db, *start_end)
         data["room"] = room.text(db, day.isoformat())
+        data["estimate"] = estimate.label_rows(db.between(*start_end), estimate.levels(db, time.time()))   # one label per series point, same readings
+        data["marks"] = marks.between(db, *start_end)
         return data
 
     # the usual-range band looks 14 nights back, so the cached copy covers that span too
     text = await asyncio.to_thread(request.app[cache.CACHE].get_json, db, ("night", day), start_end[0] - 14 * 86400, start_end[1],
                                    compute, (db.get_meta("bp_labels") or "") + (db.get_meta("restarts") or "") + (db.get_meta("sound_log") or "")
-                                   + (db.get_meta("room_lo") or "") + (db.get_meta("room_hi") or "") + (db.get_meta(f"room_{day.isoformat()}") or ""))
+                                   + (db.get_meta("marks_rev") or "") + (db.get_meta("room_lo") or "") + (db.get_meta("room_hi") or "") + (db.get_meta(f"room_{day.isoformat()}") or ""))
     return cache.json_response(text)
 
 
@@ -120,7 +123,7 @@ def make_app(cfg, db, status_obj, started: float = 0.0) -> web.Application:
     app.add_routes([
         web.get("/", index), web.get("/api/status", status),
         web.get("/api/night", night), web.get("/api/trends", trends),
-        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *AI_ROUTES, *EXTRA_ROUTES, *NUDGE_ROUTES, *PUSH_ROUTES, *EVENT_ROUTES, *sound_routes.ROUTES, *PACK_ROUTES, *ROOM_ROUTES, *POSTEST_ROUTES, *CHARGER_ROUTES, *BACKUP_ROUTES, *SESSION_ROUTES, web.get("/sw.js", service_worker), *auth.ROUTES,
+        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *AI_ROUTES, *EXTRA_ROUTES, *NUDGE_ROUTES, *PUSH_ROUTES, *EVENT_ROUTES, *sound_routes.ROUTES, *PACK_ROUTES, *ROOM_ROUTES, *POSTEST_ROUTES, *CHARGER_ROUTES, *MARK_ROUTES, *BACKUP_ROUTES, *SESSION_ROUTES, web.get("/sw.js", service_worker), *auth.ROUTES,
         web.static(f"/static/v/{__version__}/", pages.STATIC), web.static("/static/", pages.STATIC), web.static(f"/themes/v/{__version__}/", pages.THEMES), web.static("/themes/", pages.THEMES),
     ])
     return app
