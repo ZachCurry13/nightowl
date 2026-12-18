@@ -3,11 +3,15 @@ is compared with the position code (bp) and the other fields. Nothing is labeled
 import json
 from collections import Counter
 
-STEPS = ("On his back", "On his left side", "On his right side", "On his stomach (held, awake)", "Held upright at 45° on a chest", "On his back again")
+STEPS = ("On his back", "On his left side", "On his right side", "On his stomach (held, awake)", "Held upright at 45° on a chest", "On his back again",
+         "On his left side again", "On his right side again")
 HOLDS = (60, 90, 120, 180, 240)   # seconds per step   # 60 is still accepted but the screen offers 90 and up: the sock reports about once a minute
-SETTLE = 15             # seconds at the start of a step that are ignored while he is moved
+SETTLE = 45             # seconds at the start of a step that are ignored: the sock took 12 to 70 s to react after a move in the first real test
+MOVE_MAX = 10           # readings with more movement than this are left out (code 1 went with movement, not position)
+MIN_READINGS = 4        # fewer calm readings than this in a step is "too few", not a result
+CLEAR_SHARE = 0.6
 SLACK = 30              # a reading stamped just after the step ended still counts
-MAXRUN = 40 * 60        # a test is abandoned after this long
+MAXRUN = 60 * 60        # a test is abandoned after this long
 KEEP = 10
 META = "postest_runs"
 
@@ -88,7 +92,8 @@ def analyze_step(db, step, hold) -> dict:
     before = [r for r in db.between(t0 - 180, t0 + 1)][-1:]
     rows = db.between(t0 + 1, t0 + hold + SLACK + 1)
     settled = [r for r in rows if r["ts"] >= t0 + SETTLE] or rows
-    codes = Counter(r["bp"] for r in settled if r["bp"] is not None)
+    calm = [r for r in settled if (r.get("movement") or 0) <= MOVE_MAX]
+    codes = Counter(r["bp"] for r in calm if r["bp"] is not None)
     top = codes.most_common(1)
     n = sum(codes.values())
     base = _vitals(before[0]) if before else {}
@@ -100,7 +105,9 @@ def analyze_step(db, step, hold) -> dict:
     bp_change = next((r["ts"] - t0 for r in rows if before and r["bp"] != before[0]["bp"]), None)
     return {"name": step["name"], "readings": len(rows), "codes": {str(k): v for k, v in codes.most_common()},
             "top": top[0][0] if top else None, "share": round(top[0][1] / n, 2) if n else None,
-            "clear": bool(top) and n >= 2 and top[0][1] / n >= 0.7, "code_before": before[0]["bp"] if before else None,
+            "calm": n, "moving": len(settled) - len(calm),
+            "enough": n >= MIN_READINGS,
+            "clear": n >= MIN_READINGS and top[0][1] / n >= CLEAR_SHARE, "code_before": before[0]["bp"] if before else None,
             "code_changed_after_s": bp_change, "fields_changed_after_s": dict(sorted(first.items(), key=lambda kv: kv[1]))}
 
 
@@ -108,5 +115,9 @@ def analyze(db, run: dict) -> dict:
     steps = [analyze_step(db, s, run["hold"]) for s in run["steps"] if s["start"]]
     clear = [s for s in steps if s["clear"]]
     tops = Counter(s["top"] for s in clear)
-    return {"started": run["started"], "foot": run["foot"], "hold": run["hold"], "ended": run["ended"], "steps": steps,
+    # the same position twice should give the same code: that is the first thing to check
+    tops = {s["name"]: s["top"] for s in clear}
+    repeats = {s["name"][:-6]: [tops[s["name"][:-6]], tops[s["name"]]] for s in clear if s["name"].endswith(" again") and s["name"][:-6] in tops}
+    tops = Counter(s["top"] for s in clear)
+    return {"started": run["started"], "foot": run["foot"], "hold": run["hold"], "ended": run["ended"], "steps": steps, "repeats": repeats,
             "codes_shared_by_steps": {str(c): [s["name"] for s in clear if s["top"] == c] for c, n in tops.items() if n > 1}}

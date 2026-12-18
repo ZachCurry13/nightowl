@@ -10,18 +10,20 @@ export function postestCard() {
   function results(a) {
     if (!a || !a.steps.length) return null;
     const out = make("div", "");
-    out.append(say(`Last test: ${a.foot} foot, ${a.hold} s per step. First ${15} s of each step is ignored while he is moved.`));
+    out.append(say(`Last test: ${a.foot} foot, ${a.hold} s per step. First ${45} s of each step, and any moving readings, are ignored.`));
     const tbl = make("table", ""), head = make("tr", "");
     for (const h of ["Step", "Readings", "Codes (count)", "Code changed after"]) head.append(make("th", "", h));
     tbl.append(head);
     for (const s of a.steps) {
       const tr = make("tr", ""), codes = Object.entries(s.codes).map(([c, n]) => `${c}×${n}`).join(", ") || "none";
-      tr.append(make("td", "", s.name), make("td", "", String(s.readings)), make("td", "", codes + (s.clear ? " (clear)" : "")), make("td", "", s.code_changed_after_s == null ? "no change" : `${s.code_changed_after_s} s`));
+      tr.append(make("td", "", s.name), make("td", "", String(s.readings)), make("td", "", codes + (s.clear ? " (clear)" : !s.enough ? " (too few calm readings)" : "")), make("td", "", s.code_changed_after_s == null ? "no change" : `${s.code_changed_after_s} s`));
       tbl.append(tr);
     }
     out.append(tbl);
     const shared = Object.entries(a.codes_shared_by_steps);
     out.append(say(shared.length ? shared.map(([c, n]) => `Code ${c} was the clear code in: ${n.join(", ")}.`).join(" ") : "No code was clear in more than one step yet."));
+    const rep = Object.entries(a.repeats || {});
+    if (rep.length) out.append(say(rep.map(([name, [x, y]]) => `${name}, twice: ${x === y ? `same code (${x})` : `different codes (${x} then ${y})`}.`).join(" ")));
     out.append(say("This does not label anything. Ask Claude to compare it with the field changes, or label a code on the position card once it is clear."));
     return out;
   }
@@ -54,7 +56,7 @@ export function postestCard() {
       kids.push(say("Run this when he is awake and someone is holding him. Tap Start and he is already in the first position. You get a beep, a buzz and a big message when it is time to move him."));
       const foot = make("select", ""), hold = make("select", "");
       for (const f of ["left", "right"]) foot.append(new Option(`Sock on his ${f} foot`, f, false, f === d.default_foot));
-      for (const h of d.holds.filter((x) => x >= 90)) hold.append(new Option(`${h >= 120 ? h / 60 + " minutes" : h + " seconds"} per step`, h, false, h === 180));
+      for (const h of d.holds.filter((x) => x >= 120)) hold.append(new Option(`${h >= 120 ? h / 60 + " minutes" : h + " seconds"} per step`, h, false, h === 180));
       const go = make("button", "primary", "Start test: he is in the first position");
       go.onclick = () => { unlock(); api("/api/postest", { action: "start", foot: foot.value, hold: Number(hold.value) }).then(() => post({ action: "ready" })).catch((e) => alert(e.message)); };
       kids.push(foot, hold, go);
