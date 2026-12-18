@@ -46,22 +46,37 @@ class PositionTestTests(unittest.TestCase):
         self.assertEqual([s["start"] for s in run["steps"][:3]], [1010, 1080, None])
 
     def test_a_clear_code_and_the_time_it_changed_are_found(self):
-        pt.start(self.db, self.st, "left", 60, 1000)
+        pt.start(self.db, self.st, "left", 180, 1000)
         pt.ready(self.db, 1100)
-        rows = [reading(1090, 4, mv=0), reading(1105, 4, mv=0), reading(1125, 7, mv=3), reading(1140, 7, mv=3), reading(1155, 7, mv=3)]
+        rows = [reading(1090, 4, mv=0), reading(1105, 4, mv=0)] + [reading(1150 + 30 * i, 7, mv=3) for i in range(6)]
         self.db.insert_many([{**r} for r in rows])
-        a = pt.analyze(self.db, pt.runs(self.db)[-1])
-        s = a["steps"][0]
-        self.assertEqual((s["top"], s["clear"], s["code_before"]), (7, True, 4))      # first 15 s ignored
-        self.assertEqual(s["code_changed_after_s"], 25)
-        self.assertEqual(s["fields_changed_after_s"].get("mv"), 25)
+        s = pt.analyze(self.db, pt.runs(self.db)[-1])["steps"][0]
+        self.assertEqual((s["top"], s["clear"], s["code_before"]), (7, True, 4))      # first 45 s ignored
+        self.assertEqual(s["code_changed_after_s"], 50)
+        self.assertEqual(s["fields_changed_after_s"].get("mv"), 50)
         self.assertNotIn("hr", s["fields_changed_after_s"])
 
     def test_a_mixed_step_is_not_called_clear(self):
-        pt.start(self.db, self.st, "left", 60, 1000)
+        pt.start(self.db, self.st, "left", 180, 1000)
         pt.ready(self.db, 1100)
-        self.db.insert_many([reading(1120 + i * 10, c) for i, c in enumerate([1, 4, 1, 4, 11])])
+        self.db.insert_many([reading(1150 + i * 30, c) for i, c in enumerate([1, 4, 1, 4, 11, 4])])
         self.assertFalse(pt.analyze(self.db, pt.runs(self.db)[-1])["steps"][0]["clear"])
+
+    def test_moving_readings_and_too_few_readings_do_not_count(self):
+        pt.start(self.db, self.st, "left", 180, 1000)
+        pt.ready(self.db, 1100)
+        self.db.insert_many([{**reading(1150 + i * 30, 1), "movement": 40} for i in range(4)] + [reading(1290, 6), reading(1300, 6)])
+        s = pt.analyze(self.db, pt.runs(self.db)[-1])["steps"][0]
+        self.assertEqual((s["codes"], s["moving"], s["clear"]), ({"6": 2}, 4, False))   # code 1 was movement; two calm readings are too few
+
+    def test_the_same_position_twice_is_compared(self):
+        pt.start(self.db, self.st, "right", 120, 1000)
+        run = pt.runs(self.db)[-1]
+        for i, name in ((0, "On his back"), (5, "On his back again")):
+            run["steps"][i]["start"] = 1000 + 1000 * i
+        pt._save(self.db, [run])
+        self.db.insert_many([reading(1050 + 20 * i, 4) for i in range(6)] + [reading(6050 + 20 * i, 4) for i in range(6)])
+        self.assertEqual(pt.analyze(self.db, pt.runs(self.db)[-1])["repeats"], {"On his back": [4, 4]})
 
 
 class ActivityAndFootTests(unittest.TestCase):

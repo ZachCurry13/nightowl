@@ -64,9 +64,14 @@ def set_label(db, code: int, label: str) -> dict:
     return labels
 
 
-def foot_of(db, night: dt.date) -> str:
-    """Which foot the sock was on for a night: a "left foot" / "right foot" tag on the night note wins, else odd calendar days are left and even days right
-    (the date the night starts on)."""
+def foot_of(db, night: dt.date, tz=None) -> str:
+    """Which foot the sock was on for a night: the newest "sock on" tap during that night (noon to noon) wins, then a "left foot" / "right foot" tag
+    on the night note, else odd calendar days are left and even days right (the date the night starts on)."""
+    if tz is not None:
+        start, end = stats.night_window(night, tz)
+        tapped = db.rows("SELECT value FROM marks WHERE kind = 'foot' AND ts >= ? AND ts < ? ORDER BY ts DESC LIMIT 1", (start, end))
+        if tapped:
+            return tapped[0]["value"]
     tags = notes.get(db, night.isoformat(), night.isoformat()).get(night.isoformat(), {}).get("tags", [])
     return "left" if "left foot" in tags else "right" if "right foot" in tags else "left" if (night + dt.timedelta(days=1)).day % 2 else "right"
 
@@ -76,7 +81,7 @@ def code_profile(db, today: dt.date, tz, nights: int = 30, foot: str | None = No
     rate and movement, and how often he is asleep. Totals only, no readings. Helps tell "on his back" from "off" from "tummy"."""
     acc: dict[int, dict] = {}
     for i in range(nights):
-        if foot and foot_of(db, today - dt.timedelta(days=i)) != foot:
+        if foot and foot_of(db, today - dt.timedelta(days=i), tz) != foot:
             continue
         for r in db.between(*stats.night_window(today - dt.timedelta(days=i), tz)):
             if r["bp"] is None:

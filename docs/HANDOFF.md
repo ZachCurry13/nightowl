@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.21.0. Read this first when picking the project up.
+State as of release 0.23.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,17 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.23.0 adds
+
+Not tried on a real sock. Changes come from one real test (only 3 or 4 readings per step, code 1 in nearly every step).
+- Position test (`positiontest.py`): settle 45 s (was 15), readings with movement over 10 are ignored, a step is "clear" with at least 4 calm readings (a 3 minute step gives about 4, a 4 minute step about 6, because the sock reports about every 30 s) and a 60% share (was 2 and 70%), steps are now 8 (left and right side repeated), test limit 60 minutes, `repeats` in the result compares a position with its repeat. The screen offers 2, 3 and 4 minute holds only; the server still accepts 60 and 90.
+
+## 0.22.0 adds
+
+Not seen with real data.
+- Marks gain `feeding`, `fed` and `foot` (left/right). `feeding.py`: readings from a feeding mark until done feeding, the next asleep/woke mark, or 40 minutes show as awake (applied in `stats.night`, `stats.trends`, `liveinfo.compute`/`last_night`, and the Live latest state; stored readings are not changed).
+- `insights.foot_of(db, night, tz)`: newest foot tap in that night (noon to noon) wins, then the night note tag, then the odd/even date rule.
 
 ## 0.21.0 adds
 
