@@ -21,6 +21,13 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 ## 0.28.0 adds
 - `camonvif.py`: ONVIF pull-point events (GetServices, CreatePullPointSubscription, PullMessages) with a WS-Security password-digest login (the stream login). Only the configured host is contacted (addresses in replies are reduced to their path). `camwatch._onvif` pulls every 5 s, notes `motion` with value `camera`, renews the 1-hour subscription at 50 minutes, retries 60 s after a failure, and the picture comparison runs whenever events are not working. Setting `cam_onvif` (default on). Written from the ONVIF standard and checked only against a fake camera; NOT tried on the real Thingino camera. Unknowns: whether it wants the digest in the SOAP header or an HTTP digest, its clock (the digest includes the time), and its topic names (anything with `motion` and a true value counts). Only motion is used; person/vehicle topics are ignored.
 
+## After 0.27.1 (docs only, no release, no version change)
+
+Not tried with NightOwl: read from one camera, nothing here is wired in.
+- `docs/camera-signals.md` lists what a Thingino camera (Raptor streamer, on-camera detection) can report and what NightOwl could use it for: the camera's own motion event, person/vehicle events, exposure numbers as a stand-in for room brightness, Wi-Fi signal and health, plus camera-to-NightOwl alerts by webhook or MQTT.
+- Facts worth keeping from that camera: ONVIF and the video stream share one login and accept **digest only** (no plain Basic); the picture page `/x/ch0.jpg` wants the camera's separate web login; a firmware flash resets the stream login to the project default.
+- Not verified: any event reaching NightOwl, whether the detector sees a sleeping baby, night and infrared brightness values, and the ONVIF imaging calls.
+
 ## 0.27.1 adds
 - `camera.probe` no longer gives up at the first refused web login: it carries on through the other picture paths and the stream paths, and only reports a wrong password if nothing worked. Reason: a Thingino camera was reported to work in Protect but NightOwl said wrong login. Cause is a guess (different web and stream logins); not tried on the real camera.
 
