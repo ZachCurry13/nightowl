@@ -64,14 +64,30 @@ class CameraTests(unittest.IsolatedAsyncioTestCase):
         async def web_says_no(c, path):
             raise PermissionError
 
-        async def stream_works(c):
+        async def stream_works(c, seconds=0):
             return JPEG if c["rtsp"] == "/ch0" else None
         with mock.patch.object(camera, "FFMPEG", "/usr/bin/ffmpeg"), mock.patch.object(camera, "http_snapshot", web_says_no), mock.patch.object(camera, "rtsp_snapshot", stream_works):
             got = await camera.probe({**camera.DEFAULTS, "host": "127.0.0.1:1", "user": "thingino", "pass": "x"})
             self.assertEqual((got["snap"], got["rtsp"], got["jpeg"]), ("", "/ch0", JPEG))
-        with mock.patch.object(camera, "FFMPEG", "/usr/bin/ffmpeg"), mock.patch.object(camera, "http_snapshot", web_says_no), mock.patch.object(camera, "rtsp_snapshot", lambda c: stream_none()):
+        with mock.patch.object(camera, "FFMPEG", "/usr/bin/ffmpeg"), mock.patch.object(camera, "http_snapshot", web_says_no), mock.patch.object(camera, "rtsp_snapshot", lambda c, seconds=0: stream_none()):
             got = await camera.probe({**camera.DEFAULTS, "host": "127.0.0.1:1", "user": "root", "pass": "bad"})
             self.assertIn("different login", got["error"])
+
+    def test_ffmpeg_complaints_become_plain_words(self):
+        for said, want in ((b"Server returned 401 Unauthorized", "login refused"), (b"method DESCRIBE failed: 404 Not Found", "no stream at that address"),
+                           (b"Connection reset by peer", "connection dropped"), (b"Connection timed out", "no answer"), (b"", "no picture came back")):
+            self.assertEqual(camera.plain(said), want, said)
+
+    async def test_a_failed_probe_says_what_each_try_returned(self):
+        async def nothing_on_web(c, path):
+            return None
+
+        async def dropped(c, seconds=0):
+            raise RuntimeError("connection dropped")
+        with mock.patch.object(camera, "FFMPEG", "/usr/bin/ffmpeg"), mock.patch.object(camera, "http_snapshot", nothing_on_web), mock.patch.object(camera, "rtsp_snapshot", dropped):
+            got = await camera.probe({**camera.DEFAULTS, "host": "127.0.0.1:1", "user": "thingino", "pass": "x"})
+        self.assertIn("stream /ch0: connection dropped", got["error"])
+        self.assertIn("What happened", got["error"])
 
     def test_events_are_kept_and_pruned(self):
         db = DB(":memory:")

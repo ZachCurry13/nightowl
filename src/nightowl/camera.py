@@ -63,15 +63,34 @@ async def http_snapshot(c: dict, path: str) -> bytes | None:
     return raw if r.status == 200 and raw[:2] == b"\xff\xd8" and len(raw) <= LIMIT else None
 
 
-async def rtsp_snapshot(c: dict) -> bytes | None:
-    out, _ = await _ffmpeg(["-rtsp_transport", "tcp", "-i", rtsp_url(c), "-frames:v", "1", "-f", "image2", "-c:v", "mjpeg", "-"], seconds=10)
-    return out if out[:2] == b"\xff\xd8" else None
+def plain(err: bytes) -> str:
+    """ffmpeg's complaint in a few plain words (the first match wins)."""
+    t = err.decode(errors="replace").lower()
+    for key, words in (("401", "login refused"), ("unauthorized", "login refused"), ("404", "no stream at that address"), ("not found", "no stream at that address"),
+                       ("connection refused", "connection refused"), ("reset", "connection dropped"), ("end of file", "connection dropped"), ("invalid data", "connection dropped"),
+                       ("timed out", "no answer"), ("no route", "no route to the camera")):
+        if key in t:
+            return words
+    lines = [ln for ln in t.splitlines() if ln.strip()]
+    return (lines[-1][:80] if lines else "no picture came back")
+
+
+async def rtsp_snapshot(c: dict, seconds: float = 15) -> bytes | None:
+    """One picture from the stream. Raises RuntimeError with the reason in plain words when it fails."""
+    try:
+        out, err = await _ffmpeg(["-rtsp_transport", "tcp", "-i", rtsp_url(c), "-frames:v", "1", "-f", "image2", "-c:v", "mjpeg", "-"], seconds=seconds)
+    except asyncio.TimeoutError:
+        raise RuntimeError(f"no picture within {seconds:.0f} seconds") from None
+    if out[:2] != b"\xff\xd8":
+        raise RuntimeError(plain(err))
+    return out
 
 
 async def probe(c: dict) -> dict:
-    """Try the usual addresses. Returns {"jpeg", "snap", "rtsp"} for what worked, or {"error": plain words}.
+    """Try the usual addresses. Returns {"jpeg", "snap", "rtsp"} for what worked, or {"error": plain words that say what happened}.
     A refused login on the web picture does not stop the search: some cameras accept the same login only on the stream (or the other way round)."""
     found = {"jpeg": None, "snap": "", "rtsp": ""}
+    notes: list[str] = []   # what went wrong, shown to the person when nothing works
     refused = False
     for path in SNAPS:
         try:
@@ -80,23 +99,28 @@ async def probe(c: dict) -> dict:
             refused = True
             continue
         except (aiohttp.ClientError, asyncio.TimeoutError, OSError):
+            notes.append("web page: no answer")
             break   # nothing answers on the web port, so the other paths will not either
         if jpeg:
             found.update(jpeg=jpeg, snap=path)
             break
+    if refused and not found["jpeg"]:
+        notes.append("web page: login refused")
     if FFMPEG:
-        for path in RTSPS:
+        for i, path in enumerate(RTSPS):
             try:
-                jpeg = await rtsp_snapshot({**c, "rtsp": path})
-            except (asyncio.TimeoutError, RuntimeError, OSError):
+                jpeg = await rtsp_snapshot({**c, "rtsp": path}, seconds=20 if i == 0 else 10)   # the first try gets longer: a slow Wi-Fi link can take a while
+            except (RuntimeError, OSError) as err:
+                notes.append(f"stream {path}: {err}")
                 continue
             if jpeg:
                 found.update(rtsp=path, jpeg=found["jpeg"] or jpeg)
                 break
+    elif not found["jpeg"]:
+        notes.append("ffmpeg is missing, so the stream could not be tried")
     if not found["jpeg"]:
-        if refused:
-            return {"error": "The camera said the username or password is wrong, and the video stream did not work with it either. Some cameras use a different login for the stream than for the web page; try that one."}
-        return {"error": "Could not get a picture. Check the address, that the camera is on, and the username and password."}
+        head = "The camera said the username or password is wrong on its web page. Some cameras use a different login for the stream than for the web page; try that one." if refused else "Could not get a picture. Check the address, that the camera is on, and the username and password."
+        return {"error": f"{head} What happened: " + "; ".join(notes[:7]) + "."}
     return found
 
 
