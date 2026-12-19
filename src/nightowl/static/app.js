@@ -20,6 +20,7 @@ import "./errors.js";
 import { setupNav } from "./nav.js";
 import { setupBell } from "./bell.js";
 import { watchForUpdates } from "./updatebar.js";
+import { watchLocal } from "./localbar.js";
 import { announce, openNews } from "./whatsnew.js";
 import { openReport } from "./report.js";
 import { compareNightCard } from "./comparecard.js";
@@ -137,6 +138,7 @@ const loaders = { live: refreshLive, night: () => loadNight(nightDate), trends: 
 let tab = "live";
 setupBell();
 watchForUpdates();
+watchLocal();
 $("#marks-card").append(marksCard());
 $("#cam-card").append(camCard());
 announce(document.querySelector('meta[name="nightowl-version"]')?.content);

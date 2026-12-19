@@ -117,3 +117,12 @@ async def loudest(c: dict) -> float | None:
     _, err = await _ffmpeg(["-rtsp_transport", "tcp", "-t", "3", "-i", rtsp_url(c), "-vn", "-af", "volumedetect", "-f", "null", "-"], seconds=12)
     m = re.search(rb"max_volume: (-?[0-9.]+) dB", err)
     return float(m.group(1)) if m else None
+
+
+def sound_input(c: dict) -> list[str]:
+    return ["-rtsp_transport", "tcp", "-i", rtsp_url(c)]
+
+
+def sound_args(c: dict) -> list[str]:
+    """ffmpeg arguments that turn the camera's sound into a small mono MP3 stream a phone can play (a few seconds behind)."""
+    return [*sound_input(c), "-vn", "-ac", "1", "-ar", "22050", "-c:a", "libmp3lame", "-b:a", "48k", "-f", "mp3", "-"]

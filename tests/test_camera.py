@@ -158,3 +158,48 @@ class PositionTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(ValueError):
             camhook.clean_url("https://example.com/h")
         self.assertEqual(camhook.clean_url(""), "")
+
+
+@unittest.skipUnless(camera.FFMPEG, "ffmpeg is not installed here")
+class SoundTests(unittest.IsolatedAsyncioTestCase):
+    async def asyncSetUp(self):
+        from nightowl import cam_routes
+        from nightowl.webcommon import DBK
+        self.db = DB(":memory:")
+        self.addCleanup(self.db.close)
+        app = web.Application()
+        app[DBK] = self.db
+        cam_routes.install(app, self.db)
+        app.add_routes(cam_routes.ROUTES)
+        self.w = app[cam_routes.CAM]
+        self.server = TestServer(app)
+        await self.server.start_server()
+        self.addAsyncCleanup(self.server.close)
+        self.url = str(self.server.make_url("/api/camera/sound"))
+
+    async def get(self):
+        import aiohttp
+        async with aiohttp.ClientSession() as s, s.get(self.url) as r:
+            return r.status, (await r.content.read(2000) if r.status == 200 else b""), r.headers.get("Content-Type")
+
+    async def test_no_sound_without_a_stream_address_or_while_paused(self):
+        camera.save(self.db, on="1", host="127.0.0.1:1", snap="/image.jpg")
+        self.assertEqual((await self.get())[0], 404)
+        camera.save(self.db, rtsp="/live")
+        self.w.reason = "paused"
+        self.assertEqual((await self.get())[0], 404)
+
+    async def test_sound_is_an_mp3_stream_and_the_listener_limit_holds(self):
+        camera.save(self.db, on="1", host="127.0.0.1:1", rtsp="/live")
+        with mock.patch.object(camera, "sound_input", lambda c: ["-f", "lavfi", "-i", "sine=frequency=440:duration=2"]):
+            status, body, kind = await self.get()
+            self.assertEqual((status, kind), (200, "audio/mpeg"))
+            self.assertTrue(body[:3] == b"ID3" or body[:1] == b"\xff", body[:4])
+            for _ in range(50):   # the first request is still winding down in the background
+                if not self.w.listeners:
+                    break
+                await asyncio.sleep(0.1)
+            self.assertEqual(self.w.listeners, 0)
+            self.w.listeners = 2
+            self.assertEqual((await self.get())[0], 429)
+            self.w.listeners = 0
