@@ -89,6 +89,28 @@ class PlayerWhenTests(unittest.IsolatedAsyncioTestCase):
         await self.p.tick()
         self.assertEqual(len(self.plays()), 1)           # once per session
 
+    async def test_a_dock_glitch_does_not_start_the_sound(self):
+        self.set(start_mode="on_foot", delay="0")
+        await self.p.tick()                               # nothing on yet
+        self.t += 3600
+        self.feed(5, charging=1)                          # on the dock
+        self.t += 60
+        self.feed(2)                                      # then two readings that look worn, with the dock still just reported
+        await self.p.tick()
+        self.assertEqual(self.plays(), [])
+        self.t += 1000
+        self.feed(5, hr=0)                                # a zero heart rate is not on his foot
+        await self.p.tick()
+        self.assertEqual(self.plays(), [])
+
+    async def test_the_first_session_after_a_start_with_no_sock_on_does_play(self):
+        self.set(start_mode="on_foot", delay="0")
+        await self.p.tick()                               # NightOwl starts with the sock off
+        self.t += 3600
+        self.feed(6)
+        await self.p.tick()
+        self.assertEqual(len(self.plays()), 1)
+
     async def test_start_window_blocks_a_daytime_nap(self):
         self.set(start_mode="on_foot", delay="0", win_on="1", win_from="18:00", win_to="08:00")
         await self.p.tick()                               # nothing on yet: remembers there is no session

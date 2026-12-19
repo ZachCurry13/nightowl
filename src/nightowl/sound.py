@@ -133,10 +133,11 @@ class SoundPlayer:
         if not soundrules.in_window(s, now, self.tz):
             return False
         if mode == "on_foot":
-            sess = session(await asyncio.to_thread(restarts.rows, self.db, int(now - 14 * 3600), int(now) + 1))
-            begun = sess[0]["ts"] if sess and now - sess[-1]["ts"] <= FRESH else None
+            wide = await asyncio.to_thread(restarts.rows, self.db, int(now - 14 * 3600), int(now) + 1)
+            sess = session(wide)
+            begun = soundrules.foot_begun(sess, wide, now) if sess and now - sess[-1]["ts"] <= FRESH else None
             if self.foot_done is None:
-                self.foot_done = begun   # a session already running when NightOwl starts (or the sound is switched on) does not count
+                self.foot_done = begun or 0   # a session already running when NightOwl starts (or the sound is switched on) does not count; 0 means "none yet"
                 return False
             if begun and begun != self.foot_done and now - begun >= int(s["delay"]) * 60:
                 self.foot_done = begun

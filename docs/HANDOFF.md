@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.24.0. Read this first when picking the project up.
+State as of release 0.24.1. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,11 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.24.1 adds
+
+Guess-based fix: the cause of music starting on the charger was never confirmed (start mode and time unknown).
+- `soundrules.foot_begun`: the "on_foot" start needs 3 readings in a row with hr 50 to 230 and a known sleep state, and nothing within 15 minutes of a charging reading. Also fixed in `sound.py`: if NightOwl started with no sock on, the next session was ignored once (now `foot_done` is 0 for "none yet").
 
 ## 0.24.0 adds
 
