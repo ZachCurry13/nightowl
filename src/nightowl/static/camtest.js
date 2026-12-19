@@ -4,6 +4,7 @@ import { savedView } from "./camview.js";
 import { button, row } from "./camsetup.js";
 
 // Movement tuning: sensitivity, which part of the picture counts, and a live test that shows what NightOwl sees.
+const GAPS = [[5, "5 seconds"], [15, "15 seconds"], [30, "30 seconds"], [60, "1 minute (default)"], [120, "2 minutes"]];
 const LEVELS = ["Lowest", "Low", "Middle (default)", "High", "Highest"];
 
 function testPanel() {
@@ -31,11 +32,15 @@ export function movementTuning(d, set) {
   const sel = make("select", "");
   LEVELS.forEach((l, i) => sel.append(new Option(l, i + 1)));
   sel.value = d.sens; sel.onchange = () => set({ sens: Number(sel.value) });
+  const gap = make("select", "");
+  GAPS.forEach(([n, l]) => gap.append(new Option(l, n)));
+  gap.value = d.gap; gap.onchange = () => set({ gap: Number(gap.value) });
   const view = savedView(), zoomed = view.z > 1.05;
   const area = d.area ? `Only the zoomed-in part of the picture counts (${d.area.split(",")[0]}x).` : "The whole picture counts.";
   const test = make("div", "");
   const open = button("Open the movement test", () => { test.replaceChildren(testPanel()); open.hidden = true; });
-  return [field("Movement sensitivity", sel), make("p", "sub", "Higher notices smaller movement but also more false alarms, such as the light changing."), make("p", "sub", area),
+  return [field("Movement sensitivity", sel), make("p", "sub", "Higher notices smaller movement but also more false alarms, such as the light changing."),
+    field("Movement notes: at most one every", gap), make("p", "sub", "Shorter shows movement sooner and more often on the night chart, which can fill with dots. Loud-sound notes stay at one a minute."), make("p", "sub", area),
     row(button("Count only the part I have zoomed in on", () => set({ area: `${view.z},${view.x},${view.y}` }), "chip"), button("Count the whole picture", () => set({ area: "" }))),
     ...(zoomed ? [] : [make("p", "sub", "Zoom in on the crib on the Live page first (on this device); that zoom is what gets used.")]), open, test];
 }

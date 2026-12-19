@@ -474,3 +474,25 @@ class SenseTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(len(w.scores), 1)
             self.assertTrue(w.scores[0][3])                           # seen at the highest sensitivity
             self.assertEqual(camevents.last(db, "motion"), None)      # and motion watching is off, so nothing was noted
+
+
+class GapTests(unittest.IsolatedAsyncioTestCase):
+    def test_only_known_spacings_are_accepted(self):
+        from nightowl import camsense
+        self.assertEqual([camsense.gap(v) for v in (5, "30", "7", "x", None, 120, 3600)], [5, 30, 60, 60, 60, 120, 60])
+
+    async def test_movement_notes_follow_the_chosen_spacing_and_sound_stays_at_a_minute(self):
+        from nightowl import camwatch
+        with tempfile.TemporaryDirectory() as d:
+            db = DB(f"{d}/t.db")
+            w = camwatch.Watcher(db)
+            for t in (1000, 1006, 1012):
+                await w._note("motion", "x", t, 5)                  # every 5 s: all three
+            self.assertEqual(len(camevents.between(db, 0, 5000)), 3)
+            await w._note("motion", "x", 1020, 60)                  # one minute needed since the last note
+            self.assertEqual(len(camevents.between(db, 0, 5000)), 3)
+            await w._note("motion", "x", 1080, 60)
+            self.assertEqual(len(camevents.between(db, 0, 5000)), 4)
+            await w._note("sound", "x", 1081)
+            await w._note("sound", "x", 1100)                       # sound keeps the one-a-minute limit
+            self.assertEqual(len([e for e in camevents.between(db, 0, 5000) if e["kind"] == "sound"]), 1)
