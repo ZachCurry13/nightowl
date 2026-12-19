@@ -496,3 +496,31 @@ class GapTests(unittest.IsolatedAsyncioTestCase):
             await w._note("sound", "x", 1081)
             await w._note("sound", "x", 1100)                       # sound keeps the one-a-minute limit
             self.assertEqual(len([e for e in camevents.between(db, 0, 5000) if e["kind"] == "sound"]), 1)
+
+
+class DescribeTests(unittest.IsolatedAsyncioTestCase):
+    def test_answers_are_cut_down_to_a_few_plain_words(self):
+        from nightowl import camlook
+        self.assertEqual([camlook.yesno(t) for t in ("Yes.", "No, there is not", "I am not sure", "Yes, a baby; no toys")], ["yes", "no", "unclear", "yes"])
+        self.assertEqual([camlook.blanket(t) for t in ("over his face", "Covering his body", "It is off him", "tucked up to the chest", "hm")],
+                         ["over his face or head", "covering him", "off him", "covering him", "unclear"])
+
+    async def test_describe_asks_the_extra_questions_only_when_told_to(self):
+        from nightowl import camlook
+        asked = []
+
+        async def fake_ask(url, model, jpeg, prompt, words=12):
+            asked.append(prompt)
+            return "yes" if "Is there a baby" in prompt else "back" if "one word" in prompt else "no"
+        with mock.patch.object(camlook, "ask", fake_ask):
+            few = await camlook.describe("http://127.0.0.1:1", "m", b"x", False)
+            self.assertEqual(few, [["Baby in the crib", "yes"], ["Position", "back"]])
+            self.assertEqual(len(asked), 2)
+            more = await camlook.describe("http://127.0.0.1:1", "m", b"x", True)
+        self.assertEqual([r[0] for r in more], ["Baby in the crib", "Position", "Face covered", "Blanket", "Anything else in the crib"])
+        self.assertEqual(more[2][1], "no")
+
+    async def test_a_server_that_is_not_on_your_network_is_refused(self):
+        from nightowl import camlook
+        with self.assertRaises(ValueError):
+            await camlook.ask("http://8.8.8.8:11434", "m", b"x", "q")

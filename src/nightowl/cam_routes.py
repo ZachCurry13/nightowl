@@ -4,7 +4,7 @@ import time
 
 from aiohttp import web
 
-from . import camdiscover, camera, camevents, camhook, camonvif, camposes, camsense, camwatch
+from . import camdiscover, camera, camevents, camhook, camlook, camonvif, camposes, camsense, camwatch
 from .camwatch import Watcher
 from .webcommon import db_of, json_body, require_admin
 
@@ -15,7 +15,7 @@ NONE_FOUND = "Nothing found on its own. Type the camera's address instead (its I
 def _view(db, w: Watcher) -> dict:
     c = camera.get(db)
     return {"on": c["on"] == "1", "host": c["host"], "user": c["user"], "has_pass": bool(c["pass"]), "snap": bool(c["snap"]), "rtsp": bool(c["rtsp"]),
-            "motion": c["motion"] == "1", "sens": camsense.level(c["sens"]), "gap": camsense.gap(c["gap"]), "area": camsense.clean_area(c["area"]), "onvif": c["onvif"] == "1", "small": c["stream"] == "small", "can_small": bool(c["rtsp"]), "motion_source": w.motion_source, "motion_error": w.motion_error, "ai": c["ai"] == "1", "paused": c["paused"] == "1", "charger_pause": c["charger_pause"] == "1", "reason": w.reason, "ai_model": c["ai_model"], "hook": c["hook"], "has_hook_key": bool(c["hook_key"]), "ffmpeg": bool(camera.FFMPEG), "error": w.error,
+            "motion": c["motion"] == "1", "sens": camsense.level(c["sens"]), "look_more": c["look_more"] == "1", "gap": camsense.gap(c["gap"]), "area": camsense.clean_area(c["area"]), "onvif": c["onvif"] == "1", "small": c["stream"] == "small", "can_small": bool(c["rtsp"]), "motion_source": w.motion_source, "motion_error": w.motion_error, "ai": c["ai"] == "1", "paused": c["paused"] == "1", "charger_pause": c["charger_pause"] == "1", "reason": w.reason, "ai_model": c["ai_model"], "hook": c["hook"], "has_hook_key": bool(c["hook_key"]), "ffmpeg": bool(camera.FFMPEG), "error": w.error,
             "has_picture": w.fresh() is not None, "ai_server": bool(db.get_meta("ai_url")),
             "last": {k: camevents.last(db, k) for k in camevents.KINDS}}
 
@@ -60,7 +60,7 @@ async def confirm(request):   # no longer used by the card (connect adds the cam
 async def settings(request):
     require_admin(request)
     body, db = await json_body(request), db_of(request)
-    out = {k: "1" if body[k] is True else "0" for k in ("motion", "onvif", "ai", "paused", "charger_pause") if k in body}
+    out = {k: "1" if body[k] is True else "0" for k in ("motion", "onvif", "ai", "paused", "charger_pause", "look_more") if k in body}
     if "small" in body:
         out["stream"] = "small" if body["small"] is True else "main"
         c = await asyncio.to_thread(camera.get, db)
@@ -101,6 +101,24 @@ async def remove(request):
     await asyncio.to_thread(camera.save, db, on="0", host="", user="", snap="", rtsp="", rtsp_port="", rtsp_transport="", rtsp_small="", stream="", **{"pass": ""})
     w.jpeg, w._sub = None, ""
     return web.json_response({"ok": True})
+
+
+async def picturecheck(request):
+    """The Picture check test: the picture the camera shows now goes to the AI server on your own network and the answers come back. Nothing is saved."""
+    require_admin(request)
+    db, w = db_of(request), request.app[CAM]
+    c, url = await asyncio.to_thread(camera.get, db), await asyncio.to_thread(db.get_meta, "ai_url")
+    if not url:
+        raise web.HTTPBadRequest(text="No AI server is chosen yet (Insights, AI).")
+    jpeg = await w.for_viewer()
+    if jpeg is None:
+        raise web.HTTPBadRequest(text="The camera has no picture right now.")
+    started = time.time()
+    try:
+        answers = await camlook.describe(url, c["ai_model"], jpeg, c["look_more"] == "1")
+    except Exception as err:  # noqa: BLE001
+        raise web.HTTPBadRequest(text=f"The AI server could not answer ({str(err) or type(err).__name__}). Check that its model can read pictures.") from None
+    return web.json_response({"answers": answers, "model": c["ai_model"], "seconds": round(time.time() - started, 1)})
 
 
 async def motiontest(request):
@@ -159,7 +177,7 @@ async def picture(request):
 
 
 ROUTES = [web.get("/api/camera", state), web.post("/api/camera/find", find), web.post("/api/camera/connect", connect), web.post("/api/camera/confirm", confirm),
-          web.post("/api/camera/settings", settings), web.post("/api/camera/remove", remove), web.get("/api/camera/picture", picture), web.get("/api/camera/positions", positions), web.get("/api/camera/motiontest", motiontest), web.get("/api/camera/sound", sound)]
+          web.post("/api/camera/settings", settings), web.post("/api/camera/remove", remove), web.get("/api/camera/picture", picture), web.get("/api/camera/positions", positions), web.get("/api/camera/motiontest", motiontest), web.post("/api/camera/picturecheck", picturecheck), web.get("/api/camera/sound", sound)]
 
 
 def install(app: web.Application, db) -> None:

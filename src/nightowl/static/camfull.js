@@ -8,7 +8,7 @@ import { ago, num } from "./format.js";
 
 // Full-screen camera: the picture fills the screen with small see-through stats on top. What shows is chosen in Settings, Camera, and kept on this device.
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
-const part = (cls, ...nodes) => { const e = make("div", `cf-glass ${cls}`); e.append(...nodes); return e; };
+const part = (cls, ...nodes) => { const e = make("div", `cf-part ${cls}`); e.append(...nodes); return e; };
 const num2 = (v, unit) => { const e = make("span", "cf-num", num(v)); e.append(" ", make("small", "", unit)); return e; };
 
 export function openFull() {
@@ -16,28 +16,28 @@ export function openFull() {
   let status = null, cam = null, hideTimer = null, lock = null, timers = [];
   img.alt = "Camera picture";
   const v = savedView();   // the same zoom and position chosen on Live
-  Object.assign(img.style, { transformOrigin: `${v.x * 100}% ${v.y * 100}%`, transform: `scale(${v.z})` });
+  Object.assign(img.style, { transformOrigin: `${v.x * 100}% ${v.y * 100}%`, transform: `scale(${v.z})`, objectFit: prefs.fit === "whole" ? "contain" : "cover", objectPosition: `${v.x * 100}% ${v.y * 100}%` });
 
   function draw() {
-    const items = prefs.items, r = status && status.latest, [, sleep] = status ? heroState(status) : [0, ""];
-    const stale = !r || !(status.latest_age <= 180), alert = items.alert && status ? alertText(status) : "";
+    const items = prefs.items, r = status && status.latest, [cls, text, detail] = status ? heroState(status) : ["", "", ""];
+    const noReading = !r || r.hr == null, stale = !r || !(status.latest_age <= 180);
+    const alert = items.alert && status && cls !== "note" ? alertText(status) : "";   // "on the charger" is not an alert; only real problems and active alerts are red
     const notes = cam ? Object.entries(cam.last).filter(([, x]) => x).map(([k, x]) => `${{ motion: "movement", sound: "loud sound", pose: "position" }[k]} ${clock(x.ts * 1000)}${k === "pose" ? `: ${x.value}` : ""}`).join(" · ") : "";
-    const top = [], line = [];
-    if (items.hr && r) top.push(num2(r.hr, "bpm"));
-    if (items.ox && r) top.push(num2(r.ox, "%"));
-    if (items.sleep && status) line.push(sleep);
-    if (items.updated && status && status.latest_age != null) line.push(`Updated ${ago(status.latest_age)}`);
+    const nums = [];
+    if (items.hr && !noReading) nums.push(num2(r.hr, "bpm"));
+    if (items.ox && r && r.ox != null) nums.push(num2(r.ox, "%"));
+    const right = [], line = alert && alert === text ? detail : text;   // never say the same thing twice (as an alert and as text)
+    if (status && (items.sleep || noReading) && line) right.push(line);
+    if (status && status.latest_age != null && (noReading || items.updated)) right.push(`${noReading ? "Last reading" : "Updated"} ${ago(status.latest_age)}`);
     stats.replaceChildren();
     stats.classList.toggle("stale", stale);
-    stats.classList.toggle("small", prefs.size === "small");
     stats.hidden = !prefs.stats;
     if (prefs.size === "small") {   // one line in a corner
-      const one = [...top.map((e) => e.textContent), ...line.slice(0, 1)].join(" · ");
+      const one = [...nums.map((e) => e.textContent), ...right.slice(0, 1)].join(" · ");
       if (one) stats.append(part("cf-min", make("span", "", one)));
     } else {
-      if (top.length) stats.append(part("cf-tl", ...top));
-      if (line.length) stats.append(part("cf-tr", ...line.map((t) => make("div", "", t))));
-      if (items.camera && notes || items.clock) stats.append(part("cf-bot", make("span", "", items.camera ? notes : ""), make("span", "", items.clock ? clock(Date.now()) : "")));
+      if (nums.length || right.length) { const tb = part("cf-top"), numbox = make("span", "cf-nums"), rt = make("span", "cf-r"); numbox.append(...nums); tb.append(numbox); right.forEach((t, i) => rt.append(make("div", i ? "cf-dim" : "", t))); tb.append(rt); stats.append(tb); }
+      if ((items.camera && notes) || items.clock) stats.append(part("cf-bot", make("span", "", items.camera ? notes : ""), make("span", "", items.clock ? clock(Date.now()) : "")));
     }
     if (alert) stats.append(make("div", "cf-alert", alert));
   }
