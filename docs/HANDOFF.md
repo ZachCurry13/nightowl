@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.26.0. Read this first when picking the project up.
+State as of release 0.27.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,9 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.27.0 adds
+- Camera picture zoom/pan on the page (`static/camview.js`, localStorage `nightowl-cam-view`). Live sound: `GET /api/camera/sound` runs ffmpeg on the RTSP stream to mono 48 kbps MP3 (`camera.sound_args`), 30 min and 2 listeners at most, stops while paused. Local-address bar (`static/localbar.js`, localStorage `nightowl-local`, Settings > Access). Not tried with a real camera stream with audio, on a phone, through Cloudflare, or at home on a real network; the bar cannot probe the local address from an https page (mixed content), so it only offers it. The AI position check still gets the whole picture, not the zoomed crop.
 
 ## 0.26.0 adds
 - Camera AI check now returns one word (`camlook.pose`: back, stomach, side, empty, or `moving` when a movement note is under 60 s old, or `unclear`), stored as `cam_events` kind `pose` (older `look` rows just age out). `camposes.compare` pairs each pose with the nearest sock `bp` within 2 minutes (off the charger) for the card. Optional webhook (`camhook.py`, meta `cam_hook`, `cam_hook_key`, local addresses only, 2 checks in a row, retried while it fails). Not tried with a real camera, model or UniFi; the model's accuracy is unmeasured.

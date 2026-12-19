@@ -88,6 +88,40 @@ async def positions(request):
     return web.json_response(await asyncio.to_thread(camposes.compare, db_of(request), time.time()))
 
 
+LISTEN_MAX = 30 * 60    # seconds one listener may stay on before it must press Listen again
+LISTENERS = 2           # at most this many at once (each is one ffmpeg process)
+
+
+async def sound(request):
+    db, w = db_of(request), request.app[CAM]
+    c = await asyncio.to_thread(camera.get, db)
+    if c["on"] != "1" or not c["rtsp"] or not camera.FFMPEG or w.reason:
+        raise web.HTTPNotFound(text="No camera sound right now.")
+    if w.listeners >= LISTENERS:
+        raise web.HTTPTooManyRequests(text="Two phones are already listening.")
+    w.listeners += 1
+    p = None
+    try:
+        p = await asyncio.create_subprocess_exec(camera.FFMPEG, "-nostdin", "-loglevel", "error", *camera.sound_args(c),
+                                                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        resp = web.StreamResponse(headers={"Content-Type": "audio/mpeg", "Cache-Control": "no-store"})
+        await resp.prepare(request)
+        end = time.monotonic() + LISTEN_MAX
+        while time.monotonic() < end and not w.reason:
+            chunk = await asyncio.wait_for(p.stdout.read(4096), 15)
+            if not chunk:
+                break
+            await resp.write(chunk)
+        return resp
+    except (asyncio.TimeoutError, ConnectionResetError):
+        return web.Response(status=204)
+    finally:
+        w.listeners -= 1
+        if p and p.returncode is None:
+            p.kill()
+            await p.wait()
+
+
 async def picture(request):
     jpeg = request.app[CAM].fresh()
     if jpeg is None:
@@ -96,7 +130,7 @@ async def picture(request):
 
 
 ROUTES = [web.get("/api/camera", state), web.post("/api/camera/find", find), web.post("/api/camera/connect", connect), web.post("/api/camera/confirm", confirm),
-          web.post("/api/camera/settings", settings), web.post("/api/camera/remove", remove), web.get("/api/camera/picture", picture), web.get("/api/camera/positions", positions)]
+          web.post("/api/camera/settings", settings), web.post("/api/camera/remove", remove), web.get("/api/camera/picture", picture), web.get("/api/camera/positions", positions), web.get("/api/camera/sound", sound)]
 
 
 def install(app: web.Application, db) -> None:

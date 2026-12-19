@@ -1,5 +1,6 @@
 import { api, clockTime, make } from "./api.js";
 import { toast } from "./fold.js";
+import { zoomable } from "./camview.js";
 
 // Camera card: find it, sign in, confirm the picture, then it shows a live picture and switches. Everything stays on your network.
 const row = (...items) => { const r = make("div", "row"); r.style.cssText = "flex-wrap:wrap;gap:8px;margin-top:8px"; r.append(...items); return r; };
@@ -13,7 +14,7 @@ export function camCard() {
   card.append(title, make("p", "sub", "Optional. Pictures stay on your network and are not saved."), body);
   let timer = null;
   const stop = () => { clearInterval(timer); timer = null; };
-  const show = (...nodes) => { stop(); body.replaceChildren(...nodes); };
+  const show = (...nodes) => { stop(); quiet(); body.replaceChildren(...nodes); };
 
   function find() {
     const list = make("div", "");
@@ -43,16 +44,31 @@ export function camCard() {
     show(make("p", "sub", "Is this your camera?"), picture(), make("p", "sub", sound ? "Picture and sound both work." : "Picture works. Sound was not found, so loud-noise alerts will not work."), row(yes, no));
   }
 
+  // Live sound: a few seconds behind, up to 30 minutes at a time. It stops when the card redraws or this page closes.
+  let audio = null, listenBtn = null;
+  function quiet() { if (audio) { audio.onerror = audio.onended = null; audio.pause(); audio.removeAttribute("src"); audio.load(); audio = null; } if (listenBtn) listenBtn.textContent = "Listen"; }
+  addEventListener("pagehide", quiet);
+  function listenButton() {
+    listenBtn = button("Listen", () => {
+      if (audio) return quiet();
+      audio = new Audio(`/api/camera/sound?t=${Date.now()}`);
+      audio.onerror = audio.onended = () => { toast("No sound from the camera right now"); quiet(); };
+      audio.play().catch(() => { toast("The browser would not play the sound"); quiet(); });
+      listenBtn.textContent = "Stop listening";
+    });
+    return listenBtn;
+  }
+
   function live(d) {
-    const img = d.reason ? null : picture(), note = make("p", "sub", d.reason === "paused" ? "Camera is paused. Nothing is fetched or noted." : d.reason === "charger" ? "Paused while the sock is on the charger. It starts again by itself when the sock is off the charger." : d.error || "");
+    const img = d.reason ? null : picture(), view = img && zoomable(img), note = make("p", "sub", d.reason === "paused" ? "Camera is paused. Nothing is fetched or noted." : d.reason === "charger" ? "Paused while the sock is on the charger. It starts again by itself when the sock is off the charger." : d.error || "");
     const flip = (key, label, on) => button(`${label}: ${on ? "On" : "Off"}`, () => api("/api/camera/settings", { [key]: !on }).then(load).catch(fail));
     const last = Object.entries(d.last).filter(([, v]) => v).map(([k, v]) => `${{ motion: "movement", sound: "loud sound", pose: "position" }[k]} at ${clockTime(v.ts)}${k === "pose" ? `: ${v.value}` : ""}`);
     const help = [];
     if (!d.ffmpeg) help.push("Movement and sound need ffmpeg, which is missing from this install.");
     if (d.ai && !d.ai_server) help.push("AI is on but no AI server is chosen yet (Insights, AI).");
     if (d.ai) help.push(`The position check uses the "${d.ai_model}" model on your own AI server and needs a model that can read pictures. Its answers are guesses: compare them with what you see.`);
-    show(...(img ? [img] : []), note, make("p", "sub", last.length ? `Latest: ${last.join("; ")}.` : "Nothing noticed yet."),
-      row(button(d.paused ? "Turn camera on" : "Pause camera", () => api("/api/camera/settings", { paused: !d.paused }).then(load).catch(fail))),
+    show(...(view ? [view] : []), note, make("p", "sub", last.length ? `Latest: ${last.join("; ")}.` : "Nothing noticed yet."),
+      row(button(d.paused ? "Turn camera on" : "Pause camera", () => api("/api/camera/settings", { paused: !d.paused }).then(load).catch(fail)), ...(d.rtsp && !d.reason ? [listenButton()] : [])),
       row(flip("charger_pause", "Pause while the sock is on the charger", d.charger_pause), flip("motion", "Watch for movement and sound", d.motion), flip("ai", "Check his position (local AI)", d.ai)),
       make("p", "sub", help.join(" ")), hookRow(d), compareBox(d),
       row(button("Remove camera", () => confirm("Remove the camera and forget its password?") && api("/api/camera/remove", {}).then(load).catch(fail), "link")));

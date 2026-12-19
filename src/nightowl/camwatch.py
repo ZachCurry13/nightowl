@@ -26,6 +26,7 @@ def docked(db, now: float) -> bool:
 
 class Watcher:
     def __init__(self, db):
+        self.listeners = 0   # phones listening to the live sound right now
         self.db, self.jpeg, self.ts, self.error, self.reason = db, None, 0.0, "", ""   # reason: "" running, "paused" switched off by hand, "charger" sock on the dock
         self._prev, self._in, self._votes = None, None, 0   # _in: crib last reported filled (True) or empty (False)
         self._last = {"motion": 0.0, "sound": 0.0, "listen": 0.0, "look": 0.0, "prune": 0.0}
