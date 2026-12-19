@@ -1,7 +1,8 @@
 import { api, clockTime, make } from "./api.js";
-import { toast } from "./fold.js";
 import { zoomable } from "./camview.js";
 import { button, fail, row } from "./camsetup.js";
+import { soundControl } from "./camsound.js";
+import { openFull } from "./camfull.js";
 
 // Camera card on Live: just the picture, zoom, Listen and Pause. Setup and every switch are in Settings, Camera.
 const picture = () => { const i = make("img", ""); i.alt = "Camera picture"; i.style.cssText = "width:100%;max-height:60vh;object-fit:contain;border-radius:12px;margin-top:8px"; i.src = `/api/camera/picture?t=${Date.now()}`; i.onerror = () => { i.alt = "No picture right now"; }; return i; };
@@ -16,22 +17,15 @@ export function camCard(openSettings) {
   const show = (...nodes) => { stop(); quiet(); body.replaceChildren(...nodes); };
   const setPaused = (paused) => api("/api/camera/settings", { paused }).then(load).catch(fail);
 
-  // Live sound: a few seconds behind, up to 30 minutes at a time. It stops when the card redraws or this page closes.
-  let audio = null, listenBtn = null;
-  function quiet() { if (audio) { audio.onerror = audio.onended = null; audio.pause(); audio.removeAttribute("src"); audio.load(); audio = null; } if (listenBtn) listenBtn.textContent = "Listen"; }
-  addEventListener("pagehide", quiet);
-  function listenButton() {
-    listenBtn = button("Listen", () => {
-      if (audio) return quiet();
-      audio = new Audio(`/api/camera/sound?t=${Date.now()}`);
-      audio.onerror = audio.onended = () => { toast("No sound from the camera right now"); quiet(); };
-      audio.play().catch(() => { toast("The browser would not play the sound"); quiet(); });
-      listenBtn.textContent = "Stop listening";
-    });
-    return listenBtn;
-  }
+  const sound = soundControl();
+  const quiet = sound.stop;
+
+  // The latest word from the camera, also shown under the status line at the top of Live.
+  const topLine = (text) => { const e = document.getElementById("h-cam"); if (e) e.textContent = text; };
+  const sig = (n) => [n.reason, n.error, n.last.motion && n.last.motion.ts, n.last.pose && n.last.pose.ts, n.last.sound && n.last.sound.ts].join();
 
   function live(d) {
+    topLine("");
     if (d.reason) {
       const why = d.reason === "paused" ? "Paused. Nothing is fetched or noted." : "Paused while the sock is on the charger. It starts again by itself.";
       show(make("p", "sub", why), ...(d.reason === "paused" ? [row(button("Turn camera on", () => setPaused(false), "chip on"))] : []));
@@ -43,7 +37,8 @@ export function camCard(openSettings) {
     }
     const img = picture(), view = zoomable(img);
     const last = Object.entries(d.last).filter(([, v]) => v).map(([k, v]) => `${{ motion: "movement", sound: "loud sound", pose: "position" }[k]} at ${clockTime(v.ts)}${k === "pose" ? `: ${v.value}` : ""}`);
-    show(view, make("p", "sub", last.length ? `Latest: ${last.join("; ")}.` : "Nothing noticed yet."), row(button("Pause", () => setPaused(true)), ...(d.rtsp ? [listenButton()] : [])));
+    topLine(last.length ? `Camera: ${last.join("; ")}` : "");
+    show(view, make("p", "sub", last.length ? `Latest: ${last.join("; ")}.` : "Nothing noticed yet."), row(button("Pause", () => setPaused(true)), ...(d.rtsp ? [sound.button] : []), button("Full screen", () => openFull(d))));
     poll(d, img);
   }
 
@@ -53,12 +48,12 @@ export function camCard(openSettings) {
     timer = setInterval(() => {
       if (document.hidden || !card.offsetParent || !onScreen) return;
       const retry = !img && !d.reason ? fetch("/api/camera/picture").catch(() => {}) : Promise.resolve();
-      retry.then(() => api("/api/camera")).then((n) => (n.reason !== d.reason || n.error !== d.error ? load() : img && (img.src = `/api/camera/picture?t=${Date.now()}`))).catch(() => {});
+      retry.then(() => api("/api/camera")).then((n) => (sig(n) !== sig(d) ? load() : img && (img.src = `/api/camera/picture?t=${Date.now()}`))).catch(() => {});
     }, 5000);
   }
 
   function load() {
-    api("/api/camera").then((d) => (d.on ? live(d) : show(make("p", "sub", "No camera set up yet. Pictures stay on your network and are not saved."), row(button("Set up a camera", openSettings, "chip on")))))
+    api("/api/camera").then((d) => (d.on ? live(d) : (topLine(""), show(make("p", "sub", "No camera set up yet. Pictures stay on your network and are not saved."), row(button("Set up a camera", openSettings, "chip on"))))))
       .catch(() => show(make("p", "sub", "Camera is not available.")));
   }
   load();

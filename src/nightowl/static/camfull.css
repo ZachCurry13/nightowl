@@ -1,0 +1,15 @@
+/* Full-screen camera: picture fills the screen, see-through stats on top. Colors come from the theme names. */
+.cf { position: fixed; inset: 0; z-index: 60; background: #000; overflow: hidden; color: var(--text); }
+.cf-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.cf-glass { position: absolute; background: rgba(0, 0, 0, .5); border-radius: 12px; padding: 8px 12px; color: #fff; text-shadow: 0 1px 3px #000; font-family: var(--font-numbers); backdrop-filter: blur(4px); }
+.cf-tl { top: calc(10px + env(safe-area-inset-top)); left: 10px; display: flex; gap: 16px; align-items: baseline; }
+.cf-num { font-size: 28px; font-weight: 650; }
+.cf-num small { font-size: 12px; opacity: .8; margin-left: 2px; }
+.cf-tr { top: calc(10px + env(safe-area-inset-top)); right: 10px; text-align: right; font-size: 13px; }
+.cf-bot { bottom: calc(10px + env(safe-area-inset-bottom)); left: 10px; right: 10px; display: flex; justify-content: space-between; gap: 12px; font-size: 13px; }
+.cf-min { bottom: calc(10px + env(safe-area-inset-bottom)); right: 10px; font-size: 15px; }
+.cf-alert { position: absolute; top: calc(64px + env(safe-area-inset-top)); left: 10px; right: 10px; background: rgba(255, 90, 74, .88); color: #fff; border-radius: 10px; padding: 8px 12px; text-align: center; font-weight: 600; }
+.cf-stats.stale .cf-num { opacity: .45; }
+.cf-controls { position: absolute; left: 50%; bottom: calc(52px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: none; gap: 8px; }
+.cf-controls.on { display: flex; }
+.cf-controls .chip { background: rgba(0, 0, 0, .6); color: #fff; border-color: rgba(255, 255, 255, .25); }

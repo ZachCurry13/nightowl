@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.31.0. Read this first when picking the project up.
+State as of release 0.32.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -20,6 +20,11 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 
 ## After 0.29.0 (docs only, no release, no version change)
 - `docs/local-access-split-dns.md`: how to make one web address go straight to the NAS at home and through Cloudflare away from home (router DNS record plus a reverse proxy with a certificate), and the VPN alternative. Written from general knowledge, not tried on a real network; menu names are pointers only. Auto-switching to a secure local name inside NightOwl is not built.
+
+## 0.32.0 adds
+- Live page: `#cam-card` moved above Right now; `#h-cam` under the status line shows the latest camera note (camcard.js `topLine`); `#refresh` button in the hero; marks card has three big quick marks (QUICK in markscard.js) and the rest behind "More marks"; `#hr-range` bar (live.js `rangeBar`, hidden while awake or without a usual-range band); "Tonight and last night" compare card (live.js `compare`, tonight from `night.summary`, last night from `status.last_night`); bigger numbers; the skin chart is in a `<details>` and is drawn only when opened (a chart drawn while folded has no width).
+- Full screen camera (`static/camfull.js`, `camfullprefs.js`, `camfull.css`): fixed overlay with the picture (same saved zoom as Live), see-through stats, tap for Listen / Stats on-off / Exit, keeps the screen on (wake lock) and tries the browser's fullscreen (iPhones refuse; the page still covers the screen). What shows is chosen in Settings, Camera, Full screen view; stored in localStorage `nightowl-fullscreen` per device, not on the server. Sound moved to `camsound.js`.
+- Unverified on a phone, on iOS, and with the real camera. Reported by the user's wife: movement detection is poor; see "Movement" notes in the next release plan (not built).
 
 ## 0.31.0 adds
 - Settings has a Camera tab (`static/camsettings.js`, cards via `fold`; setup flow in `static/camsetup.js`): camera on/off state and pause, smaller stream, movement and sound, position check (with the sock comparison), pause on charger, webhook, and a Danger zone with Remove camera. The tab's dot is green when the camera is on and has no error, red on an error, none when off. The Live card (`static/camcard.js`) is now only the picture, zoom, Listen, Pause, the latest-notes line and a Camera settings link; it shows 'needs attention' with the error, 'Paused', or 'Set up a camera'. Opening Settings from Live sets `nightowl-settings-section` to Camera. No server or saved-setting changes, so installed copies just get the new screens.
