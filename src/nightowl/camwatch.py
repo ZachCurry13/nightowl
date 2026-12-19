@@ -1,10 +1,10 @@
 """Keeps an eye on the camera: a picture every few seconds (shown on Live), motion by comparing pictures, a short listen for loud sound,
-and, only if switched on, a one-line AI description. All limits below are first guesses that nothing has been tested against."""
+and, only if switched on, a position check (back, stomach, side, moving, empty) by the local AI that can also tell a webhook when the crib fills or empties. All limits below are first guesses that nothing has been tested against."""
 import asyncio
 import logging
 import time
 
-from . import camera, camevents, camlook
+from . import camera, camevents, camhook, camlook
 
 log = logging.getLogger("nightowl.camera")
 EVERY = 5            # seconds between pictures
@@ -12,7 +12,9 @@ MOTION_MIN = 6.0     # UNTESTED: average pixel change (0 to 255) that counts as 
 QUIET_S = 60         # at most one motion or sound note per this many seconds
 LISTEN_EVERY = 60    # seconds between listens
 LOUD_DB = -25.0      # UNTESTED: the loudest moment above this counts as loud
-LOOK_EVERY = 120     # seconds between AI descriptions
+LOOK_EVERY = 120     # seconds between position checks
+MOVING_S = 60        # a movement note this recent counts as 'moving' without asking the AI
+HOOK_VOTES = 2       # the same answer this many checks in a row before the webhook is told
 STALE = 30           # a picture older than this is not shown as "now"
 DOCK_MAX = 12 * 3600  # a charging reading older than this no longer means the sock is on the dock (it may just have stopped reporting)
 
@@ -25,7 +27,8 @@ def docked(db, now: float) -> bool:
 class Watcher:
     def __init__(self, db):
         self.db, self.jpeg, self.ts, self.error, self.reason = db, None, 0.0, "", ""   # reason: "" running, "paused" switched off by hand, "charger" sock on the dock
-        self._prev, self._last = None, {"motion": 0.0, "sound": 0.0, "listen": 0.0, "look": 0.0, "prune": 0.0}
+        self._prev, self._in, self._votes = None, None, 0   # _in: crib last reported filled (True) or empty (False)
+        self._last = {"motion": 0.0, "sound": 0.0, "listen": 0.0, "look": 0.0, "prune": 0.0}
 
     def fresh(self) -> bytes | None:
         return self.jpeg if self.jpeg and time.time() - self.ts <= STALE else None
@@ -96,10 +99,23 @@ class Watcher:
         if not url:
             self.error = "AI is on but no AI server is chosen yet (Insights > AI)"
             return
+        moving = now - self._last["motion"] < MOVING_S
         try:
-            text = await camlook.look(url, c["ai_model"], jpeg)
+            seen = "moving" if moving else await camlook.pose(url, c["ai_model"], jpeg)
         except Exception as err:  # noqa: BLE001
-            self.error = f"AI description failed [{type(err).__name__}]"
+            self.error = f"Position check failed [{type(err).__name__}]"
             return
-        if text:
-            await asyncio.to_thread(camevents.add, self.db, "look", text, now)
+        await asyncio.to_thread(camevents.add, self.db, "pose", seen, now)
+        if c["hook"] and seen != "unclear":
+            await self._hook(c, seen != "empty", now)
+
+    async def _hook(self, c: dict, filled: bool, now: float) -> None:
+        self._votes = 0 if filled == self._in else self._votes + 1
+        if self._votes < HOOK_VOTES:
+            return
+        try:
+            await camhook.send(c["hook"], c["hook_key"], "baby_in_crib" if filled else "crib_empty", now)
+        except Exception as err:  # noqa: BLE001
+            self.error = f"Webhook failed [{type(err).__name__}]"   # tried again at the next check, since the state is not saved
+            return
+        self._in, self._votes = filled, 0

@@ -2,6 +2,7 @@ import { make } from "./api.js";
 
 // Newest first. Plain words, no setup details. A test checks the first entry matches the running version, so add one with every release.
 export const NEWS = [
+  { v: "0.26.0", items: ["Camera: the optional AI check now says how he lies (back, stomach, side, moving, or crib empty) instead of describing the picture, and the camera card shows how those words line up with the sock's position code.", "Camera: an optional webhook that tells another system (for example a UniFi alarm trigger) when a baby is in the crib or it is empty. Off until you enter an address."] },
   { v: "0.25.0", items: ["Camera: a Pause camera button, and an optional switch to pause the camera while the sock is on the charger (it starts again by itself when the sock is off the charger)."] },
   { v: "0.24.1", items: ["Sound, start \"when the sock is put on\": it now needs 3 good readings in a row and 15 quiet minutes after any charging reading, so the dock can no longer start the music. The first session after NightOwl starts with no sock on now counts too."] },
   { v: "0.24.0", items: ["Camera: add a standard ONVIF or RTSP camera (such as one running Thingino) from the Live page in three steps. It shows a picture, notes movement and loud sound on the night chart, and can describe the picture with your local AI. Off until you add it.", "More averages: wakings per night, awake time in the night and sleeping heart rate on the Night page and Trends.", "Docker: the app now needs network_mode: host to find cameras on its own (see the README)."] },

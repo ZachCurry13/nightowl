@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.25.0. Read this first when picking the project up.
+State as of release 0.26.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,9 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.26.0 adds
+- Camera AI check now returns one word (`camlook.pose`: back, stomach, side, empty, or `moving` when a movement note is under 60 s old, or `unclear`), stored as `cam_events` kind `pose` (older `look` rows just age out). `camposes.compare` pairs each pose with the nearest sock `bp` within 2 minutes (off the charger) for the card. Optional webhook (`camhook.py`, meta `cam_hook`, `cam_hook_key`, local addresses only, 2 checks in a row, retried while it fails). Not tried with a real camera, model or UniFi; the model's accuracy is unmeasured.
 
 ## 0.25.0 adds
 

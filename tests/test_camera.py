@@ -112,3 +112,49 @@ class PauseTests(unittest.IsolatedAsyncioTestCase):
             self.reading(int(time.time()) - 30, 0)                    # sock back on his foot
             await w.tick()
             self.assertEqual((len(calls), w.reason, w.jpeg), (1, "", JPEG))
+
+
+class PositionTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        self.db = DB(":memory:")
+        self.addCleanup(self.db.close)
+
+    def test_the_answer_is_cut_down_to_one_word(self):
+        from nightowl import camlook
+        for said, want in (("Back.", "back"), ("The baby is lying face down", "stomach"), ("on his side, face up", "side"), ("There is no baby", "empty"), ("a teddy bear", "unclear"), ("", "unclear")):
+            self.assertEqual(camlook.word(said), want, said)
+
+    def test_camera_word_is_lined_up_with_the_nearest_sock_code(self):
+        from nightowl import camposes
+        from tests.test_sound import row
+        full = {"skin": None, "ox10": None, "base_on": 1, "signal": None, "sock_conn": None, "alerts": "", "src": "live", "raw": None}
+        self.db.insert_many([{**row(1000, 1, hr=130, charging=0), **full, "bp": 6}, {**row(1050, 1, hr=130, charging=0), **full, "bp": 4}, {**row(5000, 1, hr=130, charging=1), **full, "bp": 9}])
+        camevents.add(self.db, "pose", "back", 1040)    # nearest reading is 1050 (code 4)
+        camevents.add(self.db, "pose", "side", 5000)    # only a charging reading is near: no pairing
+        camevents.add(self.db, "pose", "back", 100000)  # no reading near
+        self.assertEqual(camposes.compare(self.db, 1100, 14)["poses"], {"back": [(4, 1)]})
+
+    async def test_webhook_needs_two_matching_checks_and_never_leaves_the_network(self):
+        from nightowl import camhook, camwatch
+        got = []
+
+        async def hook(request):
+            got.append((request.headers.get("X-API-KEY"), await request.json()))
+            return web.json_response({})
+        app = web.Application()
+        app.add_routes([web.post("/h", hook)])
+        async with TestServer(app) as server:
+            url = str(server.make_url("/h"))
+            camera.save(self.db, hook=url, hook_key="k")
+            c = camera.get(self.db)
+            w = camwatch.Watcher(self.db)
+            await w._hook(c, True, 10)
+            self.assertEqual(got, [])                   # one check is not enough
+            await w._hook(c, True, 20)
+            await w._hook(c, True, 30)                  # already told: no repeat
+            await w._hook(c, False, 40)
+            await w._hook(c, False, 50)
+            self.assertEqual([(k, b["event"]) for k, b in got], [("k", "baby_in_crib"), ("k", "crib_empty")])
+        with self.assertRaises(ValueError):
+            camhook.clean_url("https://example.com/h")
+        self.assertEqual(camhook.clean_url(""), "")
