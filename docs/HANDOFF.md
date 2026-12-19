@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.36.0. Read this first when picking the project up.
+State as of release 0.36.1. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -20,6 +20,9 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 
 ## After 0.29.0 (docs only, no release, no version change)
 - `docs/local-access-split-dns.md`: how to make one web address go straight to the NAS at home and through Cloudflare away from home (router DNS record plus a reverse proxy with a certificate), and the VPN alternative. Written from general knowledge, not tried on a real network; menu names are pointers only. Auto-switching to a secure local name inside NightOwl is not built.
+
+## 0.36.1 adds
+- Full screen 'whole picture' mode: the image now sits in a centered 16:9 box (`.cf-box`) and the saved zoom is applied inside it; in 0.36.0 the zoom origin was the whole screen, so the picture sat at the top. Assumes the camera picture is 16:9. Checked only in a phone-sized browser view with a test picture.
 
 ## 0.36.0 adds
 - Offline copy logic is covered by `tests/sw_behavior.mjs` (Node, fake cache and network; run from `test_extras.py` when `node` exists). The built-in browser pane refused to register any service worker (even a plain script), so the real worker has NOT been run in a browser.
