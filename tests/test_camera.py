@@ -86,7 +86,7 @@ class CameraTests(unittest.IsolatedAsyncioTestCase):
             raise RuntimeError("connection dropped")
         with mock.patch.object(camera, "FFMPEG", "/usr/bin/ffmpeg"), mock.patch.object(camera, "http_snapshot", nothing_on_web), mock.patch.object(camera, "rtsp_snapshot", dropped):
             got = await camera.probe({**camera.DEFAULTS, "host": "127.0.0.1:1", "user": "thingino", "pass": "x"})
-        self.assertIn("stream /ch0: connection dropped", got["error"])
+        self.assertIn("stream /ch0 by TCP: connection dropped", got["error"])
         self.assertIn("What happened", got["error"])
 
     def test_events_are_kept_and_pruned(self):
@@ -255,7 +255,12 @@ def fake_onvif(password="secret", motion_replies=1):
         if not ok:
             state["bad_login"] += 1
             return web.Response(status=401)
-        if "GetServices" in text:
+        if "GetProfiles" in text:
+            body = '<trt:GetProfilesResponse xmlns:trt="m" xmlns:tt="t"><trt:Profiles token="Profile_0" fixed="true"/><trt:Profiles token="Profile_1" fixed="true"/></trt:GetProfilesResponse>'
+        elif "GetStreamUri" in text:
+            n = "Profile_0" if "Profile_0" in text else "Profile_1"
+            body = f'<trt:GetStreamUriResponse xmlns:trt="m" xmlns:tt="t"><trt:MediaUri><tt:Uri>rtsp://10.9.9.9:8554/{"main" if n == "Profile_0" else "sub"}</tt:Uri></trt:MediaUri></trt:GetStreamUriResponse>'
+        elif "GetServices" in text:
             body = f'<tds:GetServicesResponse xmlns:tds="d"><tds:Service><tds:Namespace>http://www.onvif.org/ver10/events/wsdl</tds:Namespace><tds:XAddr>http://10.9.9.9/onvif/ev</tds:XAddr></tds:Service></tds:GetServicesResponse>'
         elif "CreatePullPointSubscription" in text:
             body = "<x:Resp xmlns:x='e'><x:SubscriptionReference><a:Address xmlns:a='w'>http://10.9.9.9/onvif/sub1</a:Address></x:SubscriptionReference></x:Resp>"
@@ -283,6 +288,29 @@ class OnvifTests(unittest.IsolatedAsyncioTestCase):
         self.assertTrue(camonvif.motion_started(first))
         self.assertFalse(camonvif.motion_started(second))
         self.assertEqual(state["bad_login"], 1)
+
+    async def test_the_camera_is_asked_where_its_streams_are_and_only_its_own_host_is_used(self):
+        from nightowl import camonvif
+        app, _ = fake_onvif()
+        async with TestServer(app) as srv:
+            c = {**camera.DEFAULTS, "host": f"127.0.0.1:{srv.port}", "user": "thingino", "pass": "secret"}
+            self.assertEqual(await camonvif.stream_addresses(c), [("/main", 8554), ("/sub", 8554)])
+            tried = []
+
+            async def fake_rtsp(cc, seconds=0):
+                tried.append((cc["rtsp"], cc["rtsp_port"], cc["rtsp_transport"]))
+                if cc["rtsp_transport"] == "udp":
+                    return JPEG
+                raise RuntimeError("connection dropped")
+            with mock.patch.object(camera, "FFMPEG", "/usr/bin/ffmpeg"), mock.patch.object(camera, "http_snapshot", mock.AsyncMock(return_value=None)), mock.patch.object(camera, "rtsp_snapshot", fake_rtsp):
+                got = await camera.probe(c)
+        self.assertEqual(tried[:2], [("/main", "8554", "tcp"), ("/main", "8554", "udp")])   # what the camera said comes first, TCP then UDP
+        self.assertEqual((got["rtsp"], got["rtsp_port"], got["rtsp_transport"]), ("/main", "8554", "udp"))
+
+    def test_the_stream_address_uses_the_saved_port_and_transport(self):
+        c = {**camera.DEFAULTS, "host": "10.1.1.5:80", "user": "u", "pass": "p w", "rtsp": "/main", "rtsp_port": "8554", "rtsp_transport": "udp"}
+        self.assertEqual(camera.rtsp_url(c), "rtsp://u:p%20w@10.1.1.5:8554/main")
+        self.assertEqual((camera.transport(c), camera.transport(camera.DEFAULTS)), ("udp", "tcp"))
 
     async def test_watcher_uses_camera_events_then_falls_back_to_pictures(self):
         from nightowl import camwatch

@@ -19,6 +19,7 @@ SEC = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-secext
 UTIL = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-wssecurity-utility-1.0.xsd"
 PROFILE = "http://docs.oasis-open.org/wss/2004/01/oasis-200401-wss-username-token-profile-1.0"
 EVENTS_NS = "http://www.onvif.org/ver10/events/wsdl"
+MEDIA_NS = "http://www.onvif.org/ver10/media/wsdl"
 DEVICE = "/onvif/device_service"
 
 
@@ -61,14 +62,38 @@ def _path(addr: str) -> str:
     return p.path + (f"?{p.query}" if p.query else "") or "/"
 
 
-async def subscribe(c: dict) -> str:
-    """Start an event subscription; returns the path to ask for messages."""
-    events = "/onvif/events_service"
+async def services(c: dict) -> dict[str, str]:
+    """The camera's ONVIF services: namespace -> path on the camera."""
     got = await _call(c, DEVICE, "http://www.onvif.org/ver10/device/wsdl/GetServices", '<GetServices xmlns="http://www.onvif.org/ver10/device/wsdl"><IncludeCapability>false</IncludeCapability></GetServices>')
+    out = {}
     for svc in _find(got, "Service"):
         ns, addr = (next((e.text for e in svc if _local(e.tag) == k), "") for k in ("Namespace", "XAddr"))
-        if (ns or "").strip() == EVENTS_NS and addr:
-            events = _path(addr)
+        if ns and addr:
+            out[ns.strip()] = _path(addr)
+    return out
+
+
+async def stream_addresses(c: dict) -> list[tuple[str, int]]:
+    """Where the camera says its video streams are, as (path, port), main stream first. This is what UniFi Protect and similar programs ask instead of guessing."""
+    media = (await services(c)).get(MEDIA_NS, "/onvif/media_service")
+    profiles = await _call(c, media, f"{MEDIA_NS}/GetProfiles", f'<GetProfiles xmlns="{MEDIA_NS}"/>')
+    out: list[tuple[str, int]] = []
+    for token in [e.get("token") for e in _find(profiles, "Profiles") if e.get("token")][:3]:
+        got = await _call(c, media, f"{MEDIA_NS}/GetStreamUri",
+                          f'<GetStreamUri xmlns="{MEDIA_NS}"><StreamSetup><Stream xmlns="http://www.onvif.org/ver10/schema">RTP-Unicast</Stream>'
+                          f'<Transport xmlns="http://www.onvif.org/ver10/schema"><Protocol>RTSP</Protocol></Transport></StreamSetup><ProfileToken>{escape(token)}</ProfileToken></GetStreamUri>')
+        uri = next((e.text for e in _find(got, "Uri") if e.text and e.text.strip().lower().startswith("rtsp://")), "")
+        if uri:
+            p = urlsplit(uri.strip())
+            item = (_path(uri), p.port or 554)   # only the path and port are used; the host is always the configured camera
+            if item not in out:
+                out.append(item)
+    return out
+
+
+async def subscribe(c: dict) -> str:
+    """Start an event subscription; returns the path to ask for messages."""
+    events = (await services(c)).get(EVENTS_NS, "/onvif/events_service")
     made = await _call(c, events, f"{EVENTS_NS}/EventPortType/CreatePullPointSubscriptionRequest",
                        f'<CreatePullPointSubscription xmlns="{EVENTS_NS}"><InitialTerminationTime>PT1H</InitialTerminationTime></CreatePullPointSubscription>')
     ref = next((e.text for e in _find(made, "Address") if e.text and e.text.strip()), "")

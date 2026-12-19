@@ -42,7 +42,7 @@ async def connect(request):
     found = await camera.probe(c)
     if found.get("error"):
         raise web.HTTPBadRequest(text=found["error"])
-    await asyncio.to_thread(camera.save, db, on="0", host=host, user=c["user"], **{"pass": c["pass"]}, snap=found["snap"], rtsp=found["rtsp"])
+    await asyncio.to_thread(camera.save, db, on="0", host=host, user=c["user"], **{"pass": c["pass"]}, snap=found["snap"], rtsp=found["rtsp"], rtsp_port=found["rtsp_port"], rtsp_transport=found["rtsp_transport"])
     w.jpeg, w.ts, w.error = found["jpeg"], time.time(), ""
     return web.json_response({"ok": True, "sound": bool(found["rtsp"])})
 
@@ -79,7 +79,7 @@ async def settings(request):
 async def remove(request):
     require_admin(request)
     db, w = db_of(request), request.app[CAM]
-    await asyncio.to_thread(camera.save, db, on="0", host="", user="", snap="", rtsp="", **{"pass": ""})
+    await asyncio.to_thread(camera.save, db, on="0", host="", user="", snap="", rtsp="", rtsp_port="", rtsp_transport="", **{"pass": ""})
     w.jpeg, w._sub = None, ""
     return web.json_response({"ok": True})
 
