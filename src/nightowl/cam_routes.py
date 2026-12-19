@@ -15,7 +15,7 @@ NONE_FOUND = "Nothing found on its own. Type the camera's address instead (its I
 def _view(db, w: Watcher) -> dict:
     c = camera.get(db)
     return {"on": c["on"] == "1", "host": c["host"], "user": c["user"], "has_pass": bool(c["pass"]), "snap": bool(c["snap"]), "rtsp": bool(c["rtsp"]),
-            "motion": c["motion"] == "1", "ai": c["ai"] == "1", "paused": c["paused"] == "1", "charger_pause": c["charger_pause"] == "1", "reason": w.reason, "ai_model": c["ai_model"], "hook": c["hook"], "has_hook_key": bool(c["hook_key"]), "ffmpeg": bool(camera.FFMPEG), "error": w.error,
+            "motion": c["motion"] == "1", "onvif": c["onvif"] == "1", "motion_source": w.motion_source, "motion_error": w.motion_error, "ai": c["ai"] == "1", "paused": c["paused"] == "1", "charger_pause": c["charger_pause"] == "1", "reason": w.reason, "ai_model": c["ai_model"], "hook": c["hook"], "has_hook_key": bool(c["hook_key"]), "ffmpeg": bool(camera.FFMPEG), "error": w.error,
             "has_picture": w.fresh() is not None, "ai_server": bool(db.get_meta("ai_url")),
             "last": {k: camevents.last(db, k) for k in camevents.KINDS}}
 
@@ -59,7 +59,7 @@ async def confirm(request):
 async def settings(request):
     require_admin(request)
     body, db = await json_body(request), db_of(request)
-    out = {k: "1" if body[k] is True else "0" for k in ("motion", "ai", "paused", "charger_pause") if k in body}
+    out = {k: "1" if body[k] is True else "0" for k in ("motion", "onvif", "ai", "paused", "charger_pause") if k in body}
     if "ai_model" in body:
         from .ai_setup import clean_model
         out["ai_model"] = clean_model(body["ai_model"])
@@ -80,7 +80,7 @@ async def remove(request):
     require_admin(request)
     db, w = db_of(request), request.app[CAM]
     await asyncio.to_thread(camera.save, db, on="0", host="", user="", snap="", rtsp="", **{"pass": ""})
-    w.jpeg = None
+    w.jpeg, w._sub = None, ""
     return web.json_response({"ok": True})
 
 

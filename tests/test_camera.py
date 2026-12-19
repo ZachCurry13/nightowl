@@ -220,3 +220,66 @@ class SoundTests(unittest.IsolatedAsyncioTestCase):
             self.w.listeners = 2
             self.assertEqual((await self.get())[0], 429)
             self.w.listeners = 0
+
+
+def fake_onvif(password="secret", motion_replies=1):
+    """A pretend camera: checks the hashed login, hands out an event address, then reports motion once."""
+    import base64
+    import hashlib
+    import re as _re
+    state = {"pulls": 0, "bad_login": 0}
+    NOTE = ('<tt:NotificationMessage xmlns:tt="http://www.onvif.org/ver10/schema" xmlns:wsnt="http://docs.oasis-open.org/wsn/b-2"><wsnt:Topic>tns1:VideoSource/MotionAlarm</wsnt:Topic>'
+            '<wsnt:Message><tt:Message><tt:Data><tt:SimpleItem Name="State" Value="{v}"/></tt:Data></tt:Message></wsnt:Message></tt:NotificationMessage>')
+
+    async def handler(request):
+        text = (await request.read()).decode()
+        user = _re.search(r"<Username>(.*?)</Username>", text)
+        dig, nonce, made = (_re.search(f"<{t}[^>]*>(.*?)</{t}>", text) for t in ("Password", "Nonce", "Created"))
+        ok = bool(user and dig and nonce and made and base64.b64encode(hashlib.sha1(base64.b64decode(nonce.group(1)) + made.group(1).encode() + password.encode()).digest()).decode() == dig.group(1))
+        if not ok:
+            state["bad_login"] += 1
+            return web.Response(status=401)
+        if "GetServices" in text:
+            body = f'<tds:GetServicesResponse xmlns:tds="d"><tds:Service><tds:Namespace>http://www.onvif.org/ver10/events/wsdl</tds:Namespace><tds:XAddr>http://10.9.9.9/onvif/ev</tds:XAddr></tds:Service></tds:GetServicesResponse>'
+        elif "CreatePullPointSubscription" in text:
+            body = "<x:Resp xmlns:x='e'><x:SubscriptionReference><a:Address xmlns:a='w'>http://10.9.9.9/onvif/sub1</a:Address></x:SubscriptionReference></x:Resp>"
+        else:
+            state["pulls"] += 1
+            body = "<x:PullMessagesResponse xmlns:x='e'>" + (NOTE.format(v="false") + NOTE.format(v="true") if state["pulls"] <= motion_replies else "") + "</x:PullMessagesResponse>"
+        return web.Response(text=f'<s:Envelope xmlns:s="http://www.w3.org/2003/05/soap-envelope"><s:Body>{body}</s:Body></s:Envelope>', content_type="application/soap+xml")
+    app = web.Application()
+    app.add_routes([web.post("/{tail:.*}", handler)])
+    return app, state
+
+
+class OnvifTests(unittest.IsolatedAsyncioTestCase):
+    async def test_subscribe_and_pull_use_the_hashed_login_and_only_the_configured_camera(self):
+        from nightowl import camonvif
+        app, state = fake_onvif()
+        async with TestServer(app) as srv:
+            c = {**camera.DEFAULTS, "host": f"127.0.0.1:{srv.port}", "user": "thingino", "pass": "secret"}
+            sub = await camonvif.subscribe(c)      # the fake camera names 10.9.9.9, which must never be contacted
+            self.assertEqual(sub, "/onvif/sub1")
+            first = await camonvif.pull(c, sub)
+            second = await camonvif.pull(c, sub)
+            with self.assertRaises(PermissionError):
+                await camonvif.subscribe({**c, "pass": "wrong"})
+        self.assertTrue(camonvif.motion_started(first))
+        self.assertFalse(camonvif.motion_started(second))
+        self.assertEqual(state["bad_login"], 1)
+
+    async def test_watcher_uses_camera_events_then_falls_back_to_pictures(self):
+        from nightowl import camwatch
+        db = DB(":memory:")
+        self.addCleanup(db.close)
+        app, _ = fake_onvif()
+        async with TestServer(app) as srv:
+            camera.save(db, on="1", host=f"127.0.0.1:{srv.port}", user="thingino", **{"pass": "secret"}, snap="/image.jpg")
+            w = camwatch.Watcher(db)
+            with mock.patch.object(camera, "snapshot", mock.AsyncMock(return_value=JPEG)):
+                await w.tick()
+                self.assertEqual((w.motion_source, camevents.last(db, "motion")["value"]), ("camera", "camera"))
+                camera.save(db, **{"pass": "wrong"})
+                w._sub = ""
+                await w.tick()
+                self.assertEqual((w.motion_source, w.motion_error), ("pictures", "wrong login for events"))
