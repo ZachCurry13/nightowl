@@ -69,3 +69,46 @@ class CameraTests(unittest.IsolatedAsyncioTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class PauseTests(unittest.IsolatedAsyncioTestCase):
+    def setUp(self):
+        from tests.test_sound import row
+        self.db = DB(":memory:")
+        self.addCleanup(self.db.close)
+        self.row = row
+
+    def reading(self, ts, charging):
+        self.db.insert_many([{**self.row(ts, 1, hr=130, charging=charging), "skin": None, "ox10": None, "base_on": 1, "bp": None, "signal": None,
+                              "sock_conn": None, "alerts": "", "src": "live", "raw": None}])
+
+    def test_docked_means_the_newest_reading_is_charging_and_not_ancient(self):
+        from nightowl import camwatch
+        self.assertFalse(camwatch.docked(self.db, 10_000))          # no readings at all
+        self.reading(9_000, 1)
+        self.assertTrue(camwatch.docked(self.db, 10_000))
+        self.assertFalse(camwatch.docked(self.db, 9_000 + camwatch.DOCK_MAX + 1))
+        self.reading(9_500, 0)
+        self.assertFalse(camwatch.docked(self.db, 10_000))          # back on his foot
+
+    async def test_a_paused_camera_fetches_nothing_and_resumes_by_itself(self):
+        from nightowl import camwatch
+        camera.save(self.db, on="1", host="127.0.0.1:1", user="", **{"pass": ""}, snap="/image.jpg")
+        w = camwatch.Watcher(self.db)
+        calls = []
+
+        async def fake_snapshot(c):
+            calls.append(1)
+            return JPEG
+        with mock.patch.object(camera, "snapshot", fake_snapshot), mock.patch.object(camera, "FFMPEG", None):
+            camera.save(self.db, paused="1")
+            await w.tick()
+            self.assertEqual((calls, w.reason, w.jpeg), ([], "paused", None))
+            camera.save(self.db, paused="0", charger_pause="1")
+            import time
+            self.reading(int(time.time()) - 60, 1)
+            await w.tick()
+            self.assertEqual((calls, w.reason), ([], "charger"))
+            self.reading(int(time.time()) - 30, 0)                    # sock back on his foot
+            await w.tick()
+            self.assertEqual((len(calls), w.reason, w.jpeg), (1, "", JPEG))

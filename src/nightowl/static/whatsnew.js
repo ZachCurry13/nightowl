@@ -2,6 +2,7 @@ import { make } from "./api.js";
 
 // Newest first. Plain words, no setup details. A test checks the first entry matches the running version, so add one with every release.
 export const NEWS = [
+  { v: "0.25.0", items: ["Camera: a Pause camera button, and an optional switch to pause the camera while the sock is on the charger (it starts again by itself when the sock is off the charger)."] },
   { v: "0.24.1", items: ["Sound, start \"when the sock is put on\": it now needs 3 good readings in a row and 15 quiet minutes after any charging reading, so the dock can no longer start the music. The first session after NightOwl starts with no sock on now counts too."] },
   { v: "0.24.0", items: ["Camera: add a standard ONVIF or RTSP camera (such as one running Thingino) from the Live page in three steps. It shows a picture, notes movement and loud sound on the night chart, and can describe the picture with your local AI. Off until you add it.", "More averages: wakings per night, awake time in the night and sleeping heart rate on the Night page and Trends.", "Docker: the app now needs network_mode: host to find cameras on its own (see the README)."] },
   { v: "0.23.0", items: ["Position test: 3 and 4 minute holds only, more time to settle after each move, moving readings ignored, a code needs 4 calm readings to count, and left and right side are repeated so the same position can be compared with itself."] },
