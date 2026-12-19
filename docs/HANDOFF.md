@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.24.1. Read this first when picking the project up.
+State as of release 0.25.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,11 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.25.0 adds
+
+Checked only with a fake local camera.
+- Camera pause: `cam_paused` (by hand) and `cam_charger_pause` (off by default). While paused nothing is fetched, noted or shown. "On the charger" means the newest stored reading is charging and not older than 12 hours (`camwatch.docked`); if polling is paused for charging, the camera resumes only when readings resume.
 
 ## 0.24.1 adds
 

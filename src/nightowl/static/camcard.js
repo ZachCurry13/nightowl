@@ -44,16 +44,21 @@ export function camCard() {
   }
 
   function live(d) {
-    const img = picture(), note = make("p", "sub", d.error || "");
+    const img = d.reason ? null : picture(), note = make("p", "sub", d.reason === "paused" ? "Camera is paused. Nothing is fetched or noted." : d.reason === "charger" ? "Paused while the sock is on the charger. It starts again by itself when the sock is off the charger." : d.error || "");
     const flip = (key, label, on) => button(`${label}: ${on ? "On" : "Off"}`, () => api("/api/camera/settings", { [key]: !on }).then(load).catch(fail));
     const last = Object.entries(d.last).filter(([, v]) => v).map(([k, v]) => `${{ motion: "movement", sound: "loud sound", look: "AI look" }[k]} at ${clockTime(v.ts)}${k === "look" ? `: ${v.value}` : ""}`);
     const help = [];
     if (!d.ffmpeg) help.push("Movement and sound need ffmpeg, which is missing from this install.");
     if (d.ai && !d.ai_server) help.push("AI is on but no AI server is chosen yet (Insights, AI).");
     if (d.ai) help.push(`AI uses the "${d.ai_model}" model on your own AI server and needs a model that can read pictures.`);
-    show(img, note, make("p", "sub", last.length ? `Latest: ${last.join("; ")}.` : "Nothing noticed yet."), row(flip("motion", "Watch for movement and sound", d.motion), flip("ai", "Describe what it sees (local AI)", d.ai)),
+    show(...(img ? [img] : []), note, make("p", "sub", last.length ? `Latest: ${last.join("; ")}.` : "Nothing noticed yet."),
+      row(button(d.paused ? "Turn camera on" : "Pause camera", () => api("/api/camera/settings", { paused: !d.paused }).then(load).catch(fail))),
+      row(flip("charger_pause", "Pause while the sock is on the charger", d.charger_pause), flip("motion", "Watch for movement and sound", d.motion), flip("ai", "Describe what it sees (local AI)", d.ai)),
       make("p", "sub", help.join(" ")), row(button("Remove camera", () => confirm("Remove the camera and forget its password?") && api("/api/camera/remove", {}).then(load).catch(fail), "link")));
-    timer = setInterval(() => { if (!document.hidden && card.offsetParent) img.src = `/api/camera/picture?t=${Date.now()}`; }, 5000);
+    timer = setInterval(() => {   // keep the picture fresh, and re-draw if the camera paused or resumed by itself
+      if (document.hidden || !card.offsetParent) return;
+      api("/api/camera").then((n) => (n.reason !== d.reason ? load() : img && (img.src = `/api/camera/picture?t=${Date.now()}`))).catch(() => {});
+    }, 5000);
   }
 
   function load() {

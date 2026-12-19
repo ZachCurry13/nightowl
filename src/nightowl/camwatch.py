@@ -14,11 +14,17 @@ LISTEN_EVERY = 60    # seconds between listens
 LOUD_DB = -25.0      # UNTESTED: the loudest moment above this counts as loud
 LOOK_EVERY = 120     # seconds between AI descriptions
 STALE = 30           # a picture older than this is not shown as "now"
+DOCK_MAX = 12 * 3600  # a charging reading older than this no longer means the sock is on the dock (it may just have stopped reporting)
+
+
+def docked(db, now: float) -> bool:
+    last = db.latest()
+    return bool(last) and (last.get("charging") or 0) > 0 and now - last["ts"] <= DOCK_MAX
 
 
 class Watcher:
     def __init__(self, db):
-        self.db, self.jpeg, self.ts, self.error = db, None, 0.0, ""
+        self.db, self.jpeg, self.ts, self.error, self.reason = db, None, 0.0, "", ""   # reason: "" running, "paused" switched off by hand, "charger" sock on the dock
         self._prev, self._last = None, {"motion": 0.0, "sound": 0.0, "listen": 0.0, "look": 0.0, "prune": 0.0}
 
     def fresh(self) -> bytes | None:
@@ -41,6 +47,10 @@ class Watcher:
             self.jpeg, self._prev = None, None
             return
         now = time.time()
+        self.reason = "paused" if c["paused"] == "1" else "charger" if c["charger_pause"] == "1" and await asyncio.to_thread(docked, self.db, now) else ""
+        if self.reason:
+            self.jpeg, self._prev, self.error = None, None, ""   # nothing is fetched, noted or shown while paused
+            return
         try:
             jpeg = await camera.snapshot(c)
         except Exception as err:  # noqa: BLE001
