@@ -9,6 +9,7 @@ import { chargerCard } from "./chargercard.js";
 import { phoneCard } from "./phonecard.js";
 import { localCard } from "./localbar.js";
 import { fold } from "./fold.js";
+import { cameraTab } from "./camsettings.js";
 import { dataCard, skinCard } from "./datacard.js";
 import { soundCards } from "./soundcard.js";
 import { packCard } from "./packcard.js";
@@ -71,6 +72,7 @@ function reportsCard(reps) {
 }
 
 let section = localStorage.getItem("nightowl-settings-section") || "Device";
+export function openSection(name) { section = name; localStorage.setItem("nightowl-settings-section", name); }
 
 export async function loadDevice() {
   const [dev, st] = await Promise.all([api("/api/device"), api("/api/status")]);
@@ -84,16 +86,18 @@ export async function loadDevice() {
   box.append(make("pre", "log", logs.map((l) => `${clockTime(l.ts)} ${l.level} ${l.msg}`).join("\n") || "Nothing logged yet."));
   const [pos, nud, reps, skin, push, snd, evs, bak, ses] = await Promise.all([api("/api/position"), api("/api/nudges"), api("/api/reports"), skinCard(loadDevice), api("/api/push/state").catch(() => ({ phones: 0 })),
     api("/api/sound"), api("/api/events"), api("/api/autobackup"), api("/api/session")]);
+  const cam = cameraTab(await api("/api/camera"), loadDevice);
   const groups = {
     Device: [info, chargerCard(await api("/api/charger"), loadDevice), chartCard("Battery", "last 48 hours, %", dev.battery.map((p) => ({ t: p.t, v: p.v })), "--good", (v) => v.toFixed(0)),
       chartCard("Signal strength", "last 48 hours; scale unverified", dev.signal.map((p) => ({ t: p.t, v: p.v })), "--line-oxygen", (v) => v.toFixed(0)), fold(positionCard(pos), `${Object.keys(pos.labels).length} of ${Object.keys(pos.totals).length} codes labeled`), fold(postestCard(), "Guided moves, fast polling"), fold(skin, "Check the unit with a thermometer"), box],
     Alerts: [await phoneCard(loadDevice), nudgeCard(nud, loadDevice), roomCard(await api("/api/room"), nud, loadDevice), ...quietCards(nud, loadDevice), eventsCard(evs, loadDevice)],
     Sound: ((a, b, c) => [a, ...whenCards(snd, loadDevice), b, c, packCard(snd, loadDevice)])(...soundCards(snd, loadDevice)),
+    Camera: cam.cards,
     Insights: [compareSettingsCard(await api("/api/compare/settings"), loadDevice), fold(aiCard(loadDevice), "Optional")],
     Data: [backupCard(bak, loadDevice), fold(dataCard(), "Export, import, backup")],
     Access: [signinCard(ses, loadDevice), fold(reportsCard(reps), reps.length ? `${reps.length} open` : "None open"), keysCard(await api("/api/keys"), loadDevice), localCard()],
   };
-  const dots = { Device: st.state === "ok" || st.state === "paused" ? "good" : "warn", Sound: snd.on === "1" ? (snd.error ? "warn" : "good") : null, Alerts: nud.on ? (push.phones || nud.url_set ? "good" : "warn") : null, Access: reps.length ? "warn" : null };
+  const dots = { Camera: cam.dot, Device: st.state === "ok" || st.state === "paused" ? "good" : "warn", Sound: snd.on === "1" ? (snd.error ? "warn" : "good") : null, Alerts: nud.on ? (push.phones || nud.url_set ? "good" : "warn") : null, Access: reps.length ? "warn" : null };
   const bar = make("div", "chips tabs-bar");
   for (const name of Object.keys(groups)) {
     const b = make("button", "chip" + (name === section ? " on" : ""), name);

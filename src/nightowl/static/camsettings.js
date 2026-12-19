@@ -1,0 +1,68 @@
+import { api, make } from "./api.js";
+import { field, fold, saveOnChange, toast } from "./fold.js";
+import { button, fail, row, setup } from "./camsetup.js";
+
+// Settings, Camera tab: every camera switch lives here. Live only shows the picture.
+const plain = (title, ...nodes) => { const c = make("div", "card"); c.append(make("h2", "", title), ...nodes); return c; };
+const help = (text) => make("p", "sub", text);
+
+function toggle(label, on, note, fn) {
+  const t = make("button", "tg" + (on ? " on" : "")), box = make("div", "sw"), text = make("div", "");
+  t.setAttribute("role", "switch"); t.setAttribute("aria-checked", String(on)); t.setAttribute("aria-label", label);
+  t.onclick = () => fn(!on);
+  text.append(make("b", "", label), make("div", "sub", note));
+  box.append(text, t);
+  return box;
+}
+
+// How the camera's word lines up with the sock's position code; counts only, not proof of either.
+function compareBox(d) {
+  const box = make("div", "");
+  if (d.ai) api("/api/camera/positions").then((p) => {
+    const lines = Object.entries(p.poses).map(([pose, codes]) => `Camera said ${pose} (${codes.reduce((a, [, n]) => a + n, 0)}): sock code ${codes.map(([c, n]) => `${c}${p.labels[c] ? ` (${p.labels[c]})` : ""} x${n}`).join(", ")}`);
+    box.append(help(lines.length ? `Last 14 days. ${lines.join(". ")}.` : "No position checks with a sock reading yet."));
+  }).catch(() => {});
+  return box;
+}
+
+// Optional: tell another system (for example a UniFi alarm trigger) when a baby is in the crib or it is empty. Needs the position check.
+function webhookCard(d, reload) {
+  const url = make("input"), key = make("input");
+  url.value = d.hook || ""; url.placeholder = "http://... (on your network)"; key.type = "password"; key.autocomplete = "off"; key.placeholder = d.has_hook_key ? "Key saved. Type a new one to replace it" : "Webhook key (optional)";
+  const save = button("Save webhook", () => api("/api/camera/settings", { hook: url.value, ...(key.value ? { hook_key: key.value } : {}) }).then(() => { toast("Saved"); reload(); }).catch(fail));
+  saveOnChange(save, url, key);
+  return fold(plain("Webhook (UniFi and others)", help("Sends baby_in_crib or crib_empty once two checks in a row agree. Needs the position check turned on. Empty means off."), field("Webhook address", url), field("Webhook key (optional)", key), row(save)), d.hook ? "Set" : "Not set");
+}
+
+// Returns the cards for the tab and the colour of its status dot (null, "good" or "warn").
+export function cameraTab(d, reload) {
+  const set = (o) => api("/api/camera/settings", o).then(reload).catch(fail);
+  const status = !d.host ? "Not set up" : !d.on ? "Not finished" : d.paused ? "Paused" : d.reason === "charger" ? "Paused on the charger" : d.error ? `Problem: ${d.error}` : "On";
+  const dot = !d.on ? null : d.error ? "warn" : "good";
+  const main = plain("Camera");
+  if (!d.on) {
+    const box = make("div", ""), flow = setup(box, reload);
+    main.append(help("Optional. Pictures stay on your network and are not saved."), box);
+    d.host ? flow.signIn(d.host) : flow.find();
+    const open = fold(main, status);
+    open.classList.add("open");   // nothing else to show yet, so the setup steps start visible
+    open.querySelector(".fold-head").setAttribute("aria-expanded", "true");
+    return { cards: [open], dot };
+  }
+  main.append(help(`Camera at ${d.host}`), toggle("Pause now", d.paused, "Nothing is fetched or noted until you turn it back on.", (v) => set({ paused: v })),
+    row(button("Change camera or sign in again", () => confirm("Forget this camera and its password, then set it up again?") && api("/api/camera/remove", {}).then(reload).catch(fail))));
+  const cards = [fold(main, status)];
+  if (d.can_small) cards.push(fold(plain("Picture and stream", toggle("Use the smaller stream", d.small, d.small ? "Lighter on the camera and its Wi-Fi, but lower resolution: a zoomed-in picture looks blocky." : "NightOwl pulls the main stream. If the camera struggles, the smaller stream is lighter on it and its Wi-Fi.", (v) => set({ small: v }))), d.small ? "Smaller stream" : "Main stream"));
+  const src = !d.motion ? "Off" : d.motion_source === "camera" ? "Camera's own events" : "Comparing pictures";
+  cards.push(fold(plain("Movement and sound", toggle("Watch for movement and sound", d.motion, "Needs ffmpeg" + (d.ffmpeg ? "" : ", which is missing from this install."), (v) => set({ motion: v })),
+    toggle("Use the camera's own movement events", d.onvif, "If they do not work, NightOwl compares pictures instead.", (v) => set({ onvif: v })),
+    help(d.motion ? (d.motion_source === "camera" ? "Right now: movement comes from the camera's own events." : `Right now: movement is found by comparing pictures${d.onvif ? `, because the camera's events did not work yet${d.motion_error ? ` (${d.motion_error})` : ""}` : ""}.`) : "")), src));
+  cards.push(fold(plain("Position check (local AI)", toggle("Check his position", d.ai, "Uses your own AI server only. Answers are guesses: compare with what you see.", (v) => set({ ai: v })),
+    help(d.ai && !d.ai_server ? "AI is on but no AI server is chosen yet (Insights, AI)." : d.ai ? `Uses the "${d.ai_model}" model, which must be able to read pictures.` : ""), compareBox(d)), d.ai ? "On" : "Off"));
+  cards.push(fold(plain("Pause rules", toggle("Pause while the sock is on the charger", d.charger_pause, "Nothing is fetched while the sock is charging; it starts again by itself.", (v) => set({ charger_pause: v }))), d.charger_pause ? "Pause on charger: On" : "Pause on charger: Off"));
+  cards.push(webhookCard(d, reload));
+  const danger = plain("Danger zone", help("Forgets the camera and its password. Pictures are never saved, so nothing else is lost."),
+    row(button("Remove camera", () => confirm("Remove the camera and forget its password?") && api("/api/camera/remove", {}).then(reload).catch(fail))));
+  danger.classList.add("danger");
+  return { cards: [...cards, danger], dot };
+}

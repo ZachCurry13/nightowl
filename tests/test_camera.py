@@ -147,6 +147,13 @@ class PauseTests(unittest.IsolatedAsyncioTestCase):
             await w.tick()
             self.assertEqual((len(calls), w.reason, w.jpeg), (1, "", JPEG))
 
+    async def test_a_camera_that_does_not_answer_is_described_in_plain_words(self):
+        from nightowl import camwatch
+        camera.save(self.db, on="1", host="127.0.0.1:1", snap="/image.jpg")
+        w = camwatch.Watcher(self.db)
+        self.assertIsNone(await w.for_viewer())                 # nothing listens on that port
+        self.assertEqual(w.error, "No picture: the camera did not answer")
+
     async def test_pictures_are_only_taken_when_a_page_looks_or_something_needs_one(self):
         import time
         from nightowl import camwatch
