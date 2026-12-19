@@ -2,6 +2,7 @@ import { make } from "./api.js";
 
 // Newest first. Plain words, no setup details. A test checks the first entry matches the running version, so add one with every release.
 export const NEWS = [
+  { v: "0.28.1", items: ["Camera setup now says what happened on each try (no answer, login refused, connection dropped, no stream at that address) instead of one general message, and the first stream try waits longer for a slow Wi-Fi link."] },
   { v: "0.28.0", items: ["Camera: movement now comes from the camera's own motion events (ONVIF, using the camera's stream login) when it offers them, and falls back to comparing pictures when it does not. The camera card says which one is in use."] },
   { v: "0.27.1", items: ["Camera setup: a refused login on the camera's web page no longer stops it from trying the video stream, so cameras that use a different login for the stream (such as Thingino) can connect."] },
   { v: "0.27.0", items: ["Camera: zoom in and drag the picture to put the baby in view; the zoomed view is remembered on each device.", "Camera: a Listen button plays the camera's sound live, a few seconds behind (needs a camera stream with sound).", "Settings, Access: a local address for this device. While you are on a different address, a bar offers to switch to it, so at home or on the VPN nothing goes through the internet."] },

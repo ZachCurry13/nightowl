@@ -63,7 +63,7 @@ class Watcher:
         try:
             jpeg = await camera.snapshot(c)
         except Exception as err:  # noqa: BLE001
-            self.error = "No picture: " + ("wrong username or password" if isinstance(err, PermissionError) else type(err).__name__)
+            self.error = "No picture: " + ("wrong username or password" if isinstance(err, PermissionError) else str(err) if isinstance(err, RuntimeError) else type(err).__name__)
             return
         if not jpeg:
             self.error = "No picture"
