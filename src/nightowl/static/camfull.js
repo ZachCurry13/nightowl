@@ -9,7 +9,7 @@ import { ago, num } from "./format.js";
 // Full-screen camera: the picture fills the screen with small see-through stats on top. What shows is chosen in Settings, Camera, and kept on this device.
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 const part = (cls, ...nodes) => { const e = make("div", `cf-glass ${cls}`); e.append(...nodes); return e; };
-const num2 = (v, unit) => { const e = make("span", "cf-num", num(v)); e.append(make("small", "", unit)); return e; };
+const num2 = (v, unit) => { const e = make("span", "cf-num", num(v)); e.append(" ", make("small", "", unit)); return e; };
 
 export function openFull() {
   const prefs = loadFull(), root = make("div", "cf"), img = make("img", "cf-img"), stats = make("div", "cf-stats"), bar = make("div", "cf-controls"), sound = soundControl();
