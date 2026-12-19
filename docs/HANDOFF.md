@@ -18,6 +18,9 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
 
+## After 0.29.0 (docs only, no release, no version change)
+- `docs/local-access-split-dns.md`: how to make one web address go straight to the NAS at home and through Cloudflare away from home (router DNS record plus a reverse proxy with a certificate), and the VPN alternative. Written from general knowledge, not tried on a real network; menu names are pointers only. Auto-switching to a secure local name inside NightOwl is not built.
+
 ## 0.29.0 adds
 - Smaller stream switch: meta `cam_rtsp_small` (the camera's other ONVIF stream path, same port as the main one) and `cam_stream` (`small` or `main`/empty). `camera.stream_path` picks the path for every ffmpeg stream call (picture, sound, Listen). Off by default. Cameras set up before this get their second stream by asking ONVIF when the switch is first turned on. The pictures taken from the camera's web page, if that is what the camera uses, are not affected. Not tried on the real camera: whether `/ch1` plays, and how much lighter it is, are unmeasured.
 
