@@ -10,7 +10,7 @@ import aiohttp
 from . import camonvif, recap
 from .webcommon import read_limited
 
-DEFAULTS = {"on": "0", "host": "", "user": "", "pass": "", "snap": "", "rtsp": "", "rtsp_port": "", "rtsp_transport": "", "motion": "1", "onvif": "1", "ai": "0", "hook": "", "hook_key": "", "paused": "0", "charger_pause": "0", "ai_model": "moondream"}
+DEFAULTS = {"on": "0", "host": "", "user": "", "pass": "", "snap": "", "rtsp": "", "rtsp_port": "", "rtsp_transport": "", "rtsp_small": "", "stream": "", "motion": "1", "onvif": "1", "ai": "0", "hook": "", "hook_key": "", "paused": "0", "charger_pause": "0", "ai_model": "moondream"}
 HOST = re.compile(r"[A-Za-z0-9.\-]{1,100}(:[0-9]{1,5})?")   # an address, with a port if the camera uses one for its web page
 SNAPS = ("/image.jpg", "/x/ch0.jpg", "/snapshot.jpg", "/cgi-bin/snapshot.cgi")            # tried in this order; the first that returns a picture wins
 RTSPS = ("/ch0", "/ch1", "/live", "/stream1", "/unicast", "/h264Preview_01_main")        # the same, for streams (ffmpeg)
@@ -34,9 +34,14 @@ def clean_host(text) -> str:
     return host
 
 
+def stream_path(c: dict) -> str:
+    """The stream NightOwl pulls: the camera's smaller second stream if that was chosen (lighter on the camera and its Wi-Fi), else the main one."""
+    return c["rtsp_small"] if c.get("stream") == "small" and c.get("rtsp_small") else c["rtsp"]
+
+
 def rtsp_url(c: dict) -> str:
-    port = int(c.get("rtsp_port") or 554)
-    return f"rtsp://{quote(c['user'], safe='')}:{quote(c['pass'], safe='')}@{c['host'].split(':')[0]}:{port}{c['rtsp']}"
+    port = int(c.get("rtsp_port") or 554)   # the smaller stream is assumed to be on the same port as the main one
+    return f"rtsp://{quote(c['user'], safe='')}:{quote(c['pass'], safe='')}@{c['host'].split(':')[0]}:{port}{stream_path(c)}"
 
 
 def transport(c: dict) -> str:
@@ -94,7 +99,7 @@ async def rtsp_snapshot(c: dict, seconds: float = 15) -> bytes | None:
 async def probe(c: dict) -> dict:
     """Try the usual addresses. Returns {"jpeg", "snap", "rtsp"} for what worked, or {"error": plain words that say what happened}.
     A refused login on the web picture does not stop the search: some cameras accept the same login only on the stream (or the other way round)."""
-    found = {"jpeg": None, "snap": "", "rtsp": "", "rtsp_port": "", "rtsp_transport": ""}
+    found = {"jpeg": None, "snap": "", "rtsp": "", "rtsp_port": "", "rtsp_transport": "", "rtsp_small": ""}
     notes: list[str] = []   # what went wrong, shown to the person when nothing works
     refused = False
     for path in SNAPS:
@@ -131,7 +136,8 @@ async def probe(c: dict) -> dict:
                     notes.append(f"stream {path}{'' if port == 554 else f' port {port}'} by {how.upper()}: {err}")
                     continue
                 if jpeg:
-                    found.update(rtsp=path, rtsp_port=str(port), rtsp_transport=how, jpeg=found["jpeg"] or jpeg)
+                    found.update(rtsp=path, rtsp_port=str(port), rtsp_transport=how, jpeg=found["jpeg"] or jpeg,
+                                 rtsp_small=next((p for p, n in asked if p != path and n == port), ""))   # the camera's other stream, if it listed one
                     break
             if found["rtsp"]:
                 break

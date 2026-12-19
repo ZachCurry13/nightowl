@@ -4,7 +4,7 @@ import time
 
 from aiohttp import web
 
-from . import camdiscover, camera, camevents, camhook, camposes
+from . import camdiscover, camera, camevents, camhook, camonvif, camposes
 from .camwatch import Watcher
 from .webcommon import db_of, json_body, require_admin
 
@@ -15,7 +15,7 @@ NONE_FOUND = "Nothing found on its own. Type the camera's address instead (its I
 def _view(db, w: Watcher) -> dict:
     c = camera.get(db)
     return {"on": c["on"] == "1", "host": c["host"], "user": c["user"], "has_pass": bool(c["pass"]), "snap": bool(c["snap"]), "rtsp": bool(c["rtsp"]),
-            "motion": c["motion"] == "1", "onvif": c["onvif"] == "1", "motion_source": w.motion_source, "motion_error": w.motion_error, "ai": c["ai"] == "1", "paused": c["paused"] == "1", "charger_pause": c["charger_pause"] == "1", "reason": w.reason, "ai_model": c["ai_model"], "hook": c["hook"], "has_hook_key": bool(c["hook_key"]), "ffmpeg": bool(camera.FFMPEG), "error": w.error,
+            "motion": c["motion"] == "1", "onvif": c["onvif"] == "1", "small": c["stream"] == "small", "can_small": bool(c["rtsp"]), "motion_source": w.motion_source, "motion_error": w.motion_error, "ai": c["ai"] == "1", "paused": c["paused"] == "1", "charger_pause": c["charger_pause"] == "1", "reason": w.reason, "ai_model": c["ai_model"], "hook": c["hook"], "has_hook_key": bool(c["hook_key"]), "ffmpeg": bool(camera.FFMPEG), "error": w.error,
             "has_picture": w.fresh() is not None, "ai_server": bool(db.get_meta("ai_url")),
             "last": {k: camevents.last(db, k) for k in camevents.KINDS}}
 
@@ -43,7 +43,7 @@ async def connect(request):
     if found.get("error"):
         raise web.HTTPBadRequest(text=found["error"])
     # A picture came back, so the camera is added and switched on at once; the card then shows the live picture, with Remove camera if it is the wrong one.
-    await asyncio.to_thread(camera.save, db, on="1", host=host, user=c["user"], **{"pass": c["pass"]}, snap=found["snap"], rtsp=found["rtsp"], rtsp_port=found["rtsp_port"], rtsp_transport=found["rtsp_transport"])
+    await asyncio.to_thread(camera.save, db, on="1", host=host, user=c["user"], **{"pass": c["pass"]}, snap=found["snap"], rtsp=found["rtsp"], rtsp_port=found["rtsp_port"], rtsp_transport=found["rtsp_transport"], rtsp_small=found["rtsp_small"], stream="")
     w.jpeg, w.ts, w.error, w._sub = found["jpeg"], time.time(), "", ""
     return web.json_response({"ok": True, "sound": bool(found["rtsp"])})
 
@@ -61,6 +61,18 @@ async def settings(request):
     require_admin(request)
     body, db = await json_body(request), db_of(request)
     out = {k: "1" if body[k] is True else "0" for k in ("motion", "onvif", "ai", "paused", "charger_pause") if k in body}
+    if "small" in body:
+        out["stream"] = "small" if body["small"] is True else "main"
+        c = await asyncio.to_thread(camera.get, db)
+        if body["small"] is True and not c["rtsp_small"]:   # a camera set up before this option existed: ask it now which other stream it has
+            try:
+                got = await camonvif.stream_addresses(c)
+            except Exception:  # noqa: BLE001
+                got = []
+            other = next((p for p, n in got if p != c["rtsp"] and n == int(c["rtsp_port"] or 554)), "")
+            if not other:
+                raise web.HTTPBadRequest(text="The camera did not list a second, smaller stream.")
+            out["rtsp_small"] = other
     if "ai_model" in body:
         from .ai_setup import clean_model
         out["ai_model"] = clean_model(body["ai_model"])
@@ -80,7 +92,7 @@ async def settings(request):
 async def remove(request):
     require_admin(request)
     db, w = db_of(request), request.app[CAM]
-    await asyncio.to_thread(camera.save, db, on="0", host="", user="", snap="", rtsp="", rtsp_port="", rtsp_transport="", **{"pass": ""})
+    await asyncio.to_thread(camera.save, db, on="0", host="", user="", snap="", rtsp="", rtsp_port="", rtsp_transport="", rtsp_small="", stream="", **{"pass": ""})
     w.jpeg, w._sub = None, ""
     return web.json_response({"ok": True})
 

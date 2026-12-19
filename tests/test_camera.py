@@ -305,7 +305,7 @@ class OnvifTests(unittest.IsolatedAsyncioTestCase):
             with mock.patch.object(camera, "FFMPEG", "/usr/bin/ffmpeg"), mock.patch.object(camera, "http_snapshot", mock.AsyncMock(return_value=None)), mock.patch.object(camera, "rtsp_snapshot", fake_rtsp):
                 got = await camera.probe(c)
         self.assertEqual(tried[:2], [("/main", "8554", "tcp"), ("/main", "8554", "udp")])   # what the camera said comes first, TCP then UDP
-        self.assertEqual((got["rtsp"], got["rtsp_port"], got["rtsp_transport"]), ("/main", "8554", "udp"))
+        self.assertEqual((got["rtsp"], got["rtsp_port"], got["rtsp_transport"], got["rtsp_small"]), ("/main", "8554", "udp", "/sub"))
 
     def test_the_stream_address_uses_the_saved_port_and_transport(self):
         c = {**camera.DEFAULTS, "host": "10.1.1.5:80", "user": "u", "pass": "p w", "rtsp": "/main", "rtsp_port": "8554", "rtsp_transport": "udp"}
@@ -350,3 +350,34 @@ class ConnectTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(ok.status, 200)
         c = camera.get(db)
         self.assertEqual((c["on"], c["host"], c["snap"]), ("1", host, "/x/ch0.jpg"))
+
+
+class SmallStreamTests(unittest.IsolatedAsyncioTestCase):
+    def test_the_smaller_stream_is_pulled_only_when_chosen_and_known(self):
+        c = {**camera.DEFAULTS, "host": "10.1.1.5", "user": "u", "pass": "p", "rtsp": "/ch0", "rtsp_small": "/ch1"}
+        self.assertEqual(camera.stream_path(c), "/ch0")
+        self.assertTrue(camera.rtsp_url({**c, "stream": "small"}).endswith(":554/ch1"))
+        self.assertEqual(camera.stream_path({**c, "stream": "small", "rtsp_small": ""}), "/ch0")   # chosen but not known: stay on the main one
+
+    async def test_choosing_it_asks_the_camera_for_its_other_stream(self):
+        import aiohttp
+        from nightowl import cam_routes
+        from nightowl.webcommon import DBK
+        db = DB(":memory:")
+        self.addCleanup(db.close)
+        app = web.Application()
+        app[DBK] = db
+        cam_routes.install(app, db)
+        app.add_routes(cam_routes.ROUTES)
+        onvif, _ = fake_onvif()
+        async with TestServer(onvif) as cam, TestServer(app) as srv, aiohttp.ClientSession() as s:
+            camera.save(db, on="1", host=f"127.0.0.1:{cam.port}", user="thingino", **{"pass": "secret"}, snap="/image.jpg", rtsp="/main", rtsp_port="8554")
+            post = lambda body: s.post(str(srv.make_url("/api/camera/settings")), json=body, headers={"X-NightOwl": "1"})   # noqa: E731
+            ok = await post({"small": True})
+            self.assertEqual(ok.status, 200)
+            c = camera.get(db)
+            self.assertEqual((c["stream"], c["rtsp_small"]), ("small", "/sub"))
+            self.assertEqual((await post({"small": False})).status, 200)
+            self.assertEqual(camera.get(db)["stream"], "main")
+            camera.save(db, rtsp_small="", **{"pass": "wrong"})   # a wrong login: the camera lists nothing, so there is no smaller stream to find
+            self.assertEqual((await post({"small": True})).status, 400)

@@ -2,6 +2,7 @@ import { make } from "./api.js";
 
 // Newest first. Plain words, no setup details. A test checks the first entry matches the running version, so add one with every release.
 export const NEWS = [
+  { v: "0.29.0", items: ["Camera: a switch to pull the camera's smaller second stream instead of the main one. It is lighter on the camera and its Wi-Fi, but lower resolution. Off by default."] },
   { v: "0.28.3", items: ["Camera: pressing Connect now adds and switches on the camera as soon as a picture comes back, with no extra confirm step. If it is the wrong camera, use Remove camera."] },
   { v: "0.28.2", items: ["Camera setup now asks the camera itself where its video streams are (ONVIF, the way UniFi Protect does) before guessing, remembers the port, tries UDP if TCP is dropped, and reports what ONVIF said."] },
   { v: "0.28.1", items: ["Camera setup now says what happened on each try (no answer, login refused, connection dropped, no stream at that address) instead of one general message, and the first stream try waits longer for a slow Wi-Fi link."] },
