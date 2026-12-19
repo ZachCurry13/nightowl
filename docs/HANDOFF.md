@@ -18,6 +18,13 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
 
+## After 0.27.1 (docs only, no release, no version change)
+
+Not tried with NightOwl: read from one camera, nothing here is wired in.
+- `docs/camera-signals.md` lists what a Thingino camera (Raptor streamer, on-camera detection) can report and what NightOwl could use it for: the camera's own motion event, person/vehicle events, exposure numbers as a stand-in for room brightness, Wi-Fi signal and health, plus camera-to-NightOwl alerts by webhook or MQTT.
+- Facts worth keeping from that camera: ONVIF and the video stream share one login and accept **digest only** (no plain Basic); the picture page `/x/ch0.jpg` wants the camera's separate web login; a firmware flash resets the stream login to the project default.
+- Not verified: any event reaching NightOwl, whether the detector sees a sleeping baby, night and infrared brightness values, and the ONVIF imaging calls.
+
 ## 0.27.1 adds
 - `camera.probe` no longer gives up at the first refused web login: it carries on through the other picture paths and the stream paths, and only reports a wrong password if nothing worked. Reason: a Thingino camera was reported to work in Protect but NightOwl said wrong login. Cause is a guess (different web and stream logins); not tried on the real camera.
 
