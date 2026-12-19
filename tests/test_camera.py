@@ -1,0 +1,71 @@
+"""Camera: address checks, picture probing against a fake local camera, motion maths, discovery replies, stored events. No real network."""
+import asyncio
+import os
+import sys
+import unittest
+from unittest import mock
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "src"))
+
+from aiohttp import web  # noqa: E402
+from aiohttp.test_utils import TestServer  # noqa: E402
+
+from nightowl import camdiscover, camera, camevents  # noqa: E402
+from nightowl.db import DB  # noqa: E402
+
+JPEG = b"\xff\xd8\xff\xe0" + b"x" * 100
+
+
+def fake_camera():
+    async def image(request):
+        want = "Basic cm9vdDpzZWNyZXQ="   # root:secret
+        if request.headers.get("Authorization") != want:
+            raise web.HTTPUnauthorized()
+        return web.Response(body=JPEG, content_type="image/jpeg")
+    app = web.Application()
+    app.add_routes([web.get("/x/ch0.jpg", image)])
+    return app
+
+
+class CameraTests(unittest.IsolatedAsyncioTestCase):
+    def test_host_must_be_local_and_clean(self):
+        self.assertEqual(camera.clean_host("http://192.168.1.30/"), "192.168.1.30")
+        self.assertEqual(camera.clean_host("192.168.1.30:8080"), "192.168.1.30:8080")
+        for bad in ("8.8.8.8", "evil.com", "192.168.1.30;rm -rf", "", "a b"):
+            with self.assertRaises(ValueError):
+                camera.clean_host(bad)
+
+    def test_rtsp_url_encodes_the_login(self):
+        url = camera.rtsp_url({"user": "a@b", "pass": "p/w:1", "host": "192.168.1.30", "rtsp": "/ch0"})
+        self.assertEqual(url, "rtsp://a%40b:p%2Fw%3A1@192.168.1.30:554/ch0")
+
+    def test_change_is_the_average_difference(self):
+        self.assertEqual(camera.change(bytes([0] * 4), bytes([0, 0, 8, 8])), 4)
+
+    def test_discovery_reply_gives_a_local_address_and_name(self):
+        reply = b"<d:XAddrs>http://192.168.1.30:80/onvif/device_service</d:XAddrs><d:Scopes>onvif://www.onvif.org/name/Nursery_Cam</d:Scopes>"
+        self.assertEqual(camdiscover.parse(reply), {"host": "192.168.1.30", "name": "Nursery Cam"})
+        self.assertIsNone(camdiscover.parse(b"<d:XAddrs>http://8.8.8.8/x</d:XAddrs>"))
+
+    async def test_probe_finds_the_picture_and_reports_a_wrong_password(self):
+        async with TestServer(fake_camera()) as srv:
+            host = f"127.0.0.1:{srv.port}"
+            with mock.patch.object(camera, "FFMPEG", None):
+                ok = await camera.probe({**camera.DEFAULTS, "host": host, "user": "root", "pass": "secret"})
+                bad = await camera.probe({**camera.DEFAULTS, "host": host, "user": "root", "pass": "nope"})
+        self.assertEqual((ok["snap"], ok["jpeg"]), ("/x/ch0.jpg", JPEG))
+        self.assertIn("password", bad["error"])
+
+    def test_events_are_kept_and_pruned(self):
+        db = DB(":memory:")
+        self.addCleanup(db.close)
+        camevents.add(db, "motion", "9", 1000)
+        camevents.add(db, "look", "x" * 500, 100000000)
+        self.assertEqual(len(camevents.between(db, 0, 2**31)[1]["value"]), 300)
+        camevents.prune(db, 100000000 + 1)
+        self.assertEqual([e["kind"] for e in camevents.between(db, 0, 2**31)], ["look"])
+        self.assertEqual(camevents.last(db, "look")["ts"], 100000000)
+
+
+if __name__ == "__main__":
+    unittest.main()

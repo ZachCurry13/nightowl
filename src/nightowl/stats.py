@@ -71,6 +71,7 @@ def summarize(rows: list[dict]) -> dict:
         "avg_hr": _avg(rows, "hr"),
         "avg_ox": _avg(rows, "ox"),
         "min_ox": min(ox) if ox else None,
+        "sleep_hr": _avg([r for r in rows if r["sleep"] in ASLEEP], "hr"),
         "asleep_min": asleep_minutes(rows),
         "covered_min": covered_minutes(rows),
     }

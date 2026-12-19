@@ -46,6 +46,9 @@ CREATE TABLE IF NOT EXISTS sessions (   -- stay-signed-in: only a hash of each l
 CREATE TABLE IF NOT EXISTS marks (   -- what really happened, noted by hand: rocking, asleep, woke, body position
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL DEFAULT ''
 );
+CREATE TABLE IF NOT EXISTS cam_events (   -- what the camera saw or heard: motion, sound, look (a short AI description)
+  id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL DEFAULT ''
+);
 CREATE TABLE IF NOT EXISTS tests (   -- signal tests: one place, one time window
   id INTEGER PRIMARY KEY AUTOINCREMENT, location TEXT NOT NULL,
   start_ts INTEGER NOT NULL, end_ts INTEGER NOT NULL, stopped INTEGER NOT NULL DEFAULT 0

@@ -4,6 +4,7 @@ import { marksCard } from "./markscard.js";
 import { $, api } from "./api.js";
 import { hm, num, skinF, setSkinUnit } from "./format.js";
 import { scheduleCard } from "./schedulecard.js";
+import { camCard } from "./camcard.js";
 import { notesCard, trendNotesCard } from "./notescard.js";
 import { gapsText } from "./gapscard.js";
 import { soundText } from "./soundtext.js";
@@ -117,6 +118,10 @@ async function loadTrends() {
   if (!used) { $("#trend-schedule").replaceChildren(); return document.querySelectorAll("#trends svg").forEach((s) => s.replaceChildren()); }
   tile(sum, "Avg time asleep", hm(avg(pick("asleep_min"))), `${used} of ${rows.length} nights had enough data`);
   tile(sum, "Avg heart rate", num(avg(pick("avg_hr"))), "bpm", "heart");
+  const st = (key) => avg(rows.map((r, i) => (good[i] && r.stretch ? r.stretch[key] : null)));
+  tile(sum, "Avg wakings per night", num(st("wakings"), 1), "of 3 min or more");
+  tile(sum, "Avg awake in the night", hm(st("awake_min")));
+  tile(sum, "Avg sleeping heart rate", num(avg(pick("sleep_hr"))), "bpm", "heart");
   tile(sum, "Avg oxygen", num(avg(pick("avg_ox"))), "%", "oxygen");
   const open = (i) => { nightDate = rows[i].date; show("night"); };   // tap a bar to open that night
   $("#trend-schedule").replaceChildren(scheduleCard(rows, open));
@@ -133,6 +138,7 @@ let tab = "live";
 setupBell();
 watchForUpdates();
 $("#marks-card").append(marksCard());
+$("#cam-card").append(camCard());
 announce(document.querySelector('meta[name="nightowl-version"]')?.content);
 document.getElementById("version").onclick = openNews;
 document.getElementById("version").onkeydown = (e) => { if (e.key === "Enter") openNews(); };

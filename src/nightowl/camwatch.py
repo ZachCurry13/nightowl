@@ -1,0 +1,95 @@
+"""Keeps an eye on the camera: a picture every few seconds (shown on Live), motion by comparing pictures, a short listen for loud sound,
+and, only if switched on, a one-line AI description. All limits below are first guesses that nothing has been tested against."""
+import asyncio
+import logging
+import time
+
+from . import camera, camevents, camlook
+
+log = logging.getLogger("nightowl.camera")
+EVERY = 5            # seconds between pictures
+MOTION_MIN = 6.0     # UNTESTED: average pixel change (0 to 255) that counts as motion; day/night light switches will trip it
+QUIET_S = 60         # at most one motion or sound note per this many seconds
+LISTEN_EVERY = 60    # seconds between listens
+LOUD_DB = -25.0      # UNTESTED: the loudest moment above this counts as loud
+LOOK_EVERY = 120     # seconds between AI descriptions
+STALE = 30           # a picture older than this is not shown as "now"
+
+
+class Watcher:
+    def __init__(self, db):
+        self.db, self.jpeg, self.ts, self.error = db, None, 0.0, ""
+        self._prev, self._last = None, {"motion": 0.0, "sound": 0.0, "listen": 0.0, "look": 0.0, "prune": 0.0}
+
+    def fresh(self) -> bytes | None:
+        return self.jpeg if self.jpeg and time.time() - self.ts <= STALE else None
+
+    async def run(self) -> None:
+        while True:
+            try:
+                await self.tick()
+            except asyncio.CancelledError:
+                raise
+            except Exception as err:   # never let the loop die
+                self.error = f"{type(err).__name__}"
+                log.warning("camera check failed [%s]", self.error)
+            await asyncio.sleep(EVERY)
+
+    async def tick(self) -> None:
+        c = await asyncio.to_thread(camera.get, self.db)
+        if c["on"] != "1" or not c["host"]:
+            self.jpeg, self._prev = None, None
+            return
+        now = time.time()
+        try:
+            jpeg = await camera.snapshot(c)
+        except Exception as err:  # noqa: BLE001
+            self.error = "No picture: " + ("wrong username or password" if isinstance(err, PermissionError) else type(err).__name__)
+            return
+        if not jpeg:
+            self.error = "No picture"
+            return
+        self.jpeg, self.ts, self.error = jpeg, now, ""
+        if now - self._last["prune"] > 86400:
+            self._last["prune"] = now
+            await asyncio.to_thread(camevents.prune, self.db, now)
+        if c["motion"] == "1" and camera.FFMPEG:
+            await self._motion(jpeg, now)
+            if c["rtsp"] and now - self._last["listen"] >= LISTEN_EVERY:
+                self._last["listen"] = now
+                await self._sound(c, now)
+        if c["ai"] == "1" and now - self._last["look"] >= LOOK_EVERY:
+            self._last["look"] = now
+            await self._look(c, jpeg, now)
+
+    async def _note(self, kind: str, value: str, now: float) -> None:
+        if now - self._last[kind] >= QUIET_S:
+            self._last[kind] = now
+            await asyncio.to_thread(camevents.add, self.db, kind, value, now)
+
+    async def _motion(self, jpeg: bytes, now: float) -> None:
+        small = await camera.tiny(jpeg)
+        prev, self._prev = self._prev, small
+        if prev and small and (score := camera.change(prev, small)) >= MOTION_MIN:
+            await self._note("motion", f"{score:.0f}", now)
+
+    async def _sound(self, c: dict, now: float) -> None:
+        try:
+            loud = await camera.loudest(c)
+        except (OSError, asyncio.TimeoutError, RuntimeError):
+            return
+        if loud is not None and loud >= LOUD_DB:
+            await self._note("sound", f"{loud:.0f} dB", now)
+
+    async def _look(self, c: dict, jpeg: bytes, now: float) -> None:
+        url = await asyncio.to_thread(self.db.get_meta, "ai_url")
+        if not url:
+            self.error = "AI is on but no AI server is chosen yet (Insights > AI)"
+            return
+        try:
+            text = await camlook.look(url, c["ai_model"], jpeg)
+        except Exception as err:  # noqa: BLE001
+            self.error = f"AI description failed [{type(err).__name__}]"
+            return
+        if text:
+            await asyncio.to_thread(camevents.add, self.db, "look", text, now)

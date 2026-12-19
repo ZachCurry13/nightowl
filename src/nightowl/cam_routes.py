@@ -1,0 +1,90 @@
+"""Routes for the camera card: find, connect, confirm, switches, picture."""
+import asyncio
+import time
+
+from aiohttp import web
+
+from . import camdiscover, camera, camevents
+from .camwatch import Watcher
+from .webcommon import db_of, json_body, require_admin
+
+CAM = web.AppKey("camera_watcher")
+NONE_FOUND = "Nothing found on its own. Type the camera's address instead (its IP, shown in your router or the camera's app)."
+
+
+def _view(db, w: Watcher) -> dict:
+    c = camera.get(db)
+    return {"on": c["on"] == "1", "host": c["host"], "user": c["user"], "has_pass": bool(c["pass"]), "snap": bool(c["snap"]), "rtsp": bool(c["rtsp"]),
+            "motion": c["motion"] == "1", "ai": c["ai"] == "1", "ai_model": c["ai_model"], "ffmpeg": bool(camera.FFMPEG), "error": w.error,
+            "has_picture": w.fresh() is not None, "ai_server": bool(db.get_meta("ai_url")),
+            "last": {k: camevents.last(db, k) for k in camevents.KINDS}}
+
+
+async def state(request):
+    db = db_of(request)
+    return web.json_response(await asyncio.to_thread(_view, db, request.app[CAM]))
+
+
+async def find(request):
+    require_admin(request)
+    found = await camdiscover.find()
+    return web.json_response({"found": found, "hint": "" if found else NONE_FOUND})
+
+
+async def connect(request):
+    require_admin(request)
+    body, db, w = await json_body(request), db_of(request), request.app[CAM]
+    try:
+        host = camera.clean_host(body.get("host"))
+    except ValueError as err:
+        raise web.HTTPBadRequest(text=str(err)) from None
+    c = {**camera.DEFAULTS, "host": host, "user": str(body.get("user") or "")[:60], "pass": str(body.get("pass") or "")[:120]}
+    found = await camera.probe(c)
+    if found.get("error"):
+        raise web.HTTPBadRequest(text=found["error"])
+    await asyncio.to_thread(camera.save, db, on="0", host=host, user=c["user"], **{"pass": c["pass"]}, snap=found["snap"], rtsp=found["rtsp"])
+    w.jpeg, w.ts, w.error = found["jpeg"], time.time(), ""
+    return web.json_response({"ok": True, "sound": bool(found["rtsp"])})
+
+
+async def confirm(request):
+    require_admin(request)
+    db = db_of(request)
+    if not camera.get(db)["host"]:
+        raise web.HTTPBadRequest(text="Connect a camera first.")
+    await asyncio.to_thread(camera.save, db, on="1")
+    return web.json_response({"ok": True})
+
+
+async def settings(request):
+    require_admin(request)
+    body, db = await json_body(request), db_of(request)
+    out = {k: "1" if body[k] is True else "0" for k in ("motion", "ai") if k in body}
+    if "ai_model" in body:
+        from .ai_setup import clean_model
+        out["ai_model"] = clean_model(body["ai_model"])
+    await asyncio.to_thread(camera.save, db, **out)
+    return web.json_response(await asyncio.to_thread(_view, db, request.app[CAM]))
+
+
+async def remove(request):
+    require_admin(request)
+    db, w = db_of(request), request.app[CAM]
+    await asyncio.to_thread(camera.save, db, on="0", host="", user="", snap="", rtsp="", **{"pass": ""})
+    w.jpeg = None
+    return web.json_response({"ok": True})
+
+
+async def picture(request):
+    jpeg = request.app[CAM].fresh()
+    if jpeg is None:
+        raise web.HTTPNotFound(text="No picture right now.")
+    return web.Response(body=jpeg, content_type="image/jpeg", headers={"Cache-Control": "no-store"})
+
+
+ROUTES = [web.get("/api/camera", state), web.post("/api/camera/find", find), web.post("/api/camera/connect", connect), web.post("/api/camera/confirm", confirm),
+          web.post("/api/camera/settings", settings), web.post("/api/camera/remove", remove), web.get("/api/camera/picture", picture)]
+
+
+def install(app: web.Application, db) -> None:
+    app[CAM] = Watcher(db)

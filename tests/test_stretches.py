@@ -29,3 +29,10 @@ class StretchTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ExtrasTest(unittest.TestCase):
+    def test_wakings_and_awake_minutes(self):
+        r = stretches.of(rows([(15, 120), (1, 10), (8, 60)]))
+        self.assertEqual(r["wakings"], 1)
+        self.assertAlmostEqual(r["awake_min"], 10, delta=3)

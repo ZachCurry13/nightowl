@@ -15,4 +15,7 @@ def of(rows: list[dict]) -> dict | None:
             prev = b
     cuts.append((prev, wake))
     mins = [m for a, b in cuts if (m := stats.asleep_minutes([r for r in rows if a <= r["ts"] <= b])) > 0]
-    return {"count": len(mins), "avg_min": round(sum(mins) / len(mins), 1), "longest_min": max(mins)} if mins else None
+    if not mins:
+        return None
+    return {"count": len(mins), "avg_min": round(sum(mins) / len(mins), 1), "longest_min": max(mins), "wakings": len(cuts) - 1,
+            "awake_min": max(0, round((wake - bed) / 60 - sum(mins)))}   # awake time between bedtime and wake time
