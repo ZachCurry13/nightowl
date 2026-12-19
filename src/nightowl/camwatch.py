@@ -1,5 +1,6 @@
 """Keeps an eye on the camera: a picture every few seconds while a page is looking (shown on Live), motion by comparing pictures, a short listen for loud sound,
 and, only if switched on, a position check (back, stomach, side, moving, empty) by the local AI that can also tell a webhook when the crib fills or empties. All limits below are first guesses that nothing has been tested against."""
+import aiohttp
 import asyncio
 import logging
 import time
@@ -93,7 +94,7 @@ class Watcher:
             try:
                 jpeg = await camera.snapshot(c)
             except Exception as err:  # noqa: BLE001
-                self.error = "No picture: " + ("wrong username or password" if isinstance(err, PermissionError) else str(err) if isinstance(err, RuntimeError) else type(err).__name__)
+                self.error = "No picture: " + ("wrong username or password" if isinstance(err, PermissionError) else str(err) if isinstance(err, RuntimeError) else "the camera did not answer" if isinstance(err, (OSError, asyncio.TimeoutError, aiohttp.ClientError)) else type(err).__name__)
                 return None
             if not jpeg:
                 self.error = "No picture"
