@@ -2,6 +2,8 @@
 import asyncio
 import datetime as dt
 import os
+import shutil
+import subprocess
 import sys
 import time
 import unittest
@@ -236,12 +238,25 @@ class WebPushTests(unittest.IsolatedAsyncioTestCase):
         await anon.start_server()
         r = await anon.get("/sw.js")
         self.assertEqual(r.status, 200)
-        self.assertNotIn("addEventListener(\"fetch\"", await r.text())                                     # no caching of pages or data
+        from nightowl import __version__
+        body = await r.text()
+        self.assertIn(f'const V = "{__version__}"', body)                                                  # the release number is put in
+        self.assertNotIn("{{VERSION}}", body)
+        self.assertIn('addEventListener("fetch"', body)
+        self.assertIn("goes straight to the network", body)                                                # /api and everything unlisted is left alone
+        self.assertNotIn('cache.put("/api', body)
         await anon.close()
         self.db.set_meta("nudge_on", "1")
         self.db.insert_many([{"ts": int(time.time()), "hr": None, "battery": 5, "charging": 0}])
         self.assertEqual(await nudges.Nudger(self.db).tick(), ["battery"])
         self.assertEqual(self.db.rows("SELECT kind FROM notices")[0]["kind"], "battery")
+
+
+class ServiceWorkerBehaviorTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_offline_copy_logic_with_a_fake_cache_and_network(self):
+        out = subprocess.run(["node", os.path.join(os.path.dirname(__file__), "sw_behavior.mjs")], capture_output=True, text=True, timeout=60)
+        self.assertEqual((out.returncode, out.stdout.strip()), (0, "ok"), out.stderr)
 
 
 class SettingsLayoutTests(unittest.TestCase):

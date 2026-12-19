@@ -16,7 +16,9 @@ export function openFull() {
   let status = null, cam = null, hideTimer = null, lock = null, timers = [];
   img.alt = "Camera picture";
   const v = savedView();   // the same zoom and position chosen on Live
-  Object.assign(img.style, { transformOrigin: `${v.x * 100}% ${v.y * 100}%`, transform: `scale(${v.z})`, objectFit: prefs.fit === "whole" ? "contain" : "cover", objectPosition: `${v.x * 100}% ${v.y * 100}%` });
+  // Whole picture (default): nothing cropped, with the zoom saved on Live. Fill: crops to the screen's shape, which on a phone held upright keeps only a narrow slice of the picture.
+  if (prefs.fit === "fill") Object.assign(img.style, { objectFit: "cover", objectPosition: `${v.x * 100}% ${v.y * 100}%` });
+  else Object.assign(img.style, { objectFit: "contain", transformOrigin: `${v.x * 100}% ${v.y * 100}%`, transform: `scale(${v.z})` });
 
   function draw() {
     const items = prefs.items, r = status && status.latest, [cls, text, detail] = status ? heroState(status) : ["", "", ""];
@@ -34,12 +36,13 @@ export function openFull() {
     stats.hidden = !prefs.stats;
     if (prefs.size === "small") {   // one line in a corner
       const one = [...nums.map((e) => e.textContent), ...right.slice(0, 1)].join(" · ");
+      if (alert) stats.append(make("div", "cf-alert", alert));
       if (one) stats.append(part("cf-min", make("span", "", one)));
     } else {
       if (nums.length || right.length) { const tb = part("cf-top"), numbox = make("span", "cf-nums"), rt = make("span", "cf-r"); numbox.append(...nums); tb.append(numbox); right.forEach((t, i) => rt.append(make("div", i ? "cf-dim" : "", t))); tb.append(rt); stats.append(tb); }
+      if (alert) stats.append(make("div", "cf-alert", alert));   // right under the top bar
       if ((items.camera && notes) || items.clock) stats.append(part("cf-bot", make("span", "", items.camera ? notes : ""), make("span", "", items.clock ? clock(Date.now()) : "")));
     }
-    if (alert) stats.append(make("div", "cf-alert", alert));
   }
 
   const refresh = () => Promise.all([api("/api/status").then((s) => { status = s; }), api("/api/camera").then((c) => { cam = c; })]).catch(() => {}).then(draw);

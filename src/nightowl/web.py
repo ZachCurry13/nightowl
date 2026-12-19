@@ -101,8 +101,8 @@ async def index(request):
 
 async def service_worker(request):
     """Public (the browser fetches it before sign-in works for the worker); it holds no data."""
-    with open(os.path.join(pages.STATIC, "sw.js"), "rb") as f:
-        return web.Response(body=f.read(), content_type="application/javascript", headers={"Cache-Control": "no-cache"})
+    with open(os.path.join(pages.STATIC, "sw.js"), "rb") as f:   # the release number is put in, so every release installs a new worker with its own offline copy
+        return web.Response(body=f.read().replace(b"{{VERSION}}", __version__.encode()), content_type="application/javascript", headers={"Cache-Control": "no-cache"})
 
 
 async def manifest(request):
