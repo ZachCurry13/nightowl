@@ -13,3 +13,9 @@
 .cf-controls { position: absolute; left: 50%; bottom: calc(52px + env(safe-area-inset-bottom)); transform: translateX(-50%); display: none; gap: 8px; }
 .cf-controls.on { display: flex; }
 .cf-controls .chip { background: rgba(0, 0, 0, .6); color: #fff; border-color: rgba(255, 255, 255, .25); }
+
+/* Movement test bars (Settings, Camera) */
+.mt-bars { position: relative; display: flex; align-items: flex-end; gap: 2px; height: 90px; padding: 4px; border: 1px solid var(--card-edge); border-radius: 10px; margin: 8px 0; }
+.mt-bars i { flex: 1; min-width: 3px; background: var(--text-muted); border-radius: 2px 2px 0 0; opacity: .6; }
+.mt-bars i.hit { background: var(--main-button); opacity: 1; }
+.mt-line { position: absolute; left: 0; right: 0; bottom: 50%; border-top: 1px dashed var(--warning); pointer-events: none; }

@@ -2,6 +2,7 @@
 import asyncio
 import os
 import sys
+import tempfile
 import unittest
 from unittest import mock
 
@@ -168,7 +169,7 @@ class PauseTests(unittest.IsolatedAsyncioTestCase):
         async def events_work(c, now):
             return True
 
-        async def no_compare(jpeg, now):
+        async def no_compare(jpeg, now, c, note=True):
             pass
         mock.patch.object(w, "_motion", no_compare).start()
         self.addCleanup(mock.patch.stopall)
@@ -426,3 +427,50 @@ class SmallStreamTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(camera.get(db)["stream"], "main")
             camera.save(db, rtsp_small="", **{"pass": "wrong"})   # a wrong login: the camera lists nothing, so there is no smaller stream to find
             self.assertEqual((await post({"small": True})).status, 400)
+
+
+class SenseTests(unittest.IsolatedAsyncioTestCase):
+    def test_a_small_patch_that_changes_counts_by_share_not_just_average(self):
+        from nightowl import camsense
+        a = bytes([100] * 2304)
+        b = bytes([100] * 2250 + [200] * 54)   # a baby-sized patch (2%) moved a lot
+        mean, share = camsense.measure(a, b)
+        self.assertLess(mean, 3)                                   # the old whole-picture average would call this nothing at the middle setting
+        self.assertGreaterEqual(share, 2)
+        self.assertGreaterEqual(camsense.ratio(mean, share, 5), 1)  # highest sensitivity sees it
+        self.assertLess(camsense.ratio(mean, share, 1), 1)          # lowest does not
+        self.assertEqual(camsense.measure(a, a), (0.0, 0.0))
+
+    def test_the_area_is_checked_before_it_reaches_ffmpeg(self):
+        from nightowl import camsense
+        self.assertEqual(camsense.clean_area("2,0.5,0.25"), "2.0,0.5,0.25")
+        for bad in ("", "1", "1,0.5,0.5", "9,0.5,0.5", "2,2,0.5", "2;rm,0,0", "a,b,c", None):
+            self.assertEqual(camsense.clean_area(bad), "")
+            self.assertEqual(camsense.crop(bad), "")
+        self.assertIn("crop=iw/2.0:ih/2.0", camsense.crop("2,0.5,0.25"))
+        self.assertEqual((camsense.level("9"), camsense.level("x"), camsense.level(5)), (3, 3, 5))
+
+    async def test_scores_are_recorded_and_the_test_speeds_up_picture_checks(self):
+        import time
+        from nightowl import camwatch
+        with tempfile.TemporaryDirectory() as d:
+            db = DB(f"{d}/t.db")
+            camera.save(db, on="1", host="127.0.0.1:1", snap="/image.jpg", motion="0", sens="5")
+            w = camwatch.Watcher(db)
+            frames = iter([bytes([100] * 2304), bytes([100] * 2250 + [200] * 54)])
+
+            async def fake_snapshot(c):
+                return JPEG
+
+            async def fake_tiny(jpeg, area=""):
+                return next(frames)
+            with mock.patch.object(camera, "snapshot", fake_snapshot), mock.patch.object(camera, "tiny", fake_tiny), mock.patch.object(camera, "FFMPEG", "/usr/bin/ffmpeg"):
+                await w.tick()
+                self.assertEqual(len(w.scores), 0)                    # nobody is testing and movement is off: no pictures compared
+                w.test_until = time.time() + 30
+                await w.tick()
+                w.ts -= 10
+                await w.tick()
+            self.assertEqual(len(w.scores), 1)
+            self.assertTrue(w.scores[0][3])                           # seen at the highest sensitivity
+            self.assertEqual(camevents.last(db, "motion"), None)      # and motion watching is off, so nothing was noted

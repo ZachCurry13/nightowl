@@ -7,10 +7,10 @@ from urllib.parse import quote
 
 import aiohttp
 
-from . import camonvif, recap
+from . import camonvif, camsense, recap
 from .webcommon import read_limited
 
-DEFAULTS = {"on": "0", "host": "", "user": "", "pass": "", "snap": "", "rtsp": "", "rtsp_port": "", "rtsp_transport": "", "rtsp_small": "", "stream": "", "motion": "1", "onvif": "1", "ai": "0", "hook": "", "hook_key": "", "paused": "0", "charger_pause": "0", "ai_model": "moondream"}
+DEFAULTS = {"on": "0", "host": "", "user": "", "pass": "", "snap": "", "rtsp": "", "rtsp_port": "", "rtsp_transport": "", "rtsp_small": "", "stream": "", "motion": "1", "onvif": "1", "sens": "3", "area": "", "ai": "0", "hook": "", "hook_key": "", "paused": "0", "charger_pause": "0", "ai_model": "moondream"}
 HOST = re.compile(r"[A-Za-z0-9.\-]{1,100}(:[0-9]{1,5})?")   # an address, with a port if the camera uses one for its web page
 SNAPS = ("/image.jpg", "/x/ch0.jpg", "/snapshot.jpg", "/cgi-bin/snapshot.cgi")            # tried in this order; the first that returns a picture wins
 RTSPS = ("/ch0", "/ch1", "/live", "/stream1", "/unicast", "/h264Preview_01_main")        # the same, for streams (ffmpeg)
@@ -155,10 +155,10 @@ async def snapshot(c: dict) -> bytes | None:
     return await rtsp_snapshot(c) if c["rtsp"] else None
 
 
-async def tiny(jpeg: bytes) -> bytes | None:
-    """The picture as 32 x 18 grey pixels (576 bytes), for comparing one picture with the next."""
-    out, _ = await _ffmpeg(["-i", "pipe:0", "-vf", "scale=32:18,format=gray", "-frames:v", "1", "-f", "rawvideo", "-"], stdin=jpeg, seconds=5)
-    return out if len(out) == 576 else None
+async def tiny(jpeg: bytes, area: str = "") -> bytes | None:
+    """The picture (or only its zoomed-in area) as 64 x 36 grey pixels, for comparing one picture with the next."""
+    out, _ = await _ffmpeg(["-i", "pipe:0", "-vf", f"{camsense.crop(area)}scale={camsense.W}:{camsense.H},format=gray", "-frames:v", "1", "-f", "rawvideo", "-"], stdin=jpeg, seconds=5)
+    return out if len(out) == camsense.W * camsense.H else None
 
 
 def change(a: bytes, b: bytes) -> float:

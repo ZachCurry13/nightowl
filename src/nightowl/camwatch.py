@@ -6,11 +6,13 @@ import logging
 import time
 from xml.etree import ElementTree as ET
 
-from . import camera, camevents, camhook, camlook, camonvif
+from collections import deque
+
+from . import camera, camevents, camhook, camlook, camonvif, camsense
 
 log = logging.getLogger("nightowl.camera")
 EVERY = 5            # seconds between pictures
-MOTION_MIN = 6.0     # UNTESTED: average pixel change (0 to 255) that counts as motion; day/night light switches will trip it
+TEST_FOR = 30        # seconds the Movement test keeps the faster picture checks going after it last asked
 QUIET_S = 60         # at most one motion or sound note per this many seconds
 LISTEN_EVERY = 60    # seconds between listens
 LOUD_DB = -25.0      # UNTESTED: the loudest moment above this counts as loud
@@ -31,6 +33,7 @@ def docked(db, now: float) -> bool:
 
 class Watcher:
     def __init__(self, db):
+        self.test_until, self.scores, self.hits = 0.0, deque(maxlen=60), deque(maxlen=30)   # the Movement test: recent scores, and when the camera's own events arrived
         self.watch_until, self._lock = 0.0, asyncio.Lock()   # pictures are only taken while a page is looking (or something needs them)
         self.listeners = 0   # phones listening to the live sound right now
         self.motion_source, self.motion_error = "", ""   # "camera" when the camera's own events work, else "pictures"
@@ -51,7 +54,7 @@ class Watcher:
             except Exception as err:   # never let the loop die
                 self.error = f"{type(err).__name__}"
                 log.warning("camera check failed [%s]", self.error)
-            await asyncio.sleep(EVERY)
+            await asyncio.sleep(2 if time.time() < self.test_until else EVERY)
 
     async def tick(self) -> None:
         c = await asyncio.to_thread(camera.get, self.db)
@@ -73,7 +76,8 @@ class Watcher:
             if camera.FFMPEG and c["rtsp"] and now - self._last["listen"] >= LISTEN_EVERY:
                 self._last["listen"] = now
                 await self._sound(c, now)
-        compare = c["motion"] == "1" and not from_camera and bool(camera.FFMPEG)   # without the camera's own events, movement needs pictures
+        testing = now < self.test_until
+        compare = bool(camera.FFMPEG) and (testing or (c["motion"] == "1" and not from_camera))   # without the camera's own events, movement needs pictures
         ai_due = c["ai"] == "1" and now - self._last["look"] >= LOOK_EVERY
         if not (now < self.watch_until or compare or ai_due):
             return   # nobody is looking and nothing needs a picture, so the camera is left alone
@@ -81,7 +85,7 @@ class Watcher:
         if not jpeg:
             return
         if compare:
-            await self._motion(jpeg, now)
+            await self._motion(jpeg, now, c, note=c["motion"] == "1" and not from_camera)
         if ai_due:
             self._last["look"] = now
             await self._look(c, jpeg, now)
@@ -89,7 +93,7 @@ class Watcher:
     async def _grab(self, c: dict) -> bytes | None:
         """One picture from the camera (one at a time; a picture taken a moment ago by someone else is reused)."""
         async with self._lock:
-            if (got := self.fresh()) is not None and time.time() - self.ts < EVERY:
+            if (got := self.fresh()) is not None and time.time() - self.ts < (1.5 if time.time() < self.test_until else EVERY):
                 return got
             try:
                 jpeg = await camera.snapshot(c)
@@ -128,6 +132,7 @@ class Watcher:
             if not self._sub or now - self._sub_at > ONVIF_RENEW:
                 self._sub, self._sub_at = await camonvif.subscribe(c), now
             if camonvif.motion_started(await camonvif.pull(c, self._sub)):
+                self.hits.append(now)
                 await self._note("motion", "camera", now)
         except Exception as err:  # noqa: BLE001
             self._sub, self._sub_retry = "", now + ONVIF_RETRY
@@ -136,11 +141,17 @@ class Watcher:
         self.motion_error = ""
         return True
 
-    async def _motion(self, jpeg: bytes, now: float) -> None:
-        small = await camera.tiny(jpeg)
+    async def _motion(self, jpeg: bytes, now: float, c: dict, note: bool = True) -> None:
+        small = await camera.tiny(jpeg, c["area"])
         prev, self._prev = self._prev, small
-        if prev and small and (score := camera.change(prev, small)) >= MOTION_MIN:
-            await self._note("motion", f"{score:.0f}", now)
+        if not (prev and small):
+            return
+        mean, share = camsense.measure(prev, small)
+        lvl = camsense.level(c["sens"])
+        hit = camsense.ratio(mean, share, lvl) >= 1
+        self.scores.append((now, round(mean, 1), round(share, 1), hit))
+        if hit and note:
+            await self._note("motion", f"{mean:.0f}", now)
 
     async def _sound(self, c: dict, now: float) -> None:
         try:
