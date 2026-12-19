@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.27.1. Read this first when picking the project up.
+State as of release 0.28.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,9 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.28.0 adds
+- `camonvif.py`: ONVIF pull-point events (GetServices, CreatePullPointSubscription, PullMessages) with a WS-Security password-digest login (the stream login). Only the configured host is contacted (addresses in replies are reduced to their path). `camwatch._onvif` pulls every 5 s, notes `motion` with value `camera`, renews the 1-hour subscription at 50 minutes, retries 60 s after a failure, and the picture comparison runs whenever events are not working. Setting `cam_onvif` (default on). Written from the ONVIF standard and checked only against a fake camera; NOT tried on the real Thingino camera. Unknowns: whether it wants the digest in the SOAP header or an HTTP digest, its clock (the digest includes the time), and its topic names (anything with `motion` and a true value counts). Only motion is used; person/vehicle topics are ignored.
 
 ## After 0.27.1 (docs only, no release, no version change)
 

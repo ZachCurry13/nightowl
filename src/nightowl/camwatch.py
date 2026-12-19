@@ -3,8 +3,9 @@ and, only if switched on, a position check (back, stomach, side, moving, empty) 
 import asyncio
 import logging
 import time
+from xml.etree import ElementTree as ET
 
-from . import camera, camevents, camhook, camlook
+from . import camera, camevents, camhook, camlook, camonvif
 
 log = logging.getLogger("nightowl.camera")
 EVERY = 5            # seconds between pictures
@@ -14,6 +15,8 @@ LISTEN_EVERY = 60    # seconds between listens
 LOUD_DB = -25.0      # UNTESTED: the loudest moment above this counts as loud
 LOOK_EVERY = 120     # seconds between position checks
 MOVING_S = 60        # a movement note this recent counts as 'moving' without asking the AI
+ONVIF_RETRY = 60     # seconds before asking the camera for events again after a failure
+ONVIF_RENEW = 3000   # seconds; the subscription is asked for 1 hour, so it is started again before then
 HOOK_VOTES = 2       # the same answer this many checks in a row before the webhook is told
 STALE = 30           # a picture older than this is not shown as "now"
 DOCK_MAX = 12 * 3600  # a charging reading older than this no longer means the sock is on the dock (it may just have stopped reporting)
@@ -27,6 +30,8 @@ def docked(db, now: float) -> bool:
 class Watcher:
     def __init__(self, db):
         self.listeners = 0   # phones listening to the live sound right now
+        self.motion_source, self.motion_error = "", ""   # "camera" when the camera's own events work, else "pictures"
+        self._sub, self._sub_at, self._sub_retry = "", 0.0, 0.0
         self.db, self.jpeg, self.ts, self.error, self.reason = db, None, 0.0, "", ""   # reason: "" running, "paused" switched off by hand, "charger" sock on the dock
         self._prev, self._in, self._votes = None, None, 0   # _in: crib last reported filled (True) or empty (False)
         self._last = {"motion": 0.0, "sound": 0.0, "listen": 0.0, "look": 0.0, "prune": 0.0}
@@ -53,7 +58,7 @@ class Watcher:
         now = time.time()
         self.reason = "paused" if c["paused"] == "1" else "charger" if c["charger_pause"] == "1" and await asyncio.to_thread(docked, self.db, now) else ""
         if self.reason:
-            self.jpeg, self._prev, self.error = None, None, ""   # nothing is fetched, noted or shown while paused
+            self.jpeg, self._prev, self.error, self._sub = None, None, "", ""   # nothing is fetched, noted or shown while paused
             return
         try:
             jpeg = await camera.snapshot(c)
@@ -67,9 +72,12 @@ class Watcher:
         if now - self._last["prune"] > 86400:
             self._last["prune"] = now
             await asyncio.to_thread(camevents.prune, self.db, now)
-        if c["motion"] == "1" and camera.FFMPEG:
-            await self._motion(jpeg, now)
-            if c["rtsp"] and now - self._last["listen"] >= LISTEN_EVERY:
+        if c["motion"] == "1":
+            from_camera = c["onvif"] == "1" and await self._onvif(c, now)
+            self.motion_source = "camera" if from_camera else "pictures"
+            if camera.FFMPEG and not from_camera:
+                await self._motion(jpeg, now)
+            if camera.FFMPEG and c["rtsp"] and now - self._last["listen"] >= LISTEN_EVERY:
                 self._last["listen"] = now
                 await self._sound(c, now)
         if c["ai"] == "1" and now - self._last["look"] >= LOOK_EVERY:
@@ -80,6 +88,22 @@ class Watcher:
         if now - self._last[kind] >= QUIET_S:
             self._last[kind] = now
             await asyncio.to_thread(camevents.add, self.db, kind, value, now)
+
+    async def _onvif(self, c: dict, now: float) -> bool:
+        """Movement from the camera's own events. False means not available, so the caller compares pictures instead."""
+        if not self._sub and now < self._sub_retry:
+            return False
+        try:
+            if not self._sub or now - self._sub_at > ONVIF_RENEW:
+                self._sub, self._sub_at = await camonvif.subscribe(c), now
+            if camonvif.motion_started(await camonvif.pull(c, self._sub)):
+                await self._note("motion", "camera", now)
+        except Exception as err:  # noqa: BLE001
+            self._sub, self._sub_retry = "", now + ONVIF_RETRY
+            self.motion_error = "wrong login for events" if isinstance(err, PermissionError) else "the camera does not offer events" if isinstance(err, (RuntimeError, ET.ParseError)) else "no answer"
+            return False
+        self.motion_error = ""
+        return True
 
     async def _motion(self, jpeg: bytes, now: float) -> None:
         small = await camera.tiny(jpeg)
