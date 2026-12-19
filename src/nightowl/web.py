@@ -6,7 +6,7 @@ import time
 
 from aiohttp import web
 
-from . import __version__, auth, cache, estimate, feeding, insights, marks, pages, restarts, stats
+from . import __version__, auth, cache, camevents, estimate, feeding, insights, marks, pages, restarts, stats
 from .api_routes import ROUTES
 from .secure import headers_mw
 from .ai_routes import PULLER
@@ -25,6 +25,7 @@ from . import liveinfo, room, soundlog, sound_routes
 from .postest_routes import ROUTES as POSTEST_ROUTES
 from .charger_routes import ROUTES as CHARGER_ROUTES
 from .mark_routes import ROUTES as MARK_ROUTES
+from . import cam_routes
 from .room_routes import ROUTES as ROOM_ROUTES
 from .pack_routes import ROUTES as PACK_ROUTES
 from .stats import SLEEP_NAMES
@@ -71,12 +72,13 @@ async def night(request):
         data["room"] = room.text(db, day.isoformat())
         data["estimate"] = estimate.label_rows(db.between(*start_end), estimate.levels(db, time.time()))   # one label per series point, same readings
         data["marks"] = marks.between(db, *start_end)
+        data["cam"] = camevents.between(db, *start_end)
         return data
 
     # the usual-range band looks 14 nights back, so the cached copy covers that span too
     text = await asyncio.to_thread(request.app[cache.CACHE].get_json, db, ("night", day), start_end[0] - 14 * 86400, start_end[1],
                                    compute, (db.get_meta("bp_labels") or "") + (db.get_meta("restarts") or "") + (db.get_meta("sound_log") or "")
-                                   + (db.get_meta("marks_rev") or "") + (db.get_meta("room_lo") or "") + (db.get_meta("room_hi") or "") + (db.get_meta(f"room_{day.isoformat()}") or ""))
+                                   + (db.get_meta("marks_rev") or "") + (db.get_meta("cam_rev") or "") + (db.get_meta("room_lo") or "") + (db.get_meta("room_hi") or "") + (db.get_meta(f"room_{day.isoformat()}") or ""))
     return cache.json_response(text)
 
 
@@ -120,10 +122,11 @@ def make_app(cfg, db, status_obj, started: float = 0.0) -> web.Application:
     app[PULLER] = Puller()
     app[CFG], app[DBK], app[STATUS], app[STARTED] = cfg, db, status_obj, started
     sound_routes.install(app, cfg, db)
+    cam_routes.install(app, db)
     app.add_routes([
         web.get("/", index), web.get("/api/status", status),
         web.get("/api/night", night), web.get("/api/trends", trends),
-        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *AI_ROUTES, *EXTRA_ROUTES, *NUDGE_ROUTES, *PUSH_ROUTES, *EVENT_ROUTES, *sound_routes.ROUTES, *PACK_ROUTES, *ROOM_ROUTES, *POSTEST_ROUTES, *CHARGER_ROUTES, *MARK_ROUTES, *BACKUP_ROUTES, *SESSION_ROUTES, web.get("/sw.js", service_worker), *auth.ROUTES,
+        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *AI_ROUTES, *EXTRA_ROUTES, *NUDGE_ROUTES, *PUSH_ROUTES, *EVENT_ROUTES, *sound_routes.ROUTES, *PACK_ROUTES, *ROOM_ROUTES, *POSTEST_ROUTES, *CHARGER_ROUTES, *MARK_ROUTES, *cam_routes.ROUTES, *BACKUP_ROUTES, *SESSION_ROUTES, web.get("/sw.js", service_worker), *auth.ROUTES,
         web.static(f"/static/v/{__version__}/", pages.STATIC), web.static("/static/", pages.STATIC), web.static(f"/themes/v/{__version__}/", pages.THEMES), web.static("/themes/", pages.THEMES),
     ])
     return app

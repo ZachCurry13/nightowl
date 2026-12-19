@@ -23,6 +23,7 @@ from .mqtt import Publisher
 from .nudges import Nudger
 from .push_routes import push_key
 from .sound_routes import PLAYER
+from .cam_routes import CAM
 from .web import make_app
 
 log = logging.getLogger("nightowl")
@@ -91,7 +92,7 @@ async def main() -> int:
     extras = []
     if db and can_write:
         nudger = Nudger(db, status, push_key=lambda: push_key(app), tz=cfg.tz)
-        extras = [asyncio.create_task(c.run()) for c in (nudger, Morning(db, nudger, cfg.tz), Eventer(db), app[PLAYER], AutoBackup(db, cfg))]
+        extras = [asyncio.create_task(c.run()) for c in (nudger, Morning(db, nudger, cfg.tz), Eventer(db), app[PLAYER], app[CAM], AutoBackup(db, cfg))]
     if db and cfg.mqtt_host:
         extras.append(asyncio.create_task(Publisher(cfg, db).run()))
     history = asyncio.create_task(run_backfill(cfg, reader, db, status)) if collector and cfg.backfill else None

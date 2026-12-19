@@ -90,6 +90,14 @@ files or environment can read your settings. Share links are open to anyone who 
 - **On the wire:** GET responses are compressed (never the response that contains a new share link), and app files are revalidated with a tag, so an update shows at once and an unchanged file costs a tiny 304 answer.
 - **On the phone:** the Live page keeps a copy of the last status and tonight's chart in the browser. It shows that copy at once, marked "saved copy from ... ago", while fresh data loads, and keeps showing it if the server cannot be reached while the page is open. Limits: this is not an offline app (a full reload with the server down shows nothing, because service workers need https and are not used). The copy is health data on the phone, so it is erased on Sign out, whenever the server asks for a login, and after 24 hours.
 
+## Camera (optional)
+
+Any camera that gives a picture over HTTP or an RTSP stream works, for example one running Thingino or Wyze's RTSP firmware. On the Live page, open the Camera card: NightOwl looks for ONVIF cameras on your network, you pick one (or type its address), enter the camera's own username and password, and confirm the picture. It shows a picture every few seconds and notes movement and loud sound on the night chart. Only short notes are saved, never video or pictures.
+- **Finding cameras by itself needs host networking** (`network_mode: host` in the compose file; on TrueNAS, the app's "host network" option). Without it, type the address. With host networking the app listens on `PORT` directly, and `host.docker.internal` no longer exists, so use `127.0.0.1` or the real address for an AI server on the same machine.
+- **Describe what it sees** is off by default. It sends a picture to the AI server you chose (on your own network only) and needs a model that can read pictures; the default name is `moondream`. It is not checked that this model gives good answers on a real nursery picture.
+- Movement and sound need `ffmpeg` (included in the image). The movement and loudness limits are untested first guesses.
+- The camera's password is stored in NightOwl's database file. Back it up and share it like any other secret.
+
 ## Signal test, device page and problem reports
 
 Not verified on a worn sock yet: the sock was on the charger in every run so far.
@@ -172,13 +180,13 @@ Open `http://<host>:8080`. `/healthz` answers `ok` without a login.
 
 ## TrueNAS SCALE (untested; menu names vary by version)
 
-The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.23.0`. It is not verified
+The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.24.0`. It is not verified
 that it starts correctly yet. If the package is private, make it public in its GitHub package settings, or sign in
 to `ghcr.io` on the NAS with a token that can read packages.
 
 1. Nothing to build: the compose file already points at the published image.
-   (To build it yourself instead: `docker build -t nightowl:0.23.0 .`, `docker save nightowl:0.23.0 | gzip > nightowl.tar.gz`,
-   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.23.0`.)
+   (To build it yourself instead: `docker build -t nightowl:0.24.0 .`, `docker save nightowl:0.24.0 | gzip > nightowl.tar.gz`,
+   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.24.0`.)
 2. Check that the image can be pulled before continuing.
 3. Create two folders (datasets) for `/config` and `/data` and give your chosen user and group write access
    (TrueNAS docs use `568:568`, the `apps` user). Do not open the folder to everyone.

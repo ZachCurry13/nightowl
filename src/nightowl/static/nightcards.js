@@ -28,7 +28,10 @@ export function nightCards(box, data) {
   if (m.stretch) {
     tile(tiles, "Sleep between wakings", hm(m.stretch.avg_min), `average of ${m.stretch.count} stretch${m.stretch.count === 1 ? "" : "es"}`);
     tile(tiles, "Longest stretch", hm(m.stretch.longest_min));
+    tile(tiles, "Wakings", String(m.stretch.wakings), "3 min or more");
+    tile(tiles, "Awake in the night", hm(m.stretch.awake_min), "between bedtime and wake");
   }
+  if (m.sleep_hr != null) tile(tiles, "Sleeping heart rate", num(m.sleep_hr), "bpm", "heart");
   tile(tiles, "Average oxygen", num(m.avg_ox), "%", "oxygen");
   tile(tiles, "Lowest oxygen", num(m.min_ox), "%", "oxygen");
   const skins = s.map((p) => skinF(p.skin)).filter((v) => v != null);

@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.23.0. Read this first when picking the project up.
+State as of release 0.24.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,14 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.24.0 adds
+
+Not tried with a real camera, ffmpeg or a vision model: only a fake local camera in tests and a browser check.
+- Camera (`camera.py`, `camdiscover.py`, `camwatch.py`, `camlook.py`, `camevents.py`, `cam_routes.py`, `static/camcard.js`): ONVIF discovery (UDP multicast, needs host networking), probe of usual HTTP snapshot paths and RTSP paths, picture every 5 s, motion by comparing 32x18 grey pictures (ffmpeg), loud sound by a 3 s volumedetect every 60 s, optional AI description every 120 s through the Ollama server chosen on the AI card. Limits in `camwatch.py` are guesses. Events live in `cam_events` (30 days), shown as dots on the night chart.
+- Settings keys `cam_*` in the meta table; the password is stored there and never returned by the API.
+- Dockerfile installs ffmpeg; the compose example now uses `network_mode: host`.
+- New averages from `stretches.of` (wakings, awake minutes) and `stats.summarize` (`sleep_hr`) on Night tiles and Trends tiles.
 
 ## 0.23.0 adds
 
