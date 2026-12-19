@@ -41,6 +41,7 @@ function setBig(id, value, unit) {
 
 export function renderStatus(s, band, extra = "") {
   const r = s.latest, [cls, text, detail] = heroState(s);
+  $("#live").classList.toggle("stale", !!r && !(s.latest_age <= 180));   // old numbers are dimmed so they are not mistaken for now
   $("#h-state").parentElement.className = "card hero " + cls;
   $("#h-text").textContent = text;
   $("#h-detail").textContent = detail + (s.backfill ? ` · ${s.backfill}` : "") + (extra ? ` · ${extra}` : "");
@@ -118,9 +119,21 @@ const bandNow = (night) => (night.band || []).find((b) => b.t0 <= Date.now() / 1
 function paintSaved(entry, offline) {
   const age = Math.round((Date.now() - entry.t) / 1000), { status, night } = entry.v;
   const aged = { ...status, latest_age: status.latest_age == null ? null : status.latest_age + age };
-  renderStatus(aged, bandNow(night), `saved copy from ${ago(age)}${offline ? ", can't reach NightOwl" : ", refreshing"}`);
+  paint(aged, bandNow(night), `saved copy from ${ago(age)}${offline ? ", can't reach NightOwl" : ", refreshing"}`);
   drawTonight(status, night);
 }
+
+// The "updated X ago" text keeps counting between refreshes, so a number that stopped updating is not mistaken for a current one.
+let current = null;
+function paint(s, band, extra = "") {
+  renderStatus(s, band, extra);
+  current = s.latest_age == null ? null : { s, band, extra, at: Date.now() };
+}
+setInterval(() => {
+  if (!current || document.hidden) return;
+  const { s, band, extra, at } = current;
+  renderStatus({ ...s, latest_age: s.latest_age + Math.round((Date.now() - at) / 1000) }, band, extra);
+}, 10000);
 
 let first = true;
 export async function refreshLive() {
@@ -128,7 +141,7 @@ export async function refreshLive() {
   try {
     const [s, rawNight] = await Promise.all([api("/api/status"), api("/api/night")]), night = attachEstimate(rawNight);
     document.getElementById("version").textContent = s.version ? `NightOwl ${s.version} · What's new` : "";
-    renderStatus(s, bandNow(night));
+    paint(s, bandNow(night));
     drawTonight(s, night);
     saved.set("live", { status: s, night });
   } catch (e) {

@@ -143,8 +143,46 @@ class PauseTests(unittest.IsolatedAsyncioTestCase):
             await w.tick()
             self.assertEqual((calls, w.reason), ([], "charger"))
             self.reading(int(time.time()) - 30, 0)                    # sock back on his foot
+            w.watch_until = time.time() + 60                          # a page is looking
             await w.tick()
             self.assertEqual((len(calls), w.reason, w.jpeg), (1, "", JPEG))
+
+    async def test_pictures_are_only_taken_when_a_page_looks_or_something_needs_one(self):
+        import time
+        from nightowl import camwatch
+        camera.save(self.db, on="1", host="127.0.0.1:1", snap="/image.jpg", motion="1", ai="0")
+        w = camwatch.Watcher(self.db)
+        calls = []
+
+        async def fake_snapshot(c):
+            calls.append(1)
+            return JPEG
+
+        async def events_work(c, now):
+            return True
+
+        async def no_compare(jpeg, now):
+            pass
+        mock.patch.object(w, "_motion", no_compare).start()
+        self.addCleanup(mock.patch.stopall)
+        with mock.patch.object(camera, "snapshot", fake_snapshot), mock.patch.object(camera, "FFMPEG", "/usr/bin/ffmpeg"), mock.patch.object(w, "_onvif", events_work):
+            await w.tick()
+            self.assertEqual((calls, w.motion_source), ([], "camera"))      # the camera's own events cover movement: no picture needed
+            self.assertEqual(await w.for_viewer(), JPEG)                     # a page asks: one is taken at once
+            self.assertEqual(await w.for_viewer(), JPEG)
+            self.assertEqual(len(calls), 1)                                  # and a recent one is reused
+            w.ts -= 10
+            await w.tick()                                                   # the page looked a moment ago, so pictures keep coming
+            self.assertEqual(len(calls), 2)
+            w.watch_until = 0
+            w.ts -= 10
+            await w.tick()
+            self.assertEqual(len(calls), 2)                                  # nobody is looking any more
+        camera.save(self.db, onvif="0")
+        with mock.patch.object(camera, "snapshot", fake_snapshot), mock.patch.object(camera, "FFMPEG", "/usr/bin/ffmpeg"):
+            w.ts -= 10
+            await w.tick()
+            self.assertEqual((len(calls), w.motion_source), (3, "pictures")) # without camera events, movement needs pictures
 
 
 class PositionTests(unittest.IsolatedAsyncioTestCase):

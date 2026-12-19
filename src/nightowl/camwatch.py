@@ -1,4 +1,4 @@
-"""Keeps an eye on the camera: a picture every few seconds (shown on Live), motion by comparing pictures, a short listen for loud sound,
+"""Keeps an eye on the camera: a picture every few seconds while a page is looking (shown on Live), motion by comparing pictures, a short listen for loud sound,
 and, only if switched on, a position check (back, stomach, side, moving, empty) by the local AI that can also tell a webhook when the crib fills or empties. All limits below are first guesses that nothing has been tested against."""
 import asyncio
 import logging
@@ -17,6 +17,7 @@ LOOK_EVERY = 120     # seconds between position checks
 MOVING_S = 60        # a movement note this recent counts as 'moving' without asking the AI
 ONVIF_RETRY = 60     # seconds before asking the camera for events again after a failure
 ONVIF_RENEW = 3000   # seconds; the subscription is asked for 1 hour, so it is started again before then
+VIEW_FOR = 20        # seconds the watcher keeps taking pictures after a page last asked for one
 HOOK_VOTES = 2       # the same answer this many checks in a row before the webhook is told
 STALE = 30           # a picture older than this is not shown as "now"
 DOCK_MAX = 12 * 3600  # a charging reading older than this no longer means the sock is on the dock (it may just have stopped reporting)
@@ -29,6 +30,7 @@ def docked(db, now: float) -> bool:
 
 class Watcher:
     def __init__(self, db):
+        self.watch_until, self._lock = 0.0, asyncio.Lock()   # pictures are only taken while a page is looking (or something needs them)
         self.listeners = 0   # phones listening to the live sound right now
         self.motion_source, self.motion_error = "", ""   # "camera" when the camera's own events work, else "pictures"
         self._sub, self._sub_at, self._sub_retry = "", 0.0, 0.0
@@ -60,29 +62,57 @@ class Watcher:
         if self.reason:
             self.jpeg, self._prev, self.error, self._sub = None, None, "", ""   # nothing is fetched, noted or shown while paused
             return
-        try:
-            jpeg = await camera.snapshot(c)
-        except Exception as err:  # noqa: BLE001
-            self.error = "No picture: " + ("wrong username or password" if isinstance(err, PermissionError) else str(err) if isinstance(err, RuntimeError) else type(err).__name__)
-            return
-        if not jpeg:
-            self.error = "No picture"
-            return
-        self.jpeg, self.ts, self.error = jpeg, now, ""
         if now - self._last["prune"] > 86400:
             self._last["prune"] = now
             await asyncio.to_thread(camevents.prune, self.db, now)
+        from_camera = False
         if c["motion"] == "1":
             from_camera = c["onvif"] == "1" and await self._onvif(c, now)
             self.motion_source = "camera" if from_camera else "pictures"
-            if camera.FFMPEG and not from_camera:
-                await self._motion(jpeg, now)
             if camera.FFMPEG and c["rtsp"] and now - self._last["listen"] >= LISTEN_EVERY:
                 self._last["listen"] = now
                 await self._sound(c, now)
-        if c["ai"] == "1" and now - self._last["look"] >= LOOK_EVERY:
+        compare = c["motion"] == "1" and not from_camera and bool(camera.FFMPEG)   # without the camera's own events, movement needs pictures
+        ai_due = c["ai"] == "1" and now - self._last["look"] >= LOOK_EVERY
+        if not (now < self.watch_until or compare or ai_due):
+            return   # nobody is looking and nothing needs a picture, so the camera is left alone
+        jpeg = await self._grab(c)
+        if not jpeg:
+            return
+        if compare:
+            await self._motion(jpeg, now)
+        if ai_due:
             self._last["look"] = now
             await self._look(c, jpeg, now)
+
+    async def _grab(self, c: dict) -> bytes | None:
+        """One picture from the camera (one at a time; a picture taken a moment ago by someone else is reused)."""
+        async with self._lock:
+            if (got := self.fresh()) is not None and time.time() - self.ts < EVERY:
+                return got
+            try:
+                jpeg = await camera.snapshot(c)
+            except Exception as err:  # noqa: BLE001
+                self.error = "No picture: " + ("wrong username or password" if isinstance(err, PermissionError) else str(err) if isinstance(err, RuntimeError) else type(err).__name__)
+                return None
+            if not jpeg:
+                self.error = "No picture"
+                return None
+            self.jpeg, self.ts, self.error = jpeg, time.time(), ""
+            return jpeg
+
+    async def for_viewer(self) -> bytes | None:
+        """The picture for a page that is looking now: it also tells the watcher to keep taking pictures for a little while."""
+        self.watch_until = time.time() + VIEW_FOR
+        if (got := self.fresh()) is not None or self.reason:
+            return got
+        c = await asyncio.to_thread(camera.get, self.db)
+        if c["on"] != "1" or not c["host"]:
+            return None
+        try:
+            return await asyncio.wait_for(self._grab(c), 20)
+        except asyncio.TimeoutError:
+            return None
 
     async def _note(self, kind: str, value: str, now: float) -> None:
         if now - self._last[kind] >= QUIET_S:

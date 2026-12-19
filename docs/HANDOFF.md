@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.29.0. Read this first when picking the project up.
+State as of release 0.30.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -20,6 +20,10 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 
 ## After 0.29.0 (docs only, no release, no version change)
 - `docs/local-access-split-dns.md`: how to make one web address go straight to the NAS at home and through Cloudflare away from home (router DNS record plus a reverse proxy with a certificate), and the VPN alternative. Written from general knowledge, not tried on a real network; menu names are pointers only. Auto-switching to a secure local name inside NightOwl is not built.
+
+## 0.30.0 adds
+- Live page: the alerts card moved directly under the status line; `#live.stale` dims the Right now / Skin / Sleep / Battery numbers when the last reading is over 180 s old (same limit as the hero's fresh check); `live.js` `paint()` keeps `latest_age` counting every 10 s without a network call; the page refreshes on `visibilitychange`.
+- Camera watcher takes pictures only while a page is looking (`Watcher.for_viewer`, `watch_until` = last request + 20 s), or when movement by pictures (no ONVIF events) or the due position check needs one; the picture route takes one on demand. Sound listening and ONVIF events run as before. The card stops fetching pictures while it is scrolled out of view (IntersectionObserver). Effect on the camera's load is unmeasured.
 
 ## 0.29.0 adds
 - Smaller stream switch: meta `cam_rtsp_small` (the camera's other ONVIF stream path, same port as the main one) and `cam_stream` (`small` or `main`/empty). `camera.stream_path` picks the path for every ffmpeg stream call (picture, sound, Listen). Off by default. Cameras set up before this get their second stream by asking ONVIF when the switch is first turned on. The pictures taken from the camera's web page, if that is what the camera uses, are not affected. Not tried on the real camera: whether `/ch1` plays, and how much lighter it is, are unmeasured.
