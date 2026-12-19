@@ -12,7 +12,8 @@ const picture = () => { const i = make("img", ""); i.alt = "Camera picture"; i.s
 export function camCard() {
   const card = make("div", "card"), body = make("div", ""), title = make("h2", "", "Camera");
   card.append(title, make("p", "sub", "Optional. Pictures stay on your network and are not saved."), body);
-  let timer = null;
+  let timer = null, onScreen = true;
+  new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; }).observe(card);   // pictures are only fetched while the card can be seen: each one costs the camera
   const stop = () => { clearInterval(timer); timer = null; };
   const show = (...nodes) => { stop(); quiet(); body.replaceChildren(...nodes); };
 
@@ -70,7 +71,7 @@ export function camCard() {
       make("p", "sub", help.join(" ")), hookRow(d), compareBox(d),
       row(button("Remove camera", () => confirm("Remove the camera and forget its password?") && api("/api/camera/remove", {}).then(load).catch(fail), "link")));
     timer = setInterval(() => {   // keep the picture fresh, and re-draw if the camera paused or resumed by itself
-      if (document.hidden || !card.offsetParent) return;
+      if (document.hidden || !card.offsetParent || !onScreen) return;
       api("/api/camera").then((n) => (n.reason !== d.reason ? load() : img && (img.src = `/api/camera/picture?t=${Date.now()}`))).catch(() => {});
     }, 5000);
   }

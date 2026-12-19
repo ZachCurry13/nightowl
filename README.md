@@ -92,7 +92,7 @@ files or environment can read your settings. Share links are open to anyone who 
 
 ## Camera (optional)
 
-Any camera that gives a picture over HTTP or an RTSP stream works, for example one running Thingino or Wyze's RTSP firmware. On the Live page, open the Camera card: NightOwl looks for ONVIF cameras on your network, you pick one (or type its address), enter the camera's own username and password, and confirm the picture. It shows a picture every few seconds and notes movement and loud sound on the night chart. Only short notes are saved, never video or pictures.
+Any camera that gives a picture over HTTP or an RTSP stream works, for example one running Thingino or Wyze's RTSP firmware. On the Live page, open the Camera card: NightOwl looks for ONVIF cameras on your network, you pick one (or type its address), enter the camera's own username and password, and it is added as soon as a picture comes back (Remove camera undoes it). It shows a picture every few seconds while the card is on screen, and notes movement and loud sound on the night chart. Only short notes are saved, never video or pictures.
 - **Finding cameras by itself needs host networking** (`network_mode: host` in the compose file; on TrueNAS, the app's "host network" option). Without it, type the address. With host networking the app listens on `PORT` directly, and `host.docker.internal` no longer exists, so use `127.0.0.1` or the real address for an AI server on the same machine.
 - **Check his position** is off by default. Every couple of minutes it sends a picture to the AI server you chose (on your own network only) and notes one word: back, stomach, side, moving or empty. It needs a model that can read pictures; the default name is `moondream`. It is not checked that this model gives good answers on a real nursery picture. The card lists how the camera's words line up with the sock's position code.
 - **Movement** comes from the camera's own motion events (ONVIF, using the camera's stream login) when it offers them, and from comparing pictures when it does not. The card says which. Events are not checked against a real camera yet; if they fail, the picture comparison takes over by itself. The camera's clock should be right, because the ONVIF login includes the time.
@@ -185,13 +185,13 @@ Open `http://<host>:8080`. `/healthz` answers `ok` without a login.
 
 ## TrueNAS SCALE (untested; menu names vary by version)
 
-The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.29.0`. It is not verified
+The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.30.0`. It is not verified
 that it starts correctly yet. If the package is private, make it public in its GitHub package settings, or sign in
 to `ghcr.io` on the NAS with a token that can read packages.
 
 1. Nothing to build: the compose file already points at the published image.
-   (To build it yourself instead: `docker build -t nightowl:0.29.0 .`, `docker save nightowl:0.29.0 | gzip > nightowl.tar.gz`,
-   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.29.0`.)
+   (To build it yourself instead: `docker build -t nightowl:0.30.0 .`, `docker save nightowl:0.30.0 | gzip > nightowl.tar.gz`,
+   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.30.0`.)
 2. Check that the image can be pulled before continuing.
 3. Create two folders (datasets) for `/config` and `/data` and give your chosen user and group write access
    (TrueNAS docs use `568:568`, the `apps` user). Do not open the folder to everyone.

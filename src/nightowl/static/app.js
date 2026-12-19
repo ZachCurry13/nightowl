@@ -170,3 +170,4 @@ api("/api/skin").then((s) => setSkinUnit(s.unit)).catch(() => {});
 document.querySelectorAll(".skel").forEach((e) => e.classList.add("loading"));
 refreshLive();
 setInterval(() => { if (tab === "live" && !document.hidden) refreshLive(); }, 30000);
+document.addEventListener("visibilitychange", () => { if (!document.hidden && tab === "live") refreshLive(); });   // coming back to the app: do not wait for the next 30 s tick

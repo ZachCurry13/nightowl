@@ -42,6 +42,10 @@
 <main>
   <section id="live">
     <div class="card hero" role="status" aria-live="polite"><div class="state" id="h-state"><span class="dot" id="h-dot"></span><span id="h-text">Loading…</span></div><div class="sub" id="h-detail"></div></div>
+    <div class="card" id="alerts-card" hidden>
+      <div class="row"><h2>Alerts</h2><span class="sub">Shown here only. Not a replacement for the Owlet app's alarms.</span></div>
+      <div class="alerts" id="alerts"></div>
+    </div>
     <h3 class="group">Right now</h3>
     <div class="main2">
       <div class="card"><div class="label">Heart rate</div><div class="big heart skel" id="t-hr">—</div><svg id="hr-spark" class="spark" aria-hidden="true"></svg><div class="sub" id="s-hr"></div></div>
@@ -55,10 +59,6 @@
     <p class="sub" id="alert-line"></p>
     <div id="marks-card"></div>
     <div id="cam-card"></div>
-    <div class="card" id="alerts-card" hidden>
-      <div class="row"><h2>Alerts</h2><span class="sub">Shown here only. Not a replacement for the Owlet app's alarms.</span></div>
-      <div class="alerts" id="alerts"></div>
-    </div>
     <h3 class="group">Tonight so far</h3>
     <div class="card">
       <div class="row"><h2>Tonight</h2><div class="legend" data-legend></div></div>

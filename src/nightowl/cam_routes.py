@@ -136,7 +136,7 @@ async def sound(request):
 
 
 async def picture(request):
-    jpeg = request.app[CAM].fresh()
+    jpeg = await request.app[CAM].for_viewer()
     if jpeg is None:
         raise web.HTTPNotFound(text="No picture right now.")
     return web.Response(body=jpeg, content_type="image/jpeg", headers={"Cache-Control": "no-store"})
