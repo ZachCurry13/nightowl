@@ -69,18 +69,21 @@ async def rtsp_snapshot(c: dict) -> bytes | None:
 
 
 async def probe(c: dict) -> dict:
-    """Try the usual addresses. Returns {"jpeg", "snap", "rtsp"} for what worked, or {"error": plain words}."""
+    """Try the usual addresses. Returns {"jpeg", "snap", "rtsp"} for what worked, or {"error": plain words}.
+    A refused login on the web picture does not stop the search: some cameras accept the same login only on the stream (or the other way round)."""
     found = {"jpeg": None, "snap": "", "rtsp": ""}
-    try:
-        for path in SNAPS:
+    refused = False
+    for path in SNAPS:
+        try:
             jpeg = await http_snapshot(c, path)
-            if jpeg:
-                found.update(jpeg=jpeg, snap=path)
-                break
-    except PermissionError:
-        return {"error": "The camera said the username or password is wrong."}
-    except (aiohttp.ClientError, asyncio.TimeoutError, OSError):
-        pass
+        except PermissionError:
+            refused = True
+            continue
+        except (aiohttp.ClientError, asyncio.TimeoutError, OSError):
+            break   # nothing answers on the web port, so the other paths will not either
+        if jpeg:
+            found.update(jpeg=jpeg, snap=path)
+            break
     if FFMPEG:
         for path in RTSPS:
             try:
@@ -91,6 +94,8 @@ async def probe(c: dict) -> dict:
                 found.update(rtsp=path, jpeg=found["jpeg"] or jpeg)
                 break
     if not found["jpeg"]:
+        if refused:
+            return {"error": "The camera said the username or password is wrong, and the video stream did not work with it either. Some cameras use a different login for the stream than for the web page; try that one."}
         return {"error": "Could not get a picture. Check the address, that the camera is on, and the username and password."}
     return found
 

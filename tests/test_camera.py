@@ -27,6 +27,10 @@ def fake_camera():
     return app
 
 
+async def stream_none():
+    return None
+
+
 class CameraTests(unittest.IsolatedAsyncioTestCase):
     def test_host_must_be_local_and_clean(self):
         self.assertEqual(camera.clean_host("http://192.168.1.30/"), "192.168.1.30")
@@ -55,6 +59,19 @@ class CameraTests(unittest.IsolatedAsyncioTestCase):
                 bad = await camera.probe({**camera.DEFAULTS, "host": host, "user": "root", "pass": "nope"})
         self.assertEqual((ok["snap"], ok["jpeg"]), ("/x/ch0.jpg", JPEG))
         self.assertIn("password", bad["error"])
+
+    async def test_a_login_refused_on_the_web_page_does_not_stop_the_stream_search(self):
+        async def web_says_no(c, path):
+            raise PermissionError
+
+        async def stream_works(c):
+            return JPEG if c["rtsp"] == "/ch0" else None
+        with mock.patch.object(camera, "FFMPEG", "/usr/bin/ffmpeg"), mock.patch.object(camera, "http_snapshot", web_says_no), mock.patch.object(camera, "rtsp_snapshot", stream_works):
+            got = await camera.probe({**camera.DEFAULTS, "host": "127.0.0.1:1", "user": "thingino", "pass": "x"})
+            self.assertEqual((got["snap"], got["rtsp"], got["jpeg"]), ("", "/ch0", JPEG))
+        with mock.patch.object(camera, "FFMPEG", "/usr/bin/ffmpeg"), mock.patch.object(camera, "http_snapshot", web_says_no), mock.patch.object(camera, "rtsp_snapshot", lambda c: stream_none()):
+            got = await camera.probe({**camera.DEFAULTS, "host": "127.0.0.1:1", "user": "root", "pass": "bad"})
+            self.assertIn("different login", got["error"])
 
     def test_events_are_kept_and_pruned(self):
         db = DB(":memory:")

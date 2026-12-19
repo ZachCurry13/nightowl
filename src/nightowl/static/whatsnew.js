@@ -2,6 +2,7 @@ import { make } from "./api.js";
 
 // Newest first. Plain words, no setup details. A test checks the first entry matches the running version, so add one with every release.
 export const NEWS = [
+  { v: "0.27.1", items: ["Camera setup: a refused login on the camera's web page no longer stops it from trying the video stream, so cameras that use a different login for the stream (such as Thingino) can connect."] },
   { v: "0.27.0", items: ["Camera: zoom in and drag the picture to put the baby in view; the zoomed view is remembered on each device.", "Camera: a Listen button plays the camera's sound live, a few seconds behind (needs a camera stream with sound).", "Settings, Access: a local address for this device. While you are on a different address, a bar offers to switch to it, so at home or on the VPN nothing goes through the internet."] },
   { v: "0.26.0", items: ["Camera: the optional AI check now says how he lies (back, stomach, side, moving, or crib empty) instead of describing the picture, and the camera card shows how those words line up with the sock's position code.", "Camera: an optional webhook that tells another system (for example a UniFi alarm trigger) when a baby is in the crib or it is empty. Off until you enter an address."] },
   { v: "0.25.0", items: ["Camera: a Pause camera button, and an optional switch to pause the camera while the sock is on the charger (it starts again by itself when the sock is off the charger)."] },
