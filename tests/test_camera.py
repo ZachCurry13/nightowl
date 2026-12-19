@@ -327,3 +327,26 @@ class OnvifTests(unittest.IsolatedAsyncioTestCase):
                 w._sub = ""
                 await w.tick()
                 self.assertEqual((w.motion_source, w.motion_error), ("pictures", "wrong login for events"))
+
+
+class ConnectTests(unittest.IsolatedAsyncioTestCase):
+    async def test_connect_adds_and_switches_on_the_camera_in_one_step(self):
+        import aiohttp
+        from nightowl import cam_routes
+        from nightowl.webcommon import DBK
+        db = DB(":memory:")
+        self.addCleanup(db.close)
+        app = web.Application()
+        app[DBK] = db
+        cam_routes.install(app, db)
+        app.add_routes(cam_routes.ROUTES)
+        async with TestServer(fake_camera()) as cam, TestServer(app) as srv, aiohttp.ClientSession() as s:
+            host = f"127.0.0.1:{cam.port}"
+            body = {"host": host, "user": "root", "pass": "secret"}
+            with mock.patch.object(camera, "FFMPEG", None):
+                bad = await s.post(str(srv.make_url("/api/camera/connect")), json={**body, "pass": "nope"}, headers={"X-NightOwl": "1"})
+                self.assertEqual((bad.status, camera.get(db)["on"]), (400, "0"))
+                ok = await s.post(str(srv.make_url("/api/camera/connect")), json=body, headers={"X-NightOwl": "1"})
+        self.assertEqual(ok.status, 200)
+        c = camera.get(db)
+        self.assertEqual((c["on"], c["host"], c["snap"]), ("1", host, "/x/ch0.jpg"))

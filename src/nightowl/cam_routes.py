@@ -1,4 +1,4 @@
-"""Routes for the camera card: find, connect, confirm, switches, picture."""
+"""Routes for the camera card: find, connect (adds the camera), switches, picture."""
 import asyncio
 import time
 
@@ -42,12 +42,13 @@ async def connect(request):
     found = await camera.probe(c)
     if found.get("error"):
         raise web.HTTPBadRequest(text=found["error"])
-    await asyncio.to_thread(camera.save, db, on="0", host=host, user=c["user"], **{"pass": c["pass"]}, snap=found["snap"], rtsp=found["rtsp"], rtsp_port=found["rtsp_port"], rtsp_transport=found["rtsp_transport"])
-    w.jpeg, w.ts, w.error = found["jpeg"], time.time(), ""
+    # A picture came back, so the camera is added and switched on at once; the card then shows the live picture, with Remove camera if it is the wrong one.
+    await asyncio.to_thread(camera.save, db, on="1", host=host, user=c["user"], **{"pass": c["pass"]}, snap=found["snap"], rtsp=found["rtsp"], rtsp_port=found["rtsp_port"], rtsp_transport=found["rtsp_transport"])
+    w.jpeg, w.ts, w.error, w._sub = found["jpeg"], time.time(), "", ""
     return web.json_response({"ok": True, "sound": bool(found["rtsp"])})
 
 
-async def confirm(request):
+async def confirm(request):   # no longer used by the card (connect adds the camera); kept so a page opened before the update does not error
     require_admin(request)
     db = db_of(request)
     if not camera.get(db)["host"]:

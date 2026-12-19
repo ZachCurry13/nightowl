@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.28.2. Read this first when picking the project up.
+State as of release 0.28.3. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -17,6 +17,9 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 - Worn-sock readings, real phone layout, password managers, https proxy behavior, speed on a real network.
 - Access keys against a real running server; no outside security review.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes.
+
+## 0.28.3 adds
+- `POST /api/camera/connect` now saves the camera with `cam_on = 1` when a picture comes back; the card no longer has the "Is this your camera?" step (`confirm` route kept for pages opened before the update). Seen with the real Thingino (Raptor) camera: main stream `/ch0` is 1080p H.264 30 fps with G.711 mu-law 8 kHz mono sound, ONVIF lists `/ch0` and `/ch1`. NightOwl pulls a full session each time it takes a picture, which is heavy for that camera; preferring the smaller stream or keeping one stream open is NOT done.
 
 ## 0.28.2 adds
 - `camonvif.stream_addresses` (GetServices, GetProfiles, GetStreamUri; only path and port of the reply are used, never its host) feeds `camera.probe`, which tries those first, then the guessed paths on port 554; the first address is tried over TCP then UDP. New meta `cam_rtsp_port`, `cam_rtsp_transport`, used by every ffmpeg stream call. Not run with a real login: against the real Thingino camera with a made-up login the web page and ONVIF refuse it (as expected) and every stream address drops the connection at once, by TCP and UDP, even for a bare unauthenticated OPTIONS request from another computer. Why the camera does that is not known.

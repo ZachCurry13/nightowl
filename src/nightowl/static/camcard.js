@@ -2,7 +2,7 @@ import { api, clockTime, make } from "./api.js";
 import { toast } from "./fold.js";
 import { zoomable } from "./camview.js";
 
-// Camera card: find it, sign in, confirm the picture, then it shows a live picture and switches. Everything stays on your network.
+// Camera card: find it, sign in (it is added as soon as a picture comes back), then it shows a live picture and switches. Everything stays on your network.
 const row = (...items) => { const r = make("div", "row"); r.style.cssText = "flex-wrap:wrap;gap:8px;margin-top:8px"; r.append(...items); return r; };
 const button = (label, fn, cls = "chip") => { const b = make("button", cls, label); b.onclick = fn; return b; };
 const field = (label, type = "text") => { const i = make("input", ""); i.type = type; i.placeholder = label; i.setAttribute("aria-label", label); i.autocomplete = "off"; i.style.cssText = "width:100%;margin-top:8px"; return i; };
@@ -33,15 +33,9 @@ export function camCard() {
     const msg = make("p", "sub", "Use the camera's own username and password (set when you installed it or in its own app).");
     const go = button("Connect", () => {
       go.disabled = true; msg.textContent = "Connecting and trying the usual stream addresses...";
-      api("/api/camera/connect", { host, user: user.value, pass: pass.value }).then((d) => confirmView(d.sound)).catch((e) => { go.disabled = false; msg.textContent = e.message; });
+      api("/api/camera/connect", { host, user: user.value, pass: pass.value }).then((d) => { toast(d.sound ? "Camera added. Picture and sound work." : "Camera added. Sound was not found, so loud-noise notes will not work."); load(); }).catch((e) => { go.disabled = false; msg.textContent = e.message; });
     });
     show(make("p", "sub", `Camera at ${host}`), user, pass, msg, row(go, button("Back", find, "link")));
-  }
-
-  function confirmView(sound) {
-    const yes = button("Yes, that's it", () => api("/api/camera/confirm", {}).then(() => { toast("Camera added"); load(); }).catch(fail));
-    const no = button("No, try another", () => api("/api/camera/remove", {}).then(find).catch(fail), "link");
-    show(make("p", "sub", "Is this your camera?"), picture(), make("p", "sub", sound ? "Picture and sound both work." : "Picture works. Sound was not found, so loud-noise alerts will not work."), row(yes, no));
   }
 
   // Live sound: a few seconds behind, up to 30 minutes at a time. It stops when the card redraws or this page closes.
