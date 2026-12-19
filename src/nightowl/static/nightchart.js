@@ -59,8 +59,11 @@ export function nightChart(svg, data) {
     const dot = el(svg, "circle", { cx: x(Math.min(m.ts, t1)), cy: slTop - 4, r: 4, fill: css("--main-button") });
     el(dot, "title", {}, `${markText(m)} at ${clock(m.ts)}`);
   }
+  const lastX = {};   // notes closer than 2 pixels would draw on top of each other (movement notes can now come every 5 seconds)
   for (const c of data.cam || []) {   // what the camera noticed
     if (c.ts < t0 || c.ts > t1 + 300) continue;
+    if (Math.abs(x(Math.min(c.ts, t1)) - (lastX[c.kind] ?? -9)) < 2) continue;
+    lastX[c.kind] = x(Math.min(c.ts, t1));
     const dot = el(svg, "circle", { cx: x(Math.min(c.ts, t1)), cy: slTop - 14, r: 3, fill: css(c.kind === "sound" ? "--warning" : "--line-oxygen") });
     el(dot, "title", {}, `camera: ${{ motion: "movement", sound: "loud sound", look: c.value, pose: `position ${c.value}` }[c.kind]} at ${clock(c.ts)}`);
   }

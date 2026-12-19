@@ -119,8 +119,8 @@ class Watcher:
         except asyncio.TimeoutError:
             return None
 
-    async def _note(self, kind: str, value: str, now: float) -> None:
-        if now - self._last[kind] >= QUIET_S:
+    async def _note(self, kind: str, value: str, now: float, gap: int = QUIET_S) -> None:
+        if now - self._last[kind] >= gap:
             self._last[kind] = now
             await asyncio.to_thread(camevents.add, self.db, kind, value, now)
 
@@ -133,7 +133,7 @@ class Watcher:
                 self._sub, self._sub_at = await camonvif.subscribe(c), now
             if camonvif.motion_started(await camonvif.pull(c, self._sub)):
                 self.hits.append(now)
-                await self._note("motion", "camera", now)
+                await self._note("motion", "camera", now, camsense.gap(c["gap"]))
         except Exception as err:  # noqa: BLE001
             self._sub, self._sub_retry = "", now + ONVIF_RETRY
             self.motion_error = "wrong login for events" if isinstance(err, PermissionError) else "the camera does not offer events" if isinstance(err, (RuntimeError, ET.ParseError)) else "no answer"
@@ -151,7 +151,7 @@ class Watcher:
         hit = camsense.ratio(mean, share, lvl) >= 1
         self.scores.append((now, round(mean, 1), round(share, 1), hit))
         if hit and note:
-            await self._note("motion", f"{mean:.0f}", now)
+            await self._note("motion", f"{mean:.0f}", now, camsense.gap(c["gap"]))
 
     async def _sound(self, c: dict, now: float) -> None:
         try:

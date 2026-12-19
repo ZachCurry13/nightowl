@@ -4,6 +4,7 @@ Every number here is a first guess that nothing has been tested against; the Mov
 # sensitivity level -> (average change 0-255, share of the picture that changed in %). Movement counts when either is reached.
 LEVELS = {1: (10.0, 12.0), 2: (8.0, 8.0), 3: (6.0, 5.0), 4: (4.0, 3.0), 5: (3.0, 2.0)}
 DEFAULT_LEVEL = 3
+GAPS = (5, 15, 30, 60, 120)   # seconds: at most one movement note this often (sound notes stay at 60)
 PIXEL_STEP = 15      # a pixel counts as changed when it moved by more than this (0-255)
 W, H = 64, 36        # the tiny picture is this many grey pixels
 
@@ -49,3 +50,11 @@ def ratio(mean: float, share: float, lvl) -> float:
     """1.0 or more means movement at this sensitivity: the larger of the two measures against its limit."""
     m, s = LEVELS[level(lvl)]
     return max(mean / m, share / s)
+
+
+def gap(value) -> int:
+    try:
+        n = int(value)
+    except (TypeError, ValueError):
+        return 60
+    return n if n in GAPS else 60

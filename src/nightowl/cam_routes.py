@@ -15,7 +15,7 @@ NONE_FOUND = "Nothing found on its own. Type the camera's address instead (its I
 def _view(db, w: Watcher) -> dict:
     c = camera.get(db)
     return {"on": c["on"] == "1", "host": c["host"], "user": c["user"], "has_pass": bool(c["pass"]), "snap": bool(c["snap"]), "rtsp": bool(c["rtsp"]),
-            "motion": c["motion"] == "1", "sens": camsense.level(c["sens"]), "area": camsense.clean_area(c["area"]), "onvif": c["onvif"] == "1", "small": c["stream"] == "small", "can_small": bool(c["rtsp"]), "motion_source": w.motion_source, "motion_error": w.motion_error, "ai": c["ai"] == "1", "paused": c["paused"] == "1", "charger_pause": c["charger_pause"] == "1", "reason": w.reason, "ai_model": c["ai_model"], "hook": c["hook"], "has_hook_key": bool(c["hook_key"]), "ffmpeg": bool(camera.FFMPEG), "error": w.error,
+            "motion": c["motion"] == "1", "sens": camsense.level(c["sens"]), "gap": camsense.gap(c["gap"]), "area": camsense.clean_area(c["area"]), "onvif": c["onvif"] == "1", "small": c["stream"] == "small", "can_small": bool(c["rtsp"]), "motion_source": w.motion_source, "motion_error": w.motion_error, "ai": c["ai"] == "1", "paused": c["paused"] == "1", "charger_pause": c["charger_pause"] == "1", "reason": w.reason, "ai_model": c["ai_model"], "hook": c["hook"], "has_hook_key": bool(c["hook_key"]), "ffmpeg": bool(camera.FFMPEG), "error": w.error,
             "has_picture": w.fresh() is not None, "ai_server": bool(db.get_meta("ai_url")),
             "last": {k: camevents.last(db, k) for k in camevents.KINDS}}
 
@@ -83,6 +83,8 @@ async def settings(request):
         raise web.HTTPBadRequest(text=str(err)) from None
     if "sens" in body:
         out["sens"] = str(camsense.level(body["sens"]))
+    if "gap" in body:
+        out["gap"] = str(camsense.gap(body["gap"]))
     if "area" in body:
         out["area"] = camsense.clean_area(body["area"])
     if "hook_key" in body:
