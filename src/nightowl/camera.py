@@ -7,10 +7,10 @@ from urllib.parse import quote
 
 import aiohttp
 
-from . import recap
+from . import camonvif, recap
 from .webcommon import read_limited
 
-DEFAULTS = {"on": "0", "host": "", "user": "", "pass": "", "snap": "", "rtsp": "", "motion": "1", "onvif": "1", "ai": "0", "hook": "", "hook_key": "", "paused": "0", "charger_pause": "0", "ai_model": "moondream"}
+DEFAULTS = {"on": "0", "host": "", "user": "", "pass": "", "snap": "", "rtsp": "", "rtsp_port": "", "rtsp_transport": "", "motion": "1", "onvif": "1", "ai": "0", "hook": "", "hook_key": "", "paused": "0", "charger_pause": "0", "ai_model": "moondream"}
 HOST = re.compile(r"[A-Za-z0-9.\-]{1,100}(:[0-9]{1,5})?")   # an address, with a port if the camera uses one for its web page
 SNAPS = ("/image.jpg", "/x/ch0.jpg", "/snapshot.jpg", "/cgi-bin/snapshot.cgi")            # tried in this order; the first that returns a picture wins
 RTSPS = ("/ch0", "/ch1", "/live", "/stream1", "/unicast", "/h264Preview_01_main")        # the same, for streams (ffmpeg)
@@ -35,7 +35,12 @@ def clean_host(text) -> str:
 
 
 def rtsp_url(c: dict) -> str:
-    return f"rtsp://{quote(c['user'], safe='')}:{quote(c['pass'], safe='')}@{c['host'].split(':')[0]}:554{c['rtsp']}"
+    port = int(c.get("rtsp_port") or 554)
+    return f"rtsp://{quote(c['user'], safe='')}:{quote(c['pass'], safe='')}@{c['host'].split(':')[0]}:{port}{c['rtsp']}"
+
+
+def transport(c: dict) -> str:
+    return "udp" if c.get("rtsp_transport") == "udp" else "tcp"
 
 
 async def _ffmpeg(args: list[str], stdin: bytes | None = None, seconds: float = 10) -> tuple[bytes, bytes]:
@@ -78,7 +83,7 @@ def plain(err: bytes) -> str:
 async def rtsp_snapshot(c: dict, seconds: float = 15) -> bytes | None:
     """One picture from the stream. Raises RuntimeError with the reason in plain words when it fails."""
     try:
-        out, err = await _ffmpeg(["-rtsp_transport", "tcp", "-i", rtsp_url(c), "-frames:v", "1", "-f", "image2", "-c:v", "mjpeg", "-"], seconds=seconds)
+        out, err = await _ffmpeg(["-rtsp_transport", transport(c), "-i", rtsp_url(c), "-frames:v", "1", "-f", "image2", "-c:v", "mjpeg", "-"], seconds=seconds)
     except asyncio.TimeoutError:
         raise RuntimeError(f"no picture within {seconds:.0f} seconds") from None
     if out[:2] != b"\xff\xd8":
@@ -89,7 +94,7 @@ async def rtsp_snapshot(c: dict, seconds: float = 15) -> bytes | None:
 async def probe(c: dict) -> dict:
     """Try the usual addresses. Returns {"jpeg", "snap", "rtsp"} for what worked, or {"error": plain words that say what happened}.
     A refused login on the web picture does not stop the search: some cameras accept the same login only on the stream (or the other way round)."""
-    found = {"jpeg": None, "snap": "", "rtsp": ""}
+    found = {"jpeg": None, "snap": "", "rtsp": "", "rtsp_port": "", "rtsp_transport": ""}
     notes: list[str] = []   # what went wrong, shown to the person when nothing works
     refused = False
     for path in SNAPS:
@@ -106,21 +111,35 @@ async def probe(c: dict) -> dict:
             break
     if refused and not found["jpeg"]:
         notes.append("web page: login refused")
+    asked: list[tuple[str, int]] = []   # what the camera itself says (ONVIF), the way UniFi Protect finds the stream
+    if c["user"]:
+        try:
+            asked = await camonvif.stream_addresses(c)
+            notes.append("ONVIF says the streams are at " + ", ".join(f"{p} (port {n})" for p, n in asked) if asked else "ONVIF listed no streams")
+        except PermissionError:
+            notes.append("ONVIF: login refused")
+        except Exception as err:  # noqa: BLE001
+            notes.append("ONVIF: " + ("no answer" if isinstance(err, (aiohttp.ClientError, asyncio.TimeoutError, OSError)) else "no usable reply"))
     if FFMPEG:
-        for i, path in enumerate(RTSPS):
-            try:
-                jpeg = await rtsp_snapshot({**c, "rtsp": path}, seconds=20 if i == 0 else 10)   # the first try gets longer: a slow Wi-Fi link can take a while
-            except (RuntimeError, OSError) as err:
-                notes.append(f"stream {path}: {err}")
-                continue
-            if jpeg:
-                found.update(rtsp=path, jpeg=found["jpeg"] or jpeg)
+        tries = [*asked, *[(p, 554) for p in RTSPS if p not in [a[0] for a in asked]]]
+        for i, (path, port) in enumerate(tries):
+            for how in (("tcp", "udp") if i == 0 else ("tcp",)):   # if the first address drops TCP, try UDP once: some cameras only serve that
+                cc = {**c, "rtsp": path, "rtsp_port": str(port), "rtsp_transport": how}
+                try:
+                    jpeg = await rtsp_snapshot(cc, seconds=20 if i == 0 and how == "tcp" else 10)
+                except (RuntimeError, OSError) as err:
+                    notes.append(f"stream {path}{'' if port == 554 else f' port {port}'} by {how.upper()}: {err}")
+                    continue
+                if jpeg:
+                    found.update(rtsp=path, rtsp_port=str(port), rtsp_transport=how, jpeg=found["jpeg"] or jpeg)
+                    break
+            if found["rtsp"]:
                 break
     elif not found["jpeg"]:
         notes.append("ffmpeg is missing, so the stream could not be tried")
     if not found["jpeg"]:
         head = "The camera said the username or password is wrong on its web page. Some cameras use a different login for the stream than for the web page; try that one." if refused else "Could not get a picture. Check the address, that the camera is on, and the username and password."
-        return {"error": f"{head} What happened: " + "; ".join(notes[:7]) + "."}
+        return {"error": f"{head} What happened: " + "; ".join(notes[:9]) + "."}
     return found
 
 
@@ -143,13 +162,13 @@ def change(a: bytes, b: bytes) -> float:
 
 async def loudest(c: dict) -> float | None:
     """The loudest moment in 3 seconds of the camera's sound, in dB (0 is the maximum, quiet rooms are far below -40); None without sound."""
-    _, err = await _ffmpeg(["-rtsp_transport", "tcp", "-t", "3", "-i", rtsp_url(c), "-vn", "-af", "volumedetect", "-f", "null", "-"], seconds=12)
+    _, err = await _ffmpeg(["-rtsp_transport", transport(c), "-t", "3", "-i", rtsp_url(c), "-vn", "-af", "volumedetect", "-f", "null", "-"], seconds=12)
     m = re.search(rb"max_volume: (-?[0-9.]+) dB", err)
     return float(m.group(1)) if m else None
 
 
 def sound_input(c: dict) -> list[str]:
-    return ["-rtsp_transport", "tcp", "-i", rtsp_url(c)]
+    return ["-rtsp_transport", transport(c), "-i", rtsp_url(c)]
 
 
 def sound_args(c: dict) -> list[str]:
