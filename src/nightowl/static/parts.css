@@ -186,3 +186,8 @@ button:disabled { opacity: .4; cursor: default; }
 .hero-row { justify-content: center; margin: 8px 0 0; }
 #skin-card summary { list-style: none; }
 #skin-card summary::-webkit-details-marker { display: none; }
+
+/* Tapping a bar on Trends shows its figure; the link inside opens that night */
+.readout.bar-tip { pointer-events: auto; font-size: 14px; padding: 8px 12px; }
+.readout.bar-tip .link { margin-top: 4px; padding: 6px 0; min-height: 32px; }
+.bar-sel { stroke: var(--text); stroke-width: 2px; }

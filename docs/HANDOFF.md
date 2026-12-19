@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.33.0. Read this first when picking the project up.
+State as of release 0.33.1. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -20,6 +20,9 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 
 ## After 0.29.0 (docs only, no release, no version change)
 - `docs/local-access-split-dns.md`: how to make one web address go straight to the NAS at home and through Cloudflare away from home (router DNS record plus a reverse proxy with a certificate), and the VPN alternative. Written from general knowledge, not tried on a real network; menu names are pointers only. Auto-switching to a secure local name inside NightOwl is not built.
+
+## 0.33.1 adds
+- Trends bar charts (`charts.js` `barChart`, new `name` argument): a tap shows a note with the date label and figure, and an 'Open this night' link when `onPick` is given; before, a tap jumped straight to the night. The note is hidden by `readout.js` on a tap elsewhere. Also applies to the signal dropouts chart (figure only). The Schedule card still opens the night on tap (not changed). Not tried on a phone.
 
 ## 0.33.0 adds
 - Movement from pictures (`camsense.py`): the tiny picture is 64x36 grey pixels (was 32x18); movement = average change OR share of pixels changed by more than 15, against a limit chosen by sensitivity 1-5 (`LEVELS`, default 3). All numbers are first guesses; nothing was tested on a real nursery. Default 3 is more sensitive than 0.32.0 because of the share measure.

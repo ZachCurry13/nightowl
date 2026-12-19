@@ -6,6 +6,7 @@ document.addEventListener("pointerdown", (e) => {   // a tap anywhere else hides
   if (e.target.closest?.("svg.readable")) return;
   document.querySelectorAll(".readout").forEach((t) => { t.hidden = true; });
   document.querySelectorAll("svg.readable g.cursor").forEach((g) => g.remove());
+  document.querySelectorAll(".bar-sel").forEach((b) => b.classList.remove("bar-sel"));
 });
 
 // geo: {W, L, R, T, H, B, t0, t1}; points sorted by t; lines(point) returns the text lines to show.

@@ -36,7 +36,21 @@ export function linePath(points, x, y) {
 }
 
 // lo is the value at the bottom of the chart; use a non-zero lo when the values stay in a narrow band.
-export function barChart(svg, labels, values, color, fmt, lo = 0, onPick = null) {
+// Tapping a bar shows its figure (and, if onPick is given, a link to open that night). It does not leave the page by itself.
+function barTip(svg, text, onPick, bar) {
+  let tip = svg.parentElement.querySelector(":scope > .readout.bar-tip");
+  if (!tip) { tip = document.createElement("div"); tip.className = "readout bar-tip"; tip.onpointerdown = (e) => e.stopPropagation(); svg.parentElement.appendChild(tip); }
+  tip.replaceChildren(...text.map((t) => { const d = document.createElement("div"); d.textContent = t; return d; }));
+  if (onPick) { const b = document.createElement("button"); b.className = "link"; b.textContent = "Open this night ›"; b.onclick = onPick; tip.appendChild(b); }
+  tip.hidden = false;
+  svg.parentElement.querySelectorAll("svg .bar-sel").forEach((r) => r.classList.remove("bar-sel"));
+  bar.classList.add("bar-sel");
+  const pr = svg.parentElement.getBoundingClientRect(), br = bar.getBoundingClientRect();
+  tip.style.left = `${Math.max(4, Math.min(br.left - pr.left, pr.width - tip.offsetWidth - 4))}px`;
+  tip.style.top = `${Math.max(4, br.top - pr.top - tip.offsetHeight - 6)}px`;
+}
+
+export function barChart(svg, labels, values, color, fmt, lo = 0, onPick = null, name = "") {
   svg.replaceChildren();
   const W = svg.clientWidth || 500, H = W < 560 ? 180 : 200, B = 24, T = 8;
   svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
@@ -54,11 +68,9 @@ export function barChart(svg, labels, values, color, fmt, lo = 0, onPick = null)
   values.forEach((v, i) => {
     if (v == null) return;
     const h = ((H - B - T) * (v - lo)) / (hi - lo);
-    el(svg, "rect", { x: L + i * w + Math.min(3, w / 4), y: H - B - h, width: Math.max(w - 2 * Math.min(3, w / 4), 1), height: h, rx: 3, fill: css(color) });
-    if (onPick) { // a taller invisible target, so a thin bar is easy to tap
-      const hit = el(svg, "rect", { x: L + i * w, y: T, width: w, height: H - B - T, fill: "transparent", cursor: "pointer" });
-      hit.addEventListener("click", () => onPick(i));
-    }
+    const bar = el(svg, "rect", { x: L + i * w + Math.min(3, w / 4), y: H - B - h, width: Math.max(w - 2 * Math.min(3, w / 4), 1), height: h, rx: 3, fill: css(color) });
+    const hit = el(svg, "rect", { x: L + i * w, y: T, width: w, height: H - B - T, fill: "transparent", cursor: "pointer" });   // a taller invisible target, so a thin bar is easy to tap
+    hit.addEventListener("click", () => barTip(svg, [labels[i], `${name ? name + ": " : ""}${fmt(v)}`], onPick && (() => onPick(i)), bar));
   });
   const step = Math.ceil(labels.length / Math.max(2, Math.floor(W / 70)));
   labels.forEach((t, i) => { if (i % step === 0) label(svg, L + i * w + w / 2, H - 6, "middle", t, 11); });
