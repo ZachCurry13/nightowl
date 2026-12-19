@@ -6,7 +6,7 @@ export function loadFull() {
   let v = {};
   try { v = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { v = {}; }
   const items = Object.fromEntries(ITEMS.map(([k]) => [k, v.items ? v.items[k] !== false : true]));
-  return { items, size: v.size === "small" ? "small" : "normal", stats: v.stats !== false };
+  return { items, size: v.size === "small" ? "small" : "normal", stats: v.stats !== false, fit: v.fit === "whole" ? "whole" : "fill" };
 }
 
 export function saveFull(p) { localStorage.setItem(KEY, JSON.stringify(p)); }

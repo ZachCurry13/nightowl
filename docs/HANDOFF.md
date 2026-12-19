@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.34.0. Read this first when picking the project up.
+State as of release 0.35.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -20,6 +20,10 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 
 ## After 0.29.0 (docs only, no release, no version change)
 - `docs/local-access-split-dns.md`: how to make one web address go straight to the NAS at home and through Cloudflare away from home (router DNS record plus a reverse proxy with a certificate), and the VPN alternative. Written from general knowledge, not tried on a real network; menu names are pointers only. Auto-switching to a secure local name inside NightOwl is not built.
+
+## 0.35.0 adds
+- Picture check (`POST /api/camera/picturecheck`, `camlook.describe`, `static/campicturecheck.js`): sends one current picture to the chosen local AI server (local addresses only, as for the position check) with short questions and returns the answers plus the model and seconds. Nothing is saved or noted. The extra switch `cam_look_more` (default off) adds face covered / blanket / other things; it only affects this test. All answers are guesses; accuracy on real nursery pictures, and at night, is unmeasured.
+- Full screen (`camfull.js`, `camfull.css`): picture fills the screen by default (`object-fit: cover`, position from the saved zoom); 'Show the whole picture' (`fit` in `nightowl-fullscreen`) uses contain. Stats are a top bar and a bottom bar; no reading shows 'text + Last reading X ago' instead of dashes; only `heroState` classes other than 'note' and active alerts make the red bar, and an alert is not repeated as text. Unverified on real phones; the cover crop with a saved zoom is unchecked.
 
 ## 0.34.0 adds
 - Setting `cam_gap` (seconds, one of 5/15/30/60/120, default 60): the least time between two movement notes, for both the camera's own events and picture comparison (`camsense.gap`, `Watcher._note(gap=)`). Sound and position notes keep 60. Shorter gaps mean more rows in `cam_events` (pruned as before) and more dots on the night chart; whether the chart stays readable at 5 s is unchecked.
