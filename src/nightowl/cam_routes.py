@@ -4,7 +4,7 @@ import time
 
 from aiohttp import web
 
-from . import camdiscover, camera, camevents, camhook, camonvif, camposes
+from . import camdiscover, camera, camevents, camhook, camonvif, camposes, camsense, camwatch
 from .camwatch import Watcher
 from .webcommon import db_of, json_body, require_admin
 
@@ -15,7 +15,7 @@ NONE_FOUND = "Nothing found on its own. Type the camera's address instead (its I
 def _view(db, w: Watcher) -> dict:
     c = camera.get(db)
     return {"on": c["on"] == "1", "host": c["host"], "user": c["user"], "has_pass": bool(c["pass"]), "snap": bool(c["snap"]), "rtsp": bool(c["rtsp"]),
-            "motion": c["motion"] == "1", "onvif": c["onvif"] == "1", "small": c["stream"] == "small", "can_small": bool(c["rtsp"]), "motion_source": w.motion_source, "motion_error": w.motion_error, "ai": c["ai"] == "1", "paused": c["paused"] == "1", "charger_pause": c["charger_pause"] == "1", "reason": w.reason, "ai_model": c["ai_model"], "hook": c["hook"], "has_hook_key": bool(c["hook_key"]), "ffmpeg": bool(camera.FFMPEG), "error": w.error,
+            "motion": c["motion"] == "1", "sens": camsense.level(c["sens"]), "area": camsense.clean_area(c["area"]), "onvif": c["onvif"] == "1", "small": c["stream"] == "small", "can_small": bool(c["rtsp"]), "motion_source": w.motion_source, "motion_error": w.motion_error, "ai": c["ai"] == "1", "paused": c["paused"] == "1", "charger_pause": c["charger_pause"] == "1", "reason": w.reason, "ai_model": c["ai_model"], "hook": c["hook"], "has_hook_key": bool(c["hook_key"]), "ffmpeg": bool(camera.FFMPEG), "error": w.error,
             "has_picture": w.fresh() is not None, "ai_server": bool(db.get_meta("ai_url")),
             "last": {k: camevents.last(db, k) for k in camevents.KINDS}}
 
@@ -81,6 +81,10 @@ async def settings(request):
             out["hook"] = camhook.clean_url(body["hook"])
     except ValueError as err:
         raise web.HTTPBadRequest(text=str(err)) from None
+    if "sens" in body:
+        out["sens"] = str(camsense.level(body["sens"]))
+    if "area" in body:
+        out["area"] = camsense.clean_area(body["area"])
     if "hook_key" in body:
         out["hook_key"] = str(body["hook_key"] or "")[:200]
     await asyncio.to_thread(camera.save, db, **out)
@@ -95,6 +99,16 @@ async def remove(request):
     await asyncio.to_thread(camera.save, db, on="0", host="", user="", snap="", rtsp="", rtsp_port="", rtsp_transport="", rtsp_small="", stream="", **{"pass": ""})
     w.jpeg, w._sub = None, ""
     return web.json_response({"ok": True})
+
+
+async def motiontest(request):
+    """Recent movement scores for the Movement test. Asking also makes the watcher check pictures every 2 seconds for the next 30."""
+    w, now = request.app[CAM], time.time()
+    w.test_until = w.watch_until = now + camwatch.TEST_FOR
+    c = await asyncio.to_thread(camera.get, db_of(request))
+    lvl = camsense.level(c["sens"])
+    return web.json_response({"ffmpeg": bool(camera.FFMPEG), "source": w.motion_source, "level": lvl, "limits": camsense.LEVELS[lvl],
+                              "scores": [[round(now - t, 1), m, s, h] for t, m, s, h in w.scores], "events": [round(now - t, 1) for t in w.hits]})
 
 
 async def positions(request):
@@ -143,7 +157,7 @@ async def picture(request):
 
 
 ROUTES = [web.get("/api/camera", state), web.post("/api/camera/find", find), web.post("/api/camera/connect", connect), web.post("/api/camera/confirm", confirm),
-          web.post("/api/camera/settings", settings), web.post("/api/camera/remove", remove), web.get("/api/camera/picture", picture), web.get("/api/camera/positions", positions), web.get("/api/camera/sound", sound)]
+          web.post("/api/camera/settings", settings), web.post("/api/camera/remove", remove), web.get("/api/camera/picture", picture), web.get("/api/camera/positions", positions), web.get("/api/camera/motiontest", motiontest), web.get("/api/camera/sound", sound)]
 
 
 def install(app: web.Application, db) -> None:

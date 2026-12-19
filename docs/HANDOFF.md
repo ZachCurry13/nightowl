@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.32.0. Read this first when picking the project up.
+State as of release 0.33.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -20,6 +20,11 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 
 ## After 0.29.0 (docs only, no release, no version change)
 - `docs/local-access-split-dns.md`: how to make one web address go straight to the NAS at home and through Cloudflare away from home (router DNS record plus a reverse proxy with a certificate), and the VPN alternative. Written from general knowledge, not tried on a real network; menu names are pointers only. Auto-switching to a secure local name inside NightOwl is not built.
+
+## 0.33.0 adds
+- Movement from pictures (`camsense.py`): the tiny picture is 64x36 grey pixels (was 32x18); movement = average change OR share of pixels changed by more than 15, against a limit chosen by sensitivity 1-5 (`LEVELS`, default 3). All numbers are first guesses; nothing was tested on a real nursery. Default 3 is more sensitive than 0.32.0 because of the share measure.
+- Settings, Camera, Movement and sound: sensitivity select, 'count only the part I have zoomed in on' (saves the device's zoom as `cam_area` = 'zoom,x,y'; the server crops with ffmpeg, validated numerically first), and a Movement test (`/api/camera/motiontest`, `static/camtest.js`): bars of the last 40 comparisons with the limit line. While it is open the watcher checks pictures every 2 s for 30 s after each poll, even with the camera's own events on (those still decide the notes; the test only compares pictures on the side).
+- New saved settings `cam_sens`, `cam_area`; older copies fall back to defaults. Unverified on the real camera and nursery.
 
 ## 0.32.0 adds
 - Live page: `#cam-card` moved above Right now; `#h-cam` under the status line shows the latest camera note (camcard.js `topLine`); `#refresh` button in the hero; marks card has three big quick marks (QUICK in markscard.js) and the rest behind "More marks"; `#hr-range` bar (live.js `rangeBar`, hidden while awake or without a usual-range band); "Tonight and last night" compare card (live.js `compare`, tonight from `night.summary`, last night from `status.last_night`); bigger numbers; the skin chart is in a `<details>` and is drawn only when opened (a chart drawn while folded has no width).
