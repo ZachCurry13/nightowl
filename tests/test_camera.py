@@ -160,6 +160,11 @@ class PauseTests(unittest.IsolatedAsyncioTestCase):
 
         async def events_work(c, now):
             return True
+
+        async def no_compare(jpeg, now):
+            pass
+        mock.patch.object(w, "_motion", no_compare).start()
+        self.addCleanup(mock.patch.stopall)
         with mock.patch.object(camera, "snapshot", fake_snapshot), mock.patch.object(camera, "FFMPEG", "/usr/bin/ffmpeg"), mock.patch.object(w, "_onvif", events_work):
             await w.tick()
             self.assertEqual((calls, w.motion_source), ([], "camera"))      # the camera's own events cover movement: no picture needed
