@@ -1,0 +1,72 @@
+import { api, make } from "./api.js";
+import { savedView } from "./camview.js";
+import { loadFull, saveFull } from "./camfullprefs.js";
+import { soundControl } from "./camsound.js";
+import { heroState } from "./live.js";
+import { alertText } from "./bedsideview.js";
+import { ago, num } from "./format.js";
+
+// Full-screen camera: the picture fills the screen with small see-through stats on top. What shows is chosen in Settings, Camera, and kept on this device.
+const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
+const part = (cls, ...nodes) => { const e = make("div", `cf-glass ${cls}`); e.append(...nodes); return e; };
+const num2 = (v, unit) => { const e = make("span", "cf-num", num(v)); e.append(make("small", "", unit)); return e; };
+
+export function openFull() {
+  const prefs = loadFull(), root = make("div", "cf"), img = make("img", "cf-img"), stats = make("div", "cf-stats"), bar = make("div", "cf-controls"), sound = soundControl();
+  let status = null, cam = null, hideTimer = null, lock = null, timers = [];
+  img.alt = "Camera picture";
+  const v = savedView();   // the same zoom and position chosen on Live
+  Object.assign(img.style, { transformOrigin: `${v.x * 100}% ${v.y * 100}%`, transform: `scale(${v.z})` });
+
+  function draw() {
+    const items = prefs.items, r = status && status.latest, [, sleep] = status ? heroState(status) : [0, ""];
+    const stale = !r || !(status.latest_age <= 180), alert = items.alert && status ? alertText(status) : "";
+    const notes = cam ? Object.entries(cam.last).filter(([, x]) => x).map(([k, x]) => `${{ motion: "movement", sound: "loud sound", pose: "position" }[k]} ${clock(x.ts * 1000)}${k === "pose" ? `: ${x.value}` : ""}`).join(" · ") : "";
+    const top = [], line = [];
+    if (items.hr && r) top.push(num2(r.hr, "bpm"));
+    if (items.ox && r) top.push(num2(r.ox, "%"));
+    if (items.sleep && status) line.push(sleep);
+    if (items.updated && status && status.latest_age != null) line.push(`Updated ${ago(status.latest_age)}`);
+    stats.replaceChildren();
+    stats.classList.toggle("stale", stale);
+    stats.classList.toggle("small", prefs.size === "small");
+    stats.hidden = !prefs.stats;
+    if (prefs.size === "small") {   // one line in a corner
+      const one = [...top.map((e) => e.textContent), ...line.slice(0, 1)].join(" · ");
+      if (one) stats.append(part("cf-min", make("span", "", one)));
+    } else {
+      if (top.length) stats.append(part("cf-tl", ...top));
+      if (line.length) stats.append(part("cf-tr", ...line.map((t) => make("div", "", t))));
+      if (items.camera && notes || items.clock) stats.append(part("cf-bot", make("span", "", items.camera ? notes : ""), make("span", "", items.clock ? clock(Date.now()) : "")));
+    }
+    if (alert) stats.append(make("div", "cf-alert", alert));
+  }
+
+  const refresh = () => Promise.all([api("/api/status").then((s) => { status = s; }), api("/api/camera").then((c) => { cam = c; })]).catch(() => {}).then(draw);
+  const picture = () => { img.src = `/api/camera/picture?t=${Date.now()}`; };
+  function controls(on) {
+    bar.classList.toggle("on", on);
+    clearTimeout(hideTimer);
+    if (on) hideTimer = setTimeout(() => controls(false), 4000);
+  }
+  function close() {
+    timers.forEach(clearInterval); clearTimeout(hideTimer); sound.stop(); lock?.release?.().catch(() => {}); lock = null;
+    document.removeEventListener("fullscreenchange", onFs); document.removeEventListener("keydown", onKey);
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    root.remove();
+  }
+  const onFs = () => { if (!document.fullscreenElement) close(); };
+  const onKey = (e) => { if (e.key === "Escape") close(); };
+  const chip = (label, fn) => { const b = make("button", "chip", label); b.onclick = (e) => { e.stopPropagation(); fn(b); controls(true); }; return b; };
+  const hide = chip(prefs.stats ? "Stats on" : "Stats off", (b) => { prefs.stats = !prefs.stats; saveFull({ ...prefs }); b.textContent = prefs.stats ? "Stats on" : "Stats off"; draw(); });
+  bar.append(sound.button, hide, chip("Exit", close));
+  sound.button.onclick = ((f) => (e) => { e.stopPropagation(); f(e); controls(true); })(sound.button.onclick);
+  root.onclick = () => controls(!bar.classList.contains("on"));
+  root.append(img, stats, bar);
+  document.body.append(root);
+  root.requestFullscreen?.().then(() => document.addEventListener("fullscreenchange", onFs)).catch(() => {});   // iPhones do not allow this; the page still covers the screen
+  document.addEventListener("keydown", onKey);
+  navigator.wakeLock?.request("screen").then((l) => { lock = l; }).catch(() => {});   // keep the screen on while it is open
+  picture(); refresh();
+  timers = [setInterval(picture, 5000), setInterval(refresh, 15000), setInterval(draw, 20000)];
+}

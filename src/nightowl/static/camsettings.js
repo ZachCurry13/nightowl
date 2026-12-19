@@ -1,6 +1,7 @@
 import { api, make } from "./api.js";
 import { field, fold, saveOnChange, toast } from "./fold.js";
 import { button, fail, row, setup } from "./camsetup.js";
+import { ITEMS, loadFull, saveFull } from "./camfullprefs.js";
 
 // Settings, Camera tab: every camera switch lives here. Live only shows the picture.
 const plain = (title, ...nodes) => { const c = make("div", "card"); c.append(make("h2", "", title), ...nodes); return c; };
@@ -23,6 +24,15 @@ function compareBox(d) {
     box.append(help(lines.length ? `Last 14 days. ${lines.join(". ")}.` : "No position checks with a sock reading yet."));
   }).catch(() => {});
   return box;
+}
+
+// What shows on top of the full-screen camera. Saved on this device only, so each phone can choose its own.
+function fullCard(reload) {
+  const p = loadFull(), on = ITEMS.filter(([k]) => p.items[k]).length;
+  const change = (fn) => { fn(); saveFull(p); reload(); };
+  const small = toggle("Small stats", p.size === "small", "Just one line in a corner (heart rate, oxygen, sleep) so the picture is nearly all you see.", (v) => change(() => { p.size = v ? "small" : "normal"; }));
+  return fold(plain("Full screen view", help("Open it with Full screen on the Live camera card. Tap the screen for Listen, Stats on/off and Exit. These choices are saved on this device only."),
+    ...ITEMS.map(([k, label]) => toggle(label, p.items[k], "", (v) => change(() => { p.items[k] = v; }))), small), `${on} of ${ITEMS.length} shown${p.size === "small" ? ", small" : ""}`);
 }
 
 // Optional: tell another system (for example a UniFi alarm trigger) when a baby is in the crib or it is empty. Needs the position check.
@@ -60,7 +70,7 @@ export function cameraTab(d, reload) {
   cards.push(fold(plain("Position check (local AI)", toggle("Check his position", d.ai, "Uses your own AI server only. Answers are guesses: compare with what you see.", (v) => set({ ai: v })),
     help(d.ai && !d.ai_server ? "AI is on but no AI server is chosen yet (Insights, AI)." : d.ai ? `Uses the "${d.ai_model}" model, which must be able to read pictures.` : ""), compareBox(d)), d.ai ? "On" : "Off"));
   cards.push(fold(plain("Pause rules", toggle("Pause while the sock is on the charger", d.charger_pause, "Nothing is fetched while the sock is charging; it starts again by itself.", (v) => set({ charger_pause: v }))), d.charger_pause ? "Pause on charger: On" : "Pause on charger: Off"));
-  cards.push(webhookCard(d, reload));
+  cards.push(fullCard(reload), webhookCard(d, reload));
   const danger = plain("Danger zone", help("Forgets the camera and its password. Pictures are never saved, so nothing else is lost."),
     row(button("Remove camera", () => confirm("Remove the camera and forget its password?") && api("/api/camera/remove", {}).then(reload).catch(fail))));
   danger.classList.add("danger");

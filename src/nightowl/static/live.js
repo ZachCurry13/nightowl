@@ -52,6 +52,7 @@ export function renderStatus(s, band, extra = "") {
   $("#t-skin").textContent = r && r.skin != null ? `${num(skinF(r.skin), 1)}°F` : "—";
   $("#s-skin").textContent = (s.skin && s.skin.note) || s.room || "";
   $("#s-hr").textContent = r && r.hr == null ? "no reading" : hrNote(s, band);
+  rangeBar(r, band);
   $("#s-ox").textContent = r && r.ox10 != null ? `10-min avg ${num(r.ox10)}` : "";
   const sn = r && r.sleep_name && r.sleep_name !== "unknown" ? r.sleep_name : null;
   $("#t-sleep").textContent = sn ? (sn === "awake" ? "Awake" : `${sn[0].toUpperCase()}${sn.slice(1)} sleep`) : "—";
@@ -69,6 +70,16 @@ export function renderStatus(s, band, extra = "") {
   $("#alert-line").textContent = active.length ? "" : r ? "✓ No active alerts. NightOwl does not replace the Owlet app's alarms." : "Waiting for a reading.";
 }
 
+// Where the heart rate sits against his usual asleep range for this hour. Information only, not an alarm; hidden while awake, when that range says nothing.
+function rangeBar(r, band) {
+  const bar = $("#hr-range"), show = !!(band && r && r.hr != null && r.sleep_name !== "awake");
+  bar.hidden = !show;
+  if (!show) return;
+  const pad = (band.hi - band.lo) * 0.8 || 10, lo = band.lo - pad, span = band.hi - band.lo + 2 * pad, at = (v) => `${Math.max(0, Math.min(100, ((v - lo) / span) * 100)).toFixed(1)}%`;
+  Object.assign(bar.firstElementChild.style, { left: at(band.lo), width: `${(((band.hi - band.lo) / span) * 100).toFixed(1)}%` });
+  bar.lastElementChild.style.left = at(r.hr);
+}
+
 // "in his usual range" and the like, from the usual asleep range for this hour; the 10-minute average goes first.
 function hrNote(s, band) {
   const r = s.latest, avg = s.hr10 != null ? `10-min avg ${s.hr10}` : "";
@@ -84,10 +95,6 @@ function extras(s) {
   $("#t-mon").textContent = minText(s.monitoring_min);
   $("#t-wake").textContent = s.wakings == null ? "—" : String(s.wakings);
   $("#s-wake").textContent = s.wakings == null ? "" : `waking${s.wakings === 1 ? "" : "s"} of 3 min or more`;
-  const l = s.last_night;
-  $("#t-last").textContent = l ? hm(l.asleep_min) : "—";
-  $("#t-lastw").textContent = l ? String(l.wakings) : "—";
-  $("#s-last").textContent = l ? `${l.wakings === 1 ? "waking" : "wakings"}${l.stretch ? ` · avg ${hm(l.stretch.avg_min)} between` : ""}` : "not enough readings";
 }
 
 // A small line of the last half hour of heart rate on the tile.
@@ -109,8 +116,24 @@ function drawTonight(s, night) {
   nightChart($("#chart-live"), { ...night, series });
   spark(night.series);
   $("#cycles").textContent = cyclesText(series, night.sleep_names);
-  $("#s-room").textContent = s.room || "°F";
-  lineChart($("#chart-skin-live"), series.map((p) => ({ t: p.t, v: skinF(p.skin) })), "--line-skin", (v) => v.toFixed(1), "°F");
+  const r = s.latest, now = r && r.skin != null ? `${num(skinF(r.skin), 1)}°F` : "";
+  $("#s-room").textContent = [now, s.room].filter(Boolean).join(" · ") || "°F";
+  skinPoints = series.map((p) => ({ t: p.t, v: skinF(p.skin) }));
+  if ($("#skin-card").open) drawSkin();   // a chart drawn while folded has no width, so it is drawn when opened
+  compare(s, night);
+}
+
+let skinPoints = [];
+const drawSkin = () => lineChart($("#chart-skin-live"), skinPoints, "--line-skin", (v) => v.toFixed(1), "°F");
+$("#skin-card").addEventListener("toggle", () => { if ($("#skin-card").open) drawSkin(); });
+
+// Tonight beside last night, so "is this a good night?" needs no maths.
+function compare(s, night) {
+  const l = s.last_night, sum = night.summary || {}, longest = sum.stretch && sum.stretch.longest_min, lastLong = l && l.stretch && l.stretch.longest_min;
+  const set = (id, v, last) => { $(`#c-${id}`).textContent = v; $(`#c-${id}2`).textContent = last ? `last night ${last}` : ""; };
+  set("asleep", sum.asleep_min ? hm(sum.asleep_min) : "—", l && hm(l.asleep_min));
+  set("wake", s.wakings == null ? "—" : String(s.wakings), l && String(l.wakings));
+  set("long", longest ? hm(longest) : "—", lastLong && hm(lastLong));
 }
 
 const bandNow = (night) => (night.band || []).find((b) => b.t0 <= Date.now() / 1000 && Date.now() / 1000 < b.t1);
@@ -134,6 +157,12 @@ setInterval(() => {
   const { s, band, extra, at } = current;
   renderStatus({ ...s, latest_age: s.latest_age + Math.round((Date.now() - at) / 1000) }, band, extra);
 }, 10000);
+
+$("#refresh").addEventListener("click", async (e) => {
+  const b = e.currentTarget; b.disabled = true; b.textContent = "Refreshing…";
+  await refreshLive();
+  b.disabled = false; b.textContent = "↻ Refresh";
+});
 
 let first = true;
 export async function refreshLive() {

@@ -13,6 +13,7 @@
 <link rel="stylesheet" href="/static/style.css">
 <link rel="stylesheet" href="/static/parts.css">
 <link rel="stylesheet" href="/static/material.css">
+<link rel="stylesheet" href="/static/camfull.css">
 <script src="/static/theme.js"></script>
 </head><body>
 <header>
@@ -41,14 +42,15 @@
 </div>
 <main>
   <section id="live">
-    <div class="card hero" role="status" aria-live="polite"><div class="state" id="h-state"><span class="dot" id="h-dot"></span><span id="h-text">Loading…</span></div><div class="sub" id="h-detail"></div></div>
+    <div class="card hero" role="status" aria-live="polite"><div class="state" id="h-state"><span class="dot" id="h-dot"></span><span id="h-text">Loading…</span></div><div class="sub" id="h-detail"></div><div class="sub" id="h-cam"></div><div class="row hero-row"><button class="chip" id="refresh" type="button">↻ Refresh</button></div></div>
     <div class="card" id="alerts-card" hidden>
       <div class="row"><h2>Alerts</h2><span class="sub">Shown here only. Not a replacement for the Owlet app's alarms.</span></div>
       <div class="alerts" id="alerts"></div>
     </div>
+    <div id="cam-card"></div>
     <h3 class="group">Right now</h3>
     <div class="main2">
-      <div class="card"><div class="label">Heart rate</div><div class="big heart skel" id="t-hr">—</div><svg id="hr-spark" class="spark" aria-hidden="true"></svg><div class="sub" id="s-hr"></div></div>
+      <div class="card"><div class="label">Heart rate</div><div class="big heart skel" id="t-hr">—</div><svg id="hr-spark" class="spark" aria-hidden="true"></svg><div id="hr-range" class="rng" hidden aria-hidden="true"><i></i><b></b></div><div class="sub" id="s-hr"></div></div>
       <div class="card"><div class="label">Oxygen</div><div class="big oxygen skel" id="t-ox">—</div><div class="sub" id="s-ox"></div></div>
     </div>
     <div class="sub3">
@@ -58,7 +60,6 @@
     </div>
     <p class="sub" id="alert-line"></p>
     <div id="marks-card"></div>
-    <div id="cam-card"></div>
     <h3 class="group">Tonight so far</h3>
     <div class="card">
       <div class="row"><h2>Tonight</h2><div class="legend" data-legend></div></div>
@@ -66,12 +67,16 @@
       <p class="sub" id="cycles"></p>
       <p class="sub"><b id="t-mon">—</b> monitored · <b id="t-wake">—</b> <span id="s-wake"></span></p>
     </div>
-    <h3 class="group">Last night</h3>
-    <div class="card two"><div><b id="t-last">—</b><div class="sub">asleep</div></div><div><b id="t-lastw">—</b><div class="sub" id="s-last">wakings</div></div></div>
-    <div class="card">
-      <div class="row"><h2>Skin temperature</h2><span class="sub" id="s-room">°F</span></div>
-      <svg id="chart-skin-live" role="img" aria-label="Skin temperature since the sock went on"></svg>
+    <h3 class="group">Tonight and last night</h3>
+    <div class="card cmp">
+      <div><div class="label">Asleep so far</div><b id="c-asleep">—</b><div class="sub" id="c-asleep2"></div></div>
+      <div><div class="label">Wakings</div><b id="c-wake">—</b><div class="sub" id="c-wake2"></div></div>
+      <div><div class="label">Longest stretch</div><b id="c-long">—</b><div class="sub" id="c-long2"></div></div>
     </div>
+    <details class="card" id="skin-card">
+      <summary class="row"><h2>Skin temperature</h2><span class="sub" id="s-room">°F</span></summary>
+      <svg id="chart-skin-live" role="img" aria-label="Skin temperature since the sock went on"></svg>
+    </details>
   </section>
 
   <section id="night" hidden>

@@ -9,10 +9,10 @@
 .hero.note .dot { background: var(--main-button); }
 .hero.bad .dot { background: var(--warning); } .hero.bad .state { color: var(--warning); }
 .main2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-.main2 .big { font-size: 44px; }
+.main2 .big { font-size: 54px; }
 .sub3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .sub3 .card { padding: 10px 12px; text-align: center; }
-.sub3 b { font: 600 18px var(--font-numbers); display: block; margin-top: 2px; }
+.sub3 b { font: 600 20px var(--font-numbers); display: block; margin-top: 2px; }
 /* Tab bar: one row on a computer, icons along the bottom on a phone */
 nav { margin-left: auto; display: flex; gap: 6px; }
 nav button { background: none; border: 1px solid transparent; color: var(--text-muted); padding: 7px 14px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 6px; }
@@ -38,7 +38,7 @@ nav svg { display: none; }
   #more-btn { display: flex; }
   .desktop-only { display: none; }
   .icon-btn { margin-left: auto; }
-  .main2 .big { font-size: 38px; }
+  .main2 .big { font-size: 46px; }
 }
 @media (min-width: 601px) { .more > [data-tab] { display: none; } #signout { display: none; } .icon-btn { margin-left: 0; } }
 /* Tap-to-read on charts */
@@ -175,3 +175,14 @@ button:disabled { opacity: .4; cursor: default; }
 .tg.on::after { left: 23px; background: var(--main-button-text); }
 .card.danger { border-color: var(--warning); }
 .card.danger h2 { color: var(--warning); }
+
+/* Live page: heart-rate range bar, big quick marks, tonight vs last night, refresh */
+.rng { height: 8px; border-radius: 4px; background: var(--card-edge); position: relative; margin: 10px 0 4px; }
+.rng i { position: absolute; top: 0; bottom: 0; background: var(--baseline-band); border-radius: 4px; outline: 1px solid var(--text-muted); }
+.rng b { position: absolute; top: -3px; width: 4px; height: 14px; border-radius: 2px; background: var(--line-heart); transform: translateX(-2px); }
+.quick { height: 54px; font-size: 16px; font-weight: 600; flex: 1 1 0; }
+.cmp { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; text-align: center; }
+.cmp b { font: 600 20px var(--font-numbers); display: block; }
+.hero-row { justify-content: center; margin: 8px 0 0; }
+#skin-card summary { list-style: none; }
+#skin-card summary::-webkit-details-marker { display: none; }

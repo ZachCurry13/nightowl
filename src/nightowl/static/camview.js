@@ -5,6 +5,8 @@ import { make } from "./api.js";
 const KEY = "nightowl-cam-view", MAX = 4;
 const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); return { z: Math.min(MAX, Math.max(1, +v.z || 1)), x: Math.min(1, Math.max(0, +v.x)), y: Math.min(1, Math.max(0, +v.y)) }; } catch { return { z: 1, x: 0.5, y: 0.5 }; } };
 
+export const savedView = load;
+
 export function zoomable(img) {
   const box = make("div", ""), frame = make("div", ""), v = load();
   frame.style.cssText = "overflow:hidden;border-radius:12px;margin-top:8px;touch-action:none;cursor:grab;aspect-ratio:16/9;background:#000";
