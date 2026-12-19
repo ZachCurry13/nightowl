@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.35.0. Read this first when picking the project up.
+State as of release 0.36.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -20,6 +20,12 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 
 ## After 0.29.0 (docs only, no release, no version change)
 - `docs/local-access-split-dns.md`: how to make one web address go straight to the NAS at home and through Cloudflare away from home (router DNS record plus a reverse proxy with a certificate), and the VPN alternative. Written from general knowledge, not tried on a real network; menu names are pointers only. Auto-switching to a secure local name inside NightOwl is not built.
+
+## 0.36.0 adds
+- Offline copy logic is covered by `tests/sw_behavior.mjs` (Node, fake cache and network; run from `test_extras.py` when `node` exists). The built-in browser pane refused to register any service worker (even a plain script), so the real worker has NOT been run in a browser.
+- Offline copy (`static/sw.js` + `offline.js` + `offlinecard.js`): the worker (served with the release number put in, `web.py service_worker`) caches `/` (only when the page names this release's files) and the files under `/static/v/<version>/` and `/themes/v/<version>/`; it never touches `/api` or anything else. The page is network-first (6 s), and a 5xx (a Cloudflare error page), a timeout or a network failure serves the saved page; the app then paints its own saved readings (`live.js paintSaved`). Registered at start (`app.js startOffline`; the push card registers the same worker). The off switch is the device's `nightowl-offline` localStorage value plus a flag in a cache (`nightowl-off`) that the worker reads, so it holds while offline; turning it off deletes the copies. `?nosw` on the address skips the worker. Old release caches are deleted only after the new one holds a page. Needs https or localhost and one online visit.
+- Full screen correction (made in this release): 0.35.0 made 'fill the screen' (cover) the default, but on a tall phone that crops away about three quarters of the picture and the saved zoom then magnified it again, so it looked like a blurry patch. The default is now the whole picture (contain, with the saved zoom); 'Fill the screen' is an opt-in switch that crops without the zoom. A tall phone held upright still has black above and below; turning the picture sideways to fill it is not built.
+- Untested: real Cloudflare error pages (only a stopped local server was tried), iOS Safari and Android over https, and a Cloudflare Access login in front of the app (its redirect cannot be saved).
 
 ## 0.35.0 adds
 - Picture check (`POST /api/camera/picturecheck`, `camlook.describe`, `static/campicturecheck.js`): sends one current picture to the chosen local AI server (local addresses only, as for the position check) with short questions and returns the answers plus the model and seconds. Nothing is saved or noted. The extra switch `cam_look_more` (default off) adds face covered / blanket / other things; it only affects this test. All answers are guesses; accuracy on real nursery pictures, and at night, is unmeasured.

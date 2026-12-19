@@ -33,7 +33,7 @@ function fullCard(reload) {
   const p = loadFull(), on = ITEMS.filter(([k]) => p.items[k]).length;
   const change = (fn) => { fn(); saveFull(p); reload(); };
   const small = toggle("Small stats", p.size === "small", "Just one line in a corner (heart rate, oxygen, sleep) so the picture is nearly all you see.", (v) => change(() => { p.size = v ? "small" : "normal"; }));
-  const whole = toggle("Show the whole picture", p.fit === "whole", "Nothing is cropped, so there is black above and below on a phone held upright. Off: the picture fills the screen, using the zoom saved on this device.", (v) => change(() => { p.fit = v ? "whole" : "fill"; }));
+  const whole = toggle("Fill the screen", p.fit === "fill", "Crops the picture to the screen's shape. On a phone held upright that keeps only a narrow slice of the picture. Off (recommended): the whole picture, with the zoom saved on this device.", (v) => change(() => { p.fit = v ? "fill" : "whole"; }));
   return fold(plain("Full screen view", help("Open it with Full screen on the Live camera card. Tap the screen for Listen, Stats on/off and Exit. These choices are saved on this device only."),
     ...ITEMS.map(([k, label]) => toggle(label, p.items[k], "", (v) => change(() => { p.items[k] = v; }))), small, whole), `${on} of ${ITEMS.length} shown${p.size === "small" ? ", small" : ""}`);
 }

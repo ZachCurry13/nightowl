@@ -10,6 +10,7 @@ import { phoneCard } from "./phonecard.js";
 import { localCard } from "./localbar.js";
 import { fold } from "./fold.js";
 import { cameraTab } from "./camsettings.js";
+import { offlineCard } from "./offlinecard.js";
 import { dataCard, skinCard } from "./datacard.js";
 import { soundCards } from "./soundcard.js";
 import { packCard } from "./packcard.js";
@@ -95,7 +96,7 @@ export async function loadDevice() {
     Camera: cam.cards,
     Insights: [compareSettingsCard(await api("/api/compare/settings"), loadDevice), fold(aiCard(loadDevice), "Optional")],
     Data: [backupCard(bak, loadDevice), fold(dataCard(), "Export, import, backup")],
-    Access: [signinCard(ses, loadDevice), fold(reportsCard(reps), reps.length ? `${reps.length} open` : "None open"), keysCard(await api("/api/keys"), loadDevice), localCard()],
+    Access: [signinCard(ses, loadDevice), fold(reportsCard(reps), reps.length ? `${reps.length} open` : "None open"), keysCard(await api("/api/keys"), loadDevice), localCard(), offlineCard(loadDevice)],
   };
   const dots = { Camera: cam.dot, Device: st.state === "ok" || st.state === "paused" ? "good" : "warn", Sound: snd.on === "1" ? (snd.error ? "warn" : "good") : null, Alerts: nud.on ? (push.phones || nud.url_set ? "good" : "warn") : null, Access: reps.length ? "warn" : null };
   const bar = make("div", "chips tabs-bar");
