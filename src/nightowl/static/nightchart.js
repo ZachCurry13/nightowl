@@ -62,7 +62,7 @@ export function nightChart(svg, data) {
   for (const c of data.cam || []) {   // what the camera noticed
     if (c.ts < t0 || c.ts > t1 + 300) continue;
     const dot = el(svg, "circle", { cx: x(Math.min(c.ts, t1)), cy: slTop - 14, r: 3, fill: css(c.kind === "sound" ? "--warning" : "--line-oxygen") });
-    el(dot, "title", {}, `camera: ${{ motion: "movement", sound: "loud sound", look: c.value }[c.kind]} at ${clock(c.ts)}`);
+    el(dot, "title", {}, `camera: ${{ motion: "movement", sound: "loud sound", look: c.value, pose: `position ${c.value}` }[c.kind]} at ${clock(c.ts)}`);
   }
   const ticks = narrow ? 2 : 4;
   for (let k = 0; k <= ticks; k++) {

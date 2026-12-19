@@ -1,8 +1,8 @@
-"""What the camera noticed (motion, loud sound, an AI description). Only these short records are kept, never video, and only for KEEP_DAYS."""
+"""What the camera noticed (motion, loud sound, the position the AI sees). Only these short records are kept, never video, and only for KEEP_DAYS."""
 import time
 
 KEEP_DAYS = 30
-KINDS = ("motion", "sound", "look")
+KINDS = ("motion", "sound", "pose")   # older copies also stored "look" notes; they just age out
 
 
 def add(db, kind: str, value: str, now: float) -> None:
