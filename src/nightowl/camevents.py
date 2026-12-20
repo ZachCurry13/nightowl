@@ -2,7 +2,7 @@
 import time
 
 KEEP_DAYS = 30
-KINDS = ("motion", "sound", "pose")   # older copies also stored "look" notes; they just age out
+KINDS = ("motion", "sound", "pose", "cry")   # older copies also stored "look" notes; they just age out
 
 
 def add(db, kind: str, value: str, now: float) -> None:

@@ -18,13 +18,13 @@ export function openFull() {
   const v = savedView();   // the same zoom and position chosen on Live
   // Whole picture (default): nothing cropped, with the zoom saved on Live. Fill: crops to the screen's shape, which on a phone held upright keeps only a narrow slice of the picture.
   if (prefs.fit === "fill") Object.assign(img.style, { objectFit: "cover", objectPosition: `${v.x * 100}% ${v.y * 100}%` });
-  else Object.assign(img.style, { objectFit: "contain", transformOrigin: `${v.x * 100}% ${v.y * 100}%`, transform: `scale(${v.z})` });
+  else { img.classList.add("cf-whole"); Object.assign(img.style, { transformOrigin: `${v.x * 100}% ${v.y * 100}%`, transform: `scale(${v.z})` }); }   // zoom about a point of the picture itself, inside a 16:9 box centered on screen
 
   function draw() {
     const items = prefs.items, r = status && status.latest, [cls, text, detail] = status ? heroState(status) : ["", "", ""];
     const noReading = !r || r.hr == null, stale = !r || !(status.latest_age <= 180);
     const alert = items.alert && status && cls !== "note" ? alertText(status) : "";   // "on the charger" is not an alert; only real problems and active alerts are red
-    const notes = cam ? Object.entries(cam.last).filter(([, x]) => x).map(([k, x]) => `${{ motion: "movement", sound: "loud sound", pose: "position" }[k]} ${clock(x.ts * 1000)}${k === "pose" ? `: ${x.value}` : ""}`).join(" · ") : "";
+    const notes = cam ? Object.entries(cam.last).filter(([, x]) => x).map(([k, x]) => `${{ motion: "movement", sound: "loud sound", cry: "crying", pose: "position" }[k]} ${clock(x.ts * 1000)}${k === "pose" ? `: ${x.value}` : ""}`).join(" · ") : "";
     const nums = [];
     if (items.hr && !noReading) nums.push(num2(r.hr, "bpm"));
     if (items.ox && r && r.ox != null) nums.push(num2(r.ox, "%"));
@@ -65,7 +65,8 @@ export function openFull() {
   bar.append(sound.button, hide, chip("Exit", close));
   sound.button.onclick = ((f) => (e) => { e.stopPropagation(); f(e); controls(true); })(sound.button.onclick);
   root.onclick = () => controls(!bar.classList.contains("on"));
-  root.append(img, stats, bar);
+  const box = make("div", "cf-box"); box.append(img);
+  root.append(prefs.fit === "fill" ? img : box, stats, bar);
   document.body.append(root);
   root.requestFullscreen?.().then(() => document.addEventListener("fullscreenchange", onFs)).catch(() => {});   // iPhones do not allow this; the page still covers the screen
   document.addEventListener("keydown", onKey);

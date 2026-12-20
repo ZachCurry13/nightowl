@@ -92,6 +92,7 @@ async def main() -> int:
     extras = []
     if db and can_write:
         nudger = Nudger(db, status, push_key=lambda: push_key(app), tz=cfg.tz)
+        app[CAM].notify = nudger.notify
         extras = [asyncio.create_task(c.run()) for c in (nudger, Morning(db, nudger, cfg.tz), Eventer(db), app[PLAYER], app[CAM], AutoBackup(db, cfg))]
     if db and cfg.mqtt_host:
         extras.append(asyncio.create_task(Publisher(cfg, db).run()))

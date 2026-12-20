@@ -4,6 +4,7 @@ import { button, fail, row, setup } from "./camsetup.js";
 import { ITEMS, loadFull, saveFull } from "./camfullprefs.js";
 import { movementTuning } from "./camtest.js";
 import { pictureCheck } from "./campicturecheck.js";
+import { cryCard } from "./camcry.js";
 
 // Settings, Camera tab: every camera switch lives here. Live only shows the picture.
 const plain = (title, ...nodes) => { const c = make("div", "card"); c.append(make("h2", "", title), ...nodes); return c; };
@@ -70,6 +71,7 @@ export function cameraTab(d, reload) {
   cards.push(fold(plain("Movement and sound", toggle("Watch for movement and sound", d.motion, "Needs ffmpeg" + (d.ffmpeg ? "" : ", which is missing from this install."), (v) => set({ motion: v })),
     toggle("Use the camera's own movement events", d.onvif, "If they do not work, NightOwl compares pictures instead.", (v) => set({ onvif: v })),
     help(d.motion ? (d.motion_source === "camera" ? "Right now: movement comes from the camera's own events." : `Right now: movement is found by comparing pictures${d.onvif ? `, because the camera's events did not work yet${d.motion_error ? ` (${d.motion_error})` : ""}` : ""}.`) : ""), ...movementTuning(d, set)), src));
+  cards.push(fold(cryCard(d, toggle, set, plain), d.cry ? "On" : "Off"));
   cards.push(fold(plain("Position check (local AI)", toggle("Check his position", d.ai, "Uses your own AI server only. Answers are guesses: compare with what you see.", (v) => set({ ai: v })),
     help(d.ai && !d.ai_server ? "AI is on but no AI server is chosen yet (Insights, AI)." : d.ai ? `Uses the "${d.ai_model}" model, which must be able to read pictures.` : ""), compareBox(d), ...pictureCheck(d, toggle, set)), d.ai ? "On" : "Off"));
   cards.push(fold(plain("Pause rules", toggle("Pause while the sock is on the charger", d.charger_pause, "Nothing is fetched while the sock is charging; it starts again by itself.", (v) => set({ charger_pause: v }))), d.charger_pause ? "Pause on charger: On" : "Pause on charger: Off"));

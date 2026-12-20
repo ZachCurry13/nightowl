@@ -36,7 +36,7 @@ export function camCard(openSettings) {
       return poll(d, null);
     }
     const img = picture(), view = zoomable(img);
-    const last = Object.entries(d.last).filter(([, v]) => v).map(([k, v]) => `${{ motion: "movement", sound: "loud sound", pose: "position" }[k]} at ${clockTime(v.ts)}${k === "pose" ? `: ${v.value}` : ""}`);
+    const last = Object.entries(d.last).filter(([, v]) => v).map(([k, v]) => `${{ motion: "movement", sound: "loud sound", cry: "crying", pose: "position" }[k]} at ${clockTime(v.ts)}${k === "pose" ? `: ${v.value}` : ""}`);
     topLine(last.length ? `Camera: ${last.join("; ")}` : "");
     show(view, make("p", "sub", last.length ? `Latest: ${last.join("; ")}.` : "Nothing noticed yet."), row(button("Pause", () => setPaused(true)), ...(d.rtsp ? [sound.button] : []), button("Full screen", () => openFull(d))));
     poll(d, img);
