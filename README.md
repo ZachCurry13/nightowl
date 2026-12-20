@@ -89,6 +89,7 @@ files or environment can read your settings. Share links are open to anyone who 
 - **On the server:** finished answers for a night, trends and the month review are kept in memory as ready-to-send text. An entry is reused only while the readings in its time span are unchanged (and the position labels are the same), so a new reading never shows old numbers. Nothing is written to disk; a restart empties it. Measured on 48,000 fake readings: a night took about 66 ms to compute and about 0.7 ms from the cache (server time only, not the network or a real phone).
 - **On the wire:** GET responses are compressed (never the response that contains a new share link), and app files are revalidated with a tag, so an update shows at once and an unchanged file costs a tiny 304 answer.
 - **Offline copy:** over https the app also keeps its own page and script files on the device (Settings, Access, Offline copy of the app; on by default), so when the server or an outside address such as Cloudflare cannot be reached the app opens and shows the last readings it saved, not an error page. It never stores readings or pictures. It is not available on a plain local http address.
+- **Crying detection (off by default):** a small sound model (YAMNet, Apache-2.0) runs on this computer and scores the camera's sound; a red dot on the night chart and, if switched on, a phone notification. The sound is never saved or sent anywhere. It is a guess and not an alarm. It adds `onnxruntime` and `numpy` to the image.
 - **On the phone:** the Live page keeps a copy of the last status and tonight's chart in the browser. It shows that copy at once, marked "saved copy from ... ago", while fresh data loads, and keeps showing it if the server cannot be reached while the page is open. Limits: this is not an offline app (a full reload with the server down shows nothing, because service workers need https and are not used). The copy is health data on the phone, so it is erased on Sign out, whenever the server asks for a login, and after 24 hours.
 
 ## Camera (optional)
@@ -186,13 +187,13 @@ Open `http://<host>:8080`. `/healthz` answers `ok` without a login.
 
 ## TrueNAS SCALE (untested; menu names vary by version)
 
-The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.36.1`. It is not verified
+The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.37.0`. It is not verified
 that it starts correctly yet. If the package is private, make it public in its GitHub package settings, or sign in
 to `ghcr.io` on the NAS with a token that can read packages.
 
 1. Nothing to build: the compose file already points at the published image.
-   (To build it yourself instead: `docker build -t nightowl:0.36.1 .`, `docker save nightowl:0.36.1 | gzip > nightowl.tar.gz`,
-   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.36.1`.)
+   (To build it yourself instead: `docker build -t nightowl:0.37.0 .`, `docker save nightowl:0.37.0 | gzip > nightowl.tar.gz`,
+   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.37.0`.)
 2. Check that the image can be pulled before continuing.
 3. Create two folders (datasets) for `/config` and `/data` and give your chosen user and group write access
    (TrueNAS docs use `568:568`, the `apps` user). Do not open the folder to everyone.

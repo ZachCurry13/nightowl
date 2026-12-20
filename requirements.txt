@@ -2,3 +2,5 @@ aiohttp==3.14.5
 tzdata
 cryptography==51.0.1
 pychromecast==14.1.1
+onnxruntime==1.32.0
+numpy==2.5.5

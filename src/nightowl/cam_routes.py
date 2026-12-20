@@ -4,7 +4,7 @@ import time
 
 from aiohttp import web
 
-from . import camdiscover, camera, camevents, camhook, camlook, camonvif, camposes, camsense, camwatch
+from . import camcry, camdiscover, camera, camevents, cry, camhook, camlook, camonvif, camposes, camsense, camwatch
 from .camwatch import Watcher
 from .webcommon import db_of, json_body, require_admin
 
@@ -17,6 +17,7 @@ def _view(db, w: Watcher) -> dict:
     return {"on": c["on"] == "1", "host": c["host"], "user": c["user"], "has_pass": bool(c["pass"]), "snap": bool(c["snap"]), "rtsp": bool(c["rtsp"]),
             "motion": c["motion"] == "1", "sens": camsense.level(c["sens"]), "look_more": c["look_more"] == "1", "gap": camsense.gap(c["gap"]), "area": camsense.clean_area(c["area"]), "onvif": c["onvif"] == "1", "small": c["stream"] == "small", "can_small": bool(c["rtsp"]), "motion_source": w.motion_source, "motion_error": w.motion_error, "ai": c["ai"] == "1", "paused": c["paused"] == "1", "charger_pause": c["charger_pause"] == "1", "reason": w.reason, "ai_model": c["ai_model"], "hook": c["hook"], "has_hook_key": bool(c["hook_key"]), "ffmpeg": bool(camera.FFMPEG), "error": w.error,
             "has_picture": w.fresh() is not None, "ai_server": bool(db.get_meta("ai_url")),
+            "cry": c["cry"] == "1", "cry_push": c["cry_push"] == "1", "cry_thr": camcry.threshold(c), "cry_ok": cry.available(), "cry_last": w.cry_last,
             "last": {k: camevents.last(db, k) for k in camevents.KINDS}}
 
 
@@ -60,7 +61,7 @@ async def confirm(request):   # no longer used by the card (connect adds the cam
 async def settings(request):
     require_admin(request)
     body, db = await json_body(request), db_of(request)
-    out = {k: "1" if body[k] is True else "0" for k in ("motion", "onvif", "ai", "paused", "charger_pause", "look_more") if k in body}
+    out = {k: "1" if body[k] is True else "0" for k in ("motion", "onvif", "ai", "paused", "charger_pause", "look_more", "cry", "cry_push") if k in body}
     if "small" in body:
         out["stream"] = "small" if body["small"] is True else "main"
         c = await asyncio.to_thread(camera.get, db)
@@ -85,6 +86,8 @@ async def settings(request):
         out["sens"] = str(camsense.level(body["sens"]))
     if "gap" in body:
         out["gap"] = str(camsense.gap(body["gap"]))
+    if "cry_thr" in body:
+        out["cry_thr"] = str(min(95, max(10, int(body["cry_thr"] or 50))))
     if "area" in body:
         out["area"] = camsense.clean_area(body["area"])
     if "hook_key" in body:
@@ -177,8 +180,8 @@ async def picture(request):
 
 
 ROUTES = [web.get("/api/camera", state), web.post("/api/camera/find", find), web.post("/api/camera/connect", connect), web.post("/api/camera/confirm", confirm),
-          web.post("/api/camera/settings", settings), web.post("/api/camera/remove", remove), web.get("/api/camera/picture", picture), web.get("/api/camera/positions", positions), web.get("/api/camera/motiontest", motiontest), web.post("/api/camera/picturecheck", picturecheck), web.get("/api/camera/sound", sound)]
+          web.post("/api/camera/settings", settings), web.post("/api/camera/crytest", camcry.crytest), web.post("/api/camera/remove", remove), web.get("/api/camera/picture", picture), web.get("/api/camera/positions", positions), web.get("/api/camera/motiontest", motiontest), web.post("/api/camera/picturecheck", picturecheck), web.get("/api/camera/sound", sound)]
 
 
 def install(app: web.Application, db) -> None:
-    app[CAM] = Watcher(db)
+    app[CAM] = Watcher(db)   # app.js start sets .notify once the nudger exists

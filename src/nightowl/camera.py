@@ -1,6 +1,7 @@
 """One standard camera (HTTP snapshot or RTSP, as Thingino and many others offer). Everything stays on your own network.
 Settings live in the meta table as cam_<name>; the password is never sent back to the page. Every call has a timeout and a size limit."""
 import asyncio
+import math
 import re
 import shutil
 from urllib.parse import quote
@@ -10,7 +11,7 @@ import aiohttp
 from . import camonvif, camsense, recap
 from .webcommon import read_limited
 
-DEFAULTS = {"on": "0", "host": "", "user": "", "pass": "", "snap": "", "rtsp": "", "rtsp_port": "", "rtsp_transport": "", "rtsp_small": "", "stream": "", "motion": "1", "onvif": "1", "sens": "3", "look_more": "0", "gap": "60", "area": "", "ai": "0", "hook": "", "hook_key": "", "paused": "0", "charger_pause": "0", "ai_model": "moondream"}
+DEFAULTS = {"on": "0", "host": "", "user": "", "pass": "", "snap": "", "rtsp": "", "rtsp_port": "", "rtsp_transport": "", "rtsp_small": "", "stream": "", "motion": "1", "onvif": "1", "sens": "3", "cry": "0", "cry_push": "0", "cry_thr": "50", "look_more": "0", "gap": "60", "area": "", "ai": "0", "hook": "", "hook_key": "", "paused": "0", "charger_pause": "0", "ai_model": "moondream"}
 HOST = re.compile(r"[A-Za-z0-9.\-]{1,100}(:[0-9]{1,5})?")   # an address, with a port if the camera uses one for its web page
 SNAPS = ("/image.jpg", "/x/ch0.jpg", "/snapshot.jpg", "/cgi-bin/snapshot.cgi")            # tried in this order; the first that returns a picture wins
 RTSPS = ("/ch0", "/ch1", "/live", "/stream1", "/unicast", "/h264Preview_01_main")        # the same, for streams (ffmpeg)
@@ -171,6 +172,19 @@ async def loudest(c: dict) -> float | None:
     _, err = await _ffmpeg(["-rtsp_transport", transport(c), "-t", "3", "-i", rtsp_url(c), "-vn", "-af", "volumedetect", "-f", "null", "-"], seconds=12)
     m = re.search(rb"max_volume: (-?[0-9.]+) dB", err)
     return float(m.group(1)) if m else None
+
+
+async def listen(c: dict, seconds: int = 3) -> bytes:
+    """A few seconds of the camera's sound as raw 16 kHz mono 16-bit samples (kept in memory only, never saved)."""
+    out, _ = await _ffmpeg(["-rtsp_transport", transport(c), "-t", str(seconds), "-i", rtsp_url(c), "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], seconds=seconds + 9)
+    return out
+
+
+def peak_db(pcm: bytes) -> float | None:
+    """The loudest sample in dB (0 is the maximum), like loudest() but from sound already in hand; None when there is none."""
+    from array import array
+    a = array("h", pcm[: len(pcm) // 2 * 2])
+    return 20 * math.log10(max(max(a), -min(a), 1) / 32768) if a else None
 
 
 def sound_input(c: dict) -> list[str]:

@@ -8,13 +8,14 @@ from xml.etree import ElementTree as ET
 
 from collections import deque
 
-from . import camera, camevents, camhook, camlook, camonvif, camsense
+from . import camera, camevents, camcry, cry, camhook, camlook, camonvif, camsense
 
 log = logging.getLogger("nightowl.camera")
 EVERY = 5            # seconds between pictures
 TEST_FOR = 30        # seconds the Movement test keeps the faster picture checks going after it last asked
 QUIET_S = 60         # at most one motion or sound note per this many seconds
 LISTEN_EVERY = 60    # seconds between listens
+CRY_EVERY = 20       # seconds between listens while crying detection is on
 LOUD_DB = -25.0      # UNTESTED: the loudest moment above this counts as loud
 LOOK_EVERY = 120     # seconds between position checks
 MOVING_S = 60        # a movement note this recent counts as 'moving' without asking the AI
@@ -40,7 +41,8 @@ class Watcher:
         self._sub, self._sub_at, self._sub_retry = "", 0.0, 0.0
         self.db, self.jpeg, self.ts, self.error, self.reason = db, None, 0.0, "", ""   # reason: "" running, "paused" switched off by hand, "charger" sock on the dock
         self._prev, self._in, self._votes = None, None, 0   # _in: crib last reported filled (True) or empty (False)
-        self._last = {"motion": 0.0, "sound": 0.0, "listen": 0.0, "look": 0.0, "prune": 0.0}
+        self.notify, self.cry_last, self._cry_run = None, None, 0   # notify: the bell and phones (set at start); cry_last: (time, score) of the latest listen
+        self._last = {"motion": 0.0, "sound": 0.0, "cry": 0.0, "cry_push": -1e9, "listen": 0.0, "look": 0.0, "prune": 0.0}
 
     def fresh(self) -> bytes | None:
         return self.jpeg if self.jpeg and time.time() - self.ts <= STALE else None
@@ -73,9 +75,10 @@ class Watcher:
         if c["motion"] == "1":
             from_camera = c["onvif"] == "1" and await self._onvif(c, now)
             self.motion_source = "camera" if from_camera else "pictures"
-            if camera.FFMPEG and c["rtsp"] and now - self._last["listen"] >= LISTEN_EVERY:
-                self._last["listen"] = now
-                await self._sound(c, now)
+        cry_on = c["cry"] == "1" and cry.available()
+        if (c["motion"] == "1" or cry_on) and camera.FFMPEG and c["rtsp"] and now - self._last["listen"] >= (CRY_EVERY if cry_on else LISTEN_EVERY):
+            self._last["listen"] = now
+            await self._sound(c, now, cry_on)
         testing = now < self.test_until
         compare = bool(camera.FFMPEG) and (testing or (c["motion"] == "1" and not from_camera))   # without the camera's own events, movement needs pictures
         ai_due = c["ai"] == "1" and now - self._last["look"] >= LOOK_EVERY
@@ -153,13 +156,20 @@ class Watcher:
         if hit and note:
             await self._note("motion", f"{mean:.0f}", now, camsense.gap(c["gap"]))
 
-    async def _sound(self, c: dict, now: float) -> None:
+    async def _sound(self, c: dict, now: float, cry_on: bool = False) -> None:
+        pcm = None
         try:
-            loud = await camera.loudest(c)
+            if cry_on:
+                pcm = await camera.listen(c)
+                loud = camera.peak_db(pcm)
+            else:
+                loud = await camera.loudest(c)
         except (OSError, asyncio.TimeoutError, RuntimeError):
             return
         if loud is not None and loud >= LOUD_DB:
             await self._note("sound", f"{loud:.0f} dB", now)
+        if pcm:
+            await camcry.check(self, c, pcm, now)
 
     async def _look(self, c: dict, jpeg: bytes, now: float) -> None:
         url = await asyncio.to_thread(self.db.get_meta, "ai_url")

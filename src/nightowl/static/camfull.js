@@ -24,7 +24,7 @@ export function openFull() {
     const items = prefs.items, r = status && status.latest, [cls, text, detail] = status ? heroState(status) : ["", "", ""];
     const noReading = !r || r.hr == null, stale = !r || !(status.latest_age <= 180);
     const alert = items.alert && status && cls !== "note" ? alertText(status) : "";   // "on the charger" is not an alert; only real problems and active alerts are red
-    const notes = cam ? Object.entries(cam.last).filter(([, x]) => x).map(([k, x]) => `${{ motion: "movement", sound: "loud sound", pose: "position" }[k]} ${clock(x.ts * 1000)}${k === "pose" ? `: ${x.value}` : ""}`).join(" · ") : "";
+    const notes = cam ? Object.entries(cam.last).filter(([, x]) => x).map(([k, x]) => `${{ motion: "movement", sound: "loud sound", cry: "crying", pose: "position" }[k]} ${clock(x.ts * 1000)}${k === "pose" ? `: ${x.value}` : ""}`).join(" · ") : "";
     const nums = [];
     if (items.hr && !noReading) nums.push(num2(r.hr, "bpm"));
     if (items.ox && r && r.ox != null) nums.push(num2(r.ox, "%"));

@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.36.1. Read this first when picking the project up.
+State as of release 0.37.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -20,6 +20,11 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 
 ## After 0.29.0 (docs only, no release, no version change)
 - `docs/local-access-split-dns.md`: how to make one web address go straight to the NAS at home and through Cloudflare away from home (router DNS record plus a reverse proxy with a certificate), and the VPN alternative. Written from general knowledge, not tried on a real network; menu names are pointers only. Auto-switching to a secure local name inside NightOwl is not built.
+
+## 0.37.0 adds
+- Crying detection, off by default (`cry.py`, `camcry.py`, `camera.listen/peak_db`, `camcry.js`, `models/`). YAMNet (Apache-2.0, float16 ONNX, 7.5 MB, in the repo with `models/NOTICE.md`; its SHA-256 is checked at load and by a test) scores the 3-second listen: log-mel features are computed in numpy as YAMNet's `features.py` does (checked only by sanity: silence scores Silence, a tone Beep, noise White noise), crying score = max of classes 19 and 20 over the clip. With it on, listening runs every 20 s (60 s otherwise) from one recording that also gives the loud-sound dB. Settings: `cam_cry`, `cam_cry_push`, `cam_cry_thr` (10-95, default 50). Dot kind `cry` on the night chart (`camevents.KINDS`); notification = two listens in a row at or above the limit, at most one per 10 minutes, through `Nudger.notify` (bell and phones; set on the watcher in `__main__`). Test button: `POST /api/camera/crytest`.
+- New dependencies: `onnxruntime` and `numpy` (pinned in `requirements.txt`); `cry.available()` is false without them and the card says so. The Docker image grows by their size; the image was NOT built here (no docker on the dev computer), so the first CI/publish build is the first real build with them.
+- NOT proven: any accuracy on real crying (the 50 % limit is a guess; YAMNet scores are not probabilities), the camera's real audio format and sample rate (ffmpeg resamples to 16 kHz), CPU use on the NAS (one thread per scoring, about every 20 s), memory use of the loaded model. Needs real clips of him crying and quiet to tune.
 
 ## 0.36.1 adds
 - Full screen 'whole picture' mode: the image now sits in a centered 16:9 box (`.cf-box`) and the saved zoom is applied inside it; in 0.36.0 the zoom origin was the whole screen, so the picture sat at the top. Assumes the camera picture is 16:9. Checked only in a phone-sized browser view with a test picture.
