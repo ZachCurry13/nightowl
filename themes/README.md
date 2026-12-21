@@ -22,6 +22,9 @@ copy `night.css`, change the values, and keep every name.
 | `--main-button-text` | Text on the main button |
 | `--good` | Healthy status: "Updated", no alerts |
 | `--warning` | Problems: no recent data, login rejected, active alerts |
+| `--meter-low` | Sound meter on the camera: the first two lights (quiet) |
+| `--meter-mid` | Sound meter: the middle two lights, and the crying face |
+| `--meter-high` | Sound meter: the last light (loud) |
 | `--line-heart` | Heart rate numbers, line and bars |
 | `--line-oxygen` | Oxygen numbers and line |
 | `--sleep-awake` | Awake band in the night chart |

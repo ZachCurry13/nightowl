@@ -8,7 +8,7 @@ from xml.etree import ElementTree as ET
 
 from collections import deque
 
-from . import camera, camevents, camcry, cry, camhook, camlook, camonvif, camsense
+from . import camaudio, camera, camevents, camcry, cry, camhook, camlook, camonvif, camsense
 
 log = logging.getLogger("nightowl.camera")
 EVERY = 5            # seconds between pictures
@@ -41,6 +41,7 @@ class Watcher:
         self._sub, self._sub_at, self._sub_retry = "", 0.0, 0.0
         self.db, self.jpeg, self.ts, self.error, self.reason = db, None, 0.0, "", ""   # reason: "" running, "paused" switched off by hand, "charger" sock on the dock
         self._prev, self._in, self._votes = None, None, 0   # _in: crib last reported filled (True) or empty (False)
+        self.meter = camaudio.Meter(self)   # the live sound meter's single listening connection
         self.notify, self.cry_last, self._cry_run = None, None, 0   # notify: the bell and phones (set at start); cry_last: (time, score) of the latest listen
         self._last = {"motion": 0.0, "sound": 0.0, "cry": 0.0, "cry_push": -1e9, "listen": 0.0, "look": 0.0, "prune": 0.0}
 
@@ -76,7 +77,7 @@ class Watcher:
             from_camera = c["onvif"] == "1" and await self._onvif(c, now)
             self.motion_source = "camera" if from_camera else "pictures"
         cry_on = c["cry"] == "1" and cry.available()
-        if (c["motion"] == "1" or cry_on) and camera.FFMPEG and c["rtsp"] and now - self._last["listen"] >= (CRY_EVERY if cry_on else LISTEN_EVERY):
+        if not self.meter.running and (c["motion"] == "1" or cry_on) and camera.FFMPEG and c["rtsp"] and now - self._last["listen"] >= (CRY_EVERY if cry_on else LISTEN_EVERY):
             self._last["listen"] = now
             await self._sound(c, now, cry_on)
         testing = now < self.test_until

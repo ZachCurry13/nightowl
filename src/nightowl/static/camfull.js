@@ -5,6 +5,7 @@ import { soundControl } from "./camsound.js";
 import { heroState } from "./live.js";
 import { alertText } from "./bedsideview.js";
 import { ago, num } from "./format.js";
+import { faceEl, meterBar, show as showLevel, watchLevels } from "./metercard.js";
 
 // Full-screen camera: the picture fills the screen with small see-through stats on top. What shows is chosen in Settings, Camera, and kept on this device.
 const clock = (t) => new Date(t).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
@@ -13,7 +14,10 @@ const num2 = (v, unit) => { const e = make("span", "cf-num", num(v)); e.append("
 
 export function openFull() {
   const prefs = loadFull(), root = make("div", "cf"), img = make("img", "cf-img"), stats = make("div", "cf-stats"), bar = make("div", "cf-controls"), sound = soundControl();
-  let status = null, cam = null, hideTimer = null, lock = null, timers = [];
+  let status = null, cam = null, hideTimer = null, lock = null, timers = [], level = null;
+  const meter = meterBar(), face = faceEl("cf-face");
+  meter.el.classList.add("cf-meter");
+  const vis = () => { meter.el.style.visibility = face.style.visibility = prefs.items.meter && prefs.stats && level ? "" : "hidden"; };   // they follow the stats on/off switch
   img.alt = "Camera picture";
   const v = savedView();   // the same zoom and position chosen on Live
   // Whole picture (default): nothing cropped, with the zoom saved on Live. Fill: crops to the screen's shape, which on a phone held upright keeps only a narrow slice of the picture.
@@ -34,6 +38,7 @@ export function openFull() {
     stats.replaceChildren();
     stats.classList.toggle("stale", stale);
     stats.hidden = !prefs.stats;
+    vis();
     if (prefs.size === "small") {   // one line in a corner
       const one = [...nums.map((e) => e.textContent), ...right.slice(0, 1)].join(" · ");
       if (alert) stats.append(make("div", "cf-alert", alert));
@@ -53,7 +58,7 @@ export function openFull() {
     if (on) hideTimer = setTimeout(() => controls(false), 4000);
   }
   function close() {
-    timers.forEach(clearInterval); clearTimeout(hideTimer); sound.stop(); lock?.release?.().catch(() => {}); lock = null;
+    timers.forEach(clearInterval); stopLevels(); clearTimeout(hideTimer); sound.stop(); lock?.release?.().catch(() => {}); lock = null;
     document.removeEventListener("fullscreenchange", onFs); document.removeEventListener("keydown", onKey);
     if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
     root.remove();
@@ -66,7 +71,8 @@ export function openFull() {
   sound.button.onclick = ((f) => (e) => { e.stopPropagation(); f(e); controls(true); })(sound.button.onclick);
   root.onclick = () => controls(!bar.classList.contains("on"));
   const box = make("div", "cf-box"); box.append(img);
-  root.append(prefs.fit === "fill" ? img : box, stats, bar);
+  root.append(prefs.fit === "fill" ? img : box, stats, meter.el, face, bar);
+  const stopLevels = watchLevels((l) => { level = l; showLevel(meter, face, l); vis(); });
   document.body.append(root);
   root.requestFullscreen?.().then(() => document.addEventListener("fullscreenchange", onFs)).catch(() => {});   // iPhones do not allow this; the page still covers the screen
   document.addEventListener("keydown", onKey);

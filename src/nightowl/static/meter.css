@@ -1,0 +1,9 @@
+.meter { display: flex; gap: 5px; margin: 10px 0 2px; }
+.meter[hidden], .cam-face[hidden], .cf-face[hidden] { display: none; }
+.meter i { width: 28px; height: 12px; border-radius: 4px; background: var(--card-edge); }
+.meter i.l1, .meter i.l2 { background: var(--meter-low); }
+.meter i.l3, .meter i.l4 { background: var(--meter-mid); }
+.meter i.l5 { background: var(--meter-high); }
+.cam-face { position: absolute; top: 16px; right: 8px; width: 56px; height: 56px; pointer-events: none; }
+.cf-meter { position: absolute; left: 14px; bottom: calc(52px + env(safe-area-inset-bottom)); z-index: 2; pointer-events: none; }
+.cf-face { position: absolute; top: 120px; right: 14px; width: 64px; height: 64px; z-index: 2; pointer-events: none; }

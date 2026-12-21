@@ -1,5 +1,5 @@
 // What shows on top of the full-screen camera. Kept on this device only, so each phone can choose its own.
-export const ITEMS = [["hr", "Heart rate"], ["ox", "Oxygen"], ["sleep", "Sleep state and time"], ["updated", "How long ago the reading was"], ["camera", "Camera notes (position, movement)"], ["clock", "Clock"], ["alert", "Alerts"]];
+export const ITEMS = [["hr", "Heart rate"], ["ox", "Oxygen"], ["sleep", "Sleep state and time"], ["updated", "How long ago the reading was"], ["meter", "Sound meter and crying face"], ["camera", "Camera notes (position, movement)"], ["clock", "Clock"], ["alert", "Alerts"]];
 const KEY = "nightowl-fullscreen";
 
 export function loadFull() {
