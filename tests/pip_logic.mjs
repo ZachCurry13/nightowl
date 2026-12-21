@@ -27,4 +27,16 @@ paint(ctx, null, { z: 1, x: 0.5, y: 0.5 }, { ...info, alert: "Low battery", cry:
 assert.ok(!calls.some((c) => c[0] === "drawImage"), "nothing drawn from a missing picture");
 assert.ok(texts().includes("Low battery"));
 assert.ok(calls.some((c) => c[0] === "strokeRect"), "red frame for crying");
+// The meter's lights and the crying face.
+const load = async (f) => import("data:text/javascript;base64," + Buffer.from(fs.readFileSync(new URL("../src/nightowl/static/" + f, import.meta.url), "utf8")).toString("base64"));
+const { lights, faceShown } = await load("meterlogic.js");
+assert.deepEqual([null, -90, -52, -45, -36, -28, -10].map(lights), [0, 0, 1, 1, 3, 4, 5]);
+const lv = { on: true, cry_on: true, cry: 0.7, cry_age: 5, threshold: 50 };
+assert.equal(faceShown(lv), true);
+for (const bad of [{ ...lv, cry: 0.4 }, { ...lv, cry_age: 31 }, { ...lv, cry_on: false }, { ...lv, on: false }, { ...lv, cry: null }, null]) assert.equal(faceShown(bad), false);
+
+calls.length = 0;   // lights and a face on the picture
+paint(ctx, null, { z: 1, x: 0.5, y: 0.5 }, { ...info, lights: 3, colors: ["#0f0", "#0f0", "#ff0", "#ff0", "#f00"], face: true });
+assert.equal(calls.filter((c) => c[0] === "fillRect").length, 8, "the black backdrop, two gradient bars and five lights");
+assert.ok(calls.some((c) => c[0] === "ellipse"), "face mouth drawn");
 console.log("ok");

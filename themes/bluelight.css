@@ -12,6 +12,9 @@
   --main-button-text: #000000;
   --good: #4a72bd;
   --warning: #ff5a4a;
+  --meter-low: #4a72bd;
+  --meter-mid: #9ec0ff;
+  --meter-high: #ff5a4a;
   --line-heart: #5b86d6;
   --line-oxygen: #4a72bd;
   --sleep-awake: #06122a;

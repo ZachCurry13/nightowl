@@ -4,6 +4,7 @@ import { button, fail, row } from "./camsetup.js";
 import { soundControl } from "./camsound.js";
 import { openFull } from "./camfull.js";
 import { openPip, pipSupported } from "./campip.js";
+import { faceEl, meterBar, show as showLevel, watchLevels } from "./metercard.js";
 
 // Camera card on Live: just the picture, zoom, Listen and Pause. Setup and every switch are in Settings, Camera.
 const picture = () => { const i = make("img", ""); i.alt = "Camera picture"; i.style.cssText = "width:100%;max-height:60vh;object-fit:contain;border-radius:12px;margin-top:8px"; i.src = `/api/camera/picture?t=${Date.now()}`; i.onerror = () => { i.alt = "No picture right now"; }; return i; };
@@ -14,7 +15,8 @@ export function camCard(openSettings) {
   card.append(head, body);
   let timer = null, onScreen = true;
   new IntersectionObserver(([e]) => { onScreen = e.isIntersecting; }).observe(card);   // pictures are only fetched while the card can be seen: each one costs the camera
-  const stop = () => { clearInterval(timer); timer = null; };
+  let levelStop = null;
+  const stop = () => { clearInterval(timer); timer = null; levelStop?.(); levelStop = null; };
   const show = (...nodes) => { stop(); quiet(); body.replaceChildren(...nodes); };
   const setPaused = (paused) => api("/api/camera/settings", { paused }).then(load).catch(fail);
 
@@ -23,7 +25,7 @@ export function camCard(openSettings) {
 
   // The latest word from the camera, also shown under the status line at the top of Live.
   const topLine = (text) => { const e = document.getElementById("h-cam"); if (e) e.textContent = text; };
-  const sig = (n) => [n.reason, n.error, n.last.motion && n.last.motion.ts, n.last.pose && n.last.pose.ts, n.last.sound && n.last.sound.ts].join();
+  const sig = (n) => [n.meter, n.reason, n.error, n.last.motion && n.last.motion.ts, n.last.pose && n.last.pose.ts, n.last.sound && n.last.sound.ts].join();
 
   function live(d) {
     topLine("");
@@ -39,8 +41,11 @@ export function camCard(openSettings) {
     const img = picture(), view = zoomable(img);
     const last = Object.entries(d.last).filter(([, v]) => v).map(([k, v]) => `${{ motion: "movement", sound: "loud sound", cry: "crying", pose: "position" }[k]} at ${clockTime(v.ts)}${k === "pose" ? `: ${v.value}` : ""}`);
     topLine(last.length ? `Camera: ${last.join("; ")}` : "");
-    show(view, make("p", "sub", last.length ? `Latest: ${last.join("; ")}.` : "Nothing noticed yet."), row(button("Pause", () => setPaused(true)), ...(d.rtsp ? [sound.button] : []), button("Full screen", () => openFull(d)), ...(pipSupported() ? [button("Float over apps", () => openPip().catch(fail))] : [])));
+    const m = meterBar(), face = faceEl("cam-face");
+    view.style.position = "relative"; view.append(face);   // the face sits over the picture
+    show(view, m.el, make("p", "sub", last.length ? `Latest: ${last.join("; ")}.` : "Nothing noticed yet."), row(button("Pause", () => setPaused(true)), ...(d.rtsp ? [sound.button] : []), button("Full screen", () => openFull(d)), ...(pipSupported() ? [button("Float over apps", () => openPip().catch(fail))] : [])));
     poll(d, img);
+    if (d.meter) levelStop = watchLevels((l) => showLevel(m, face, l), () => !document.hidden && card.offsetParent && onScreen);
   }
 
   // Keeps the picture fresh, and redraws when the camera paused, resumed or failed by itself. Cameras with a problem are tried again here:
