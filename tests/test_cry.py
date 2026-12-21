@@ -24,7 +24,8 @@ class ModelTests(unittest.TestCase):
     def test_silence_scores_near_zero_and_short_clips_do_not_crash(self):
         self.assertLess(cry.score(PCM), 0.05)
         self.assertLess(cry.score(b"\0\0" * 100), 0.05)
-        self.assertEqual(cry.patches(PCM).shape[1:], (96, 64))
+        self.assertEqual(cry.patches(PCM).shape, (6, 96, 64))   # as many as YAMNet itself makes of three seconds: the end of the clip counts too
+        self.assertEqual(cry.patches(bytes(31200)).shape, (1, 96, 64))
 
     @needs_model
     def test_a_beep_is_not_crying(self):
@@ -56,6 +57,7 @@ class WatchTests(unittest.IsolatedAsyncioTestCase):
     async def listen(self, score, now):
         with mock.patch.object(cry, "score", return_value=score):
             await camcry.check(self.w, self.c, PCM, now)
+        await asyncio.gather(*self.w._jobs.values())   # the notification goes out beside the listening
 
     async def test_a_dot_for_every_minute_of_crying_and_a_notification_only_after_two_listens(self):
         await self.listen(0.2, 1000)
@@ -67,7 +69,8 @@ class WatchTests(unittest.IsolatedAsyncioTestCase):
         await self.listen(0.9, 1060)
         await self.listen(0.9, 1100)                                   # still crying: no second notification within ten minutes
         self.assertEqual(len(self.sent), 1)
-        await self.listen(0.9, 1700)
+        await self.listen(0.9, 1680)
+        await self.listen(0.9, 1700)                                   # ten minutes later, and two in a row again
         self.assertEqual(len(self.sent), 2)
 
     async def test_a_quiet_listen_breaks_the_run_and_the_switch_stops_notifications(self):
@@ -84,16 +87,37 @@ class WatchTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(camevents.between(self.db, 0, 9999), [])
         with mock.patch.object(cry, "score", side_effect=RuntimeError("x")):
             await camcry.check(self.w, self.c, PCM, 1020)
-        self.assertIn("Crying detection failed", self.w.error)
+        self.assertIn("Crying detection failed", self.w.trouble["cry"])
+        self.assertEqual(self.w.error, "")                             # it is not a problem with the picture, so it must not hide the picture
+        await self.listen(0.1, 1040)
+        self.assertEqual(self.w.trouble, {})                           # and it clears once it works again
+
+    async def test_two_listens_far_apart_are_not_in_a_row(self):
+        await self.listen(0.8, 1000)
+        await self.listen(0.8, 1000 + 3 * 3600)                        # the camera was paused in between
+        self.assertEqual(self.sent, [])
+        await self.listen(0.8, 1000 + 3 * 3600 + 20)
+        self.assertEqual(len(self.sent), 1)
+
+    async def test_a_slow_push_service_does_not_hold_up_the_listening(self):
+        async def slow(kind, message, alert=False):
+            await asyncio.sleep(30)
+        self.w.notify = slow
+        with mock.patch.object(cry, "score", return_value=0.9):
+            await asyncio.wait_for(camcry.check(self.w, self.c, PCM, 1000), 2)
+            await asyncio.wait_for(camcry.check(self.w, self.c, PCM, 1020), 2)
+        self.w.stop_jobs()
 
     def test_the_limit_is_kept_between_10_and_95(self):
-        self.assertEqual([camcry.threshold({"cry_thr": v}) for v in ("50", "5", "99", "", "x", "70")], [50, 10, 95, 50, 50, 70])
+        self.assertEqual([camcry.threshold({"cry_thr": v}) for v in ("50", "5", "99", "", "x", "70", [1], None)], [50, 10, 95, 50, 50, 70, 50, 50])
 
     async def test_listening_with_crying_on_uses_one_recording_for_loudness_and_crying(self):
         async def listen(c, seconds=3):
             return PCM
-        with mock.patch.object(camera, "listen", listen), mock.patch.object(cry, "score", return_value=0.0), mock.patch.object(camera, "loudest", side_effect=AssertionError("second recording")):
-            await self.w._sound(self.c, 1000, True)
+        with mock.patch.object(camera, "listen", listen), mock.patch.object(cry, "score", return_value=0.0) as score:
+            await self.w._sound(self.c, 1000, False)
+            score.assert_not_called()                                  # crying detection is off
+            await self.w._sound(self.c, 1020, True)
         self.assertEqual(self.w.cry_last[1], 0.0)
 
 
@@ -114,15 +138,21 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(r.status, 200)
             st = await (await client.get("/api/camera")).json()
             self.assertEqual((st["cry"], st["cry_push"], st["cry_thr"]), (True, True, 10))
-            camera.save(db, rtsp="/ch0", host="127.0.0.1:1", user="a", **{"pass": "b"})
+            camera.save(db, on="1", rtsp="/ch0", host="127.0.0.1:1", user="a", **{"pass": "b"})
+            loudest = b"\x00\x80" * 48000                              # every sample at the very limit: 0 dB
 
-            async def listen(c, seconds=3):
-                return PCM
-            with mock.patch.object(camera, "listen", listen), mock.patch.object(camera, "FFMPEG", "ffmpeg"), mock.patch.object(cry, "available", return_value=True), mock.patch.object(cry, "score", return_value=0.42):
-                r = await client.post("/api/camera/crytest", json={}, headers=h)
-                self.assertEqual((await r.json())["score"], 42)
-            with mock.patch.object(camera, "listen", side_effect=asyncio.TimeoutError), mock.patch.object(camera, "FFMPEG", "ffmpeg"), mock.patch.object(cry, "available", return_value=True):
-                self.assertEqual((await client.post("/api/camera/crytest", json={}, headers=h)).status, 502)
+            async def press(sound, score):
+                with mock.patch.object(camera, "listen", mock.AsyncMock(**sound)), mock.patch.object(camera, "FFMPEG", "ffmpeg"), mock.patch.object(cry, "available", return_value=True), mock.patch.object(cry, "score", return_value=score):
+                    r = await client.post("/api/camera/crytest", json={}, headers=h)
+                    return r.status, (await r.json() if r.status == 200 else await r.text())
+            self.assertEqual((await press({"return_value": PCM}, 0.42))[1]["score"], 42)
+            self.assertEqual((await press({"return_value": loudest}, 0.9))[1]["loud"], 0)              # it used to say -99 for the loudest sound there is
+            self.assertEqual((await press({"side_effect": asyncio.TimeoutError}, 0.1)), (502, "The camera did not answer."))
+            self.assertEqual((await press({"return_value": b""}, 0.1)), (502, "The camera sent no sound."))
+            self.assertIn("could not be loaded", (await press({"return_value": PCM}, None))[1])        # not "the camera sent no sound"
+            await client.post("/api/camera/settings", json={"paused": True}, headers=h)
+            self.assertEqual((await press({"return_value": PCM}, 0.4))[0], 400)                        # paused means nothing is fetched
+            self.assertEqual((await client.post("/api/camera/settings", json={"cry_thr": "abc"}, headers=h)).status, 200)
             await client.close()
 
 

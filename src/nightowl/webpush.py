@@ -15,7 +15,7 @@ from cryptography.hazmat.primitives.asymmetric import ec
 from cryptography.hazmat.primitives.asymmetric.utils import decode_dss_signature
 from cryptography.hazmat.primitives.ciphers.aead import AESGCM
 
-SUBJECT = "https://github.com/ZachCurry/nightowl"   # the contact URL the push services ask for; no personal details
+SUBJECT = "https://github.com/ZachCurry13/nightowl"   # the contact URL the push services ask for; no personal details
 # Subscriptions may only point at the browsers' own push services, so a stolen login cannot make this server call anywhere else.
 ALLOWED = ("fcm.googleapis.com", "updates.push.services.mozilla.com", "push.apple.com", "notify.windows.com", "push.services.mozilla.com")
 RECORD = 4096
@@ -39,7 +39,8 @@ def allowed_endpoint(url: str) -> bool:
 def load_or_make_key(config_dir: str) -> ec.EllipticCurvePrivateKey:
     path = os.path.join(config_dir, "vapid.pem")
     if os.path.exists(path):
-        return serialization.load_pem_private_key(open(path, "rb").read(), None)   # a damaged file raises: never overwritten
+        with open(path, "rb") as f:
+            return serialization.load_pem_private_key(f.read(), None)   # a damaged file raises: never overwritten
     key = ec.generate_private_key(ec.SECP256R1())
     pem = key.private_bytes(serialization.Encoding.PEM, serialization.PrivateFormat.PKCS8, serialization.NoEncryption())
     fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_EXCL, 0o600)
@@ -90,12 +91,13 @@ def decrypt(blob: bytes, ua_key, auth: bytes) -> bytes:
     return plain.rstrip(b"\x00")[:-1] if plain.endswith(b"\x02") else plain
 
 
-async def send(key, sub: dict, message: dict) -> int:
-    """Send one message; returns the HTTP status (404 or 410 means the phone unsubscribed)."""
+async def send(key, sub: dict, message: dict, urgent: bool = False, ttl: int = 3600) -> int:
+    """Send one message; returns the HTTP status (404 or 410 means the phone unsubscribed).
+    urgent wakes a phone that is lying idle: a normal message may be held back until someone picks the phone up. After ttl seconds an undelivered message is dropped."""
     if not allowed_endpoint(sub["endpoint"]):
         raise ValueError("not a browser push service")
     body = encrypt(json.dumps(message).encode(), unb64(sub["p256dh"]), unb64(sub["auth"]))
-    headers = {"Authorization": vapid_header(key, sub["endpoint"]), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", "TTL": "3600", "Urgency": "normal"}
+    headers = {"Authorization": vapid_header(key, sub["endpoint"]), "Content-Encoding": "aes128gcm", "Content-Type": "application/octet-stream", "TTL": str(ttl), "Urgency": "high" if urgent else "normal"}
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as s, s.post(sub["endpoint"], data=body, headers=headers) as r:
         await r.content.read(1024)
         return r.status

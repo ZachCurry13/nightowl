@@ -1,12 +1,11 @@
 """The nursery sound: settings, the sound files, and the loop that starts and stops the sound on the speaker.
-Off until switched on. It plays only after he has been asleep with good readings for a while, never at a volume above the cap.
+Off until switched on. It plays only after a while asleep with good readings, never at a volume above the cap.
 This is a convenience; it never replaces the Owlet app's alarms."""
 import asyncio
 import aiohttp
 import logging
 import os
 import time
-from zoneinfo import ZoneInfo
 
 from . import cast, noise, restarts, soundlog, soundpack, soundrules
 from .soundsettings import CUSTOM_TYPES, DEFAULTS, LIMITS, MAX_CUSTOM, clean, get, token  # noqa: F401  (re-exported for the routes and tests)

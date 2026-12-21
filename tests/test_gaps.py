@@ -1,5 +1,4 @@
 """Holes in the readings (and which ones are a NightOwl restart), and reading whole uploads. Fakes only."""
-import asyncio
 import csv
 import io
 import os

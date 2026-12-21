@@ -4,33 +4,7 @@ import { lineChart } from "./charts.js";
 import { attachEstimate, nightChart } from "./nightchart.js";
 import { cyclesText } from "./cycles.js";
 import { saved } from "./store.js";
-
-export const ALERTS = {
-  low_heart_rate_alert: "Low heart rate", high_heart_rate_alert: "High heart rate",
-  low_oxygen_alert: "Low oxygen", high_oxygen_alert: "High oxygen", critical_oxygen_alert: "Critical oxygen",
-  low_battery_alert: "Low battery", critical_battery_alert: "Critical battery",
-  lost_power_alert: "Lost power", sock_disconnected: "Sock disconnected", sock_off: "Sock off",
-};
-
-// The one plain-English line at the top: what is going on right now.
-export function heroState(s) {
-  const r = s.latest, fresh = r && s.latest_age <= 180;
-  if (s.state === "disabled") return ["bad", "Setup needed", s.detail];
-  if (s.state === "login_rejected") return ["bad", "Owlet refused the sign-in", s.detail];
-  if (s.state === "error") return ["bad", "Trouble reaching Owlet", `${s.detail} Trying again soon.`];
-  if (s.state === "paused") return ["note", "On the charger", s.detail];
-  if (!r) return ["", "Waiting for the first reading", "Nothing has been saved yet."];
-  const charging = r.charging > 0; // UNVERIFIED: any non-zero charging value is taken to mean "charging"
-  if (!fresh) return charging
-    ? ["note", "On the charger", `Last reading ${ago(s.latest_age)}. Readings resume when the sock is worn.`]
-    : ["bad", "No recent data", `Last reading ${ago(s.latest_age)}. Sock off, base station unplugged, or out of range.`];
-  if (r.hr == null) return charging
-    ? ["note", "On the charger", "Readings resume when the sock is worn."]
-    : ["note", "Sock not on his foot", "The base station is reporting, but the sock is not reading him. It may have come off or lost contact."];
-  const name = r.sleep_name, run = s.run || {}, mins = (m) => (m >= 1 ? ` · ${m < 60 ? `${m} min` : hm(m)}` : "");
-  const text = name === "awake" ? `Awake${mins(run.minutes)}` : name === "light" || name === "deep" ? `Asleep${mins(run.asleep_minutes)}` : "Sock is on";
-  return ["good", text, `Updated ${ago(s.latest_age)}`];
-}
+import { ALERTS, aged, heroState } from "./hero.js";
 
 function setBig(id, value, unit) {
   const e = $(id);
@@ -70,7 +44,7 @@ export function renderStatus(s, band, extra = "") {
   $("#alert-line").textContent = active.length ? "" : r ? "✓ No active alerts. NightOwl does not replace the Owlet app's alarms." : "Waiting for a reading.";
 }
 
-// Where the heart rate sits against his usual asleep range for this hour. Information only, not an alarm; hidden while awake, when that range says nothing.
+// Where the heart rate sits against the usual asleep range for this hour. Information only, not an alarm; hidden while awake, when that range says nothing.
 function rangeBar(r, band) {
   const bar = $("#hr-range"), show = !!(band && r && r.hr != null && r.sleep_name !== "awake");
   bar.hidden = !show;
@@ -80,13 +54,13 @@ function rangeBar(r, band) {
   bar.lastElementChild.style.left = at(r.hr);
 }
 
-// "in his usual range" and the like, from the usual asleep range for this hour; the 10-minute average goes first.
+// "in the usual range" and the like, from the usual asleep range for this hour; the 10-minute average goes first.
 function hrNote(s, band) {
   const r = s.latest, avg = s.hr10 != null ? `10-min avg ${s.hr10}` : "";
   if (!band || r.hr == null) return avg;
   const range = `${Math.round(band.lo)}–${Math.round(band.hi)}`;
-  if (r.sleep_name === "awake") return [avg, `his usual asleep range is ${range}`].filter(Boolean).join(" · ");   // an asleep range says nothing about an awake heart rate
-  const where = r.hr > band.hi ? "above his usual" : r.hr < band.lo ? "below his usual" : "in his usual range";
+  if (r.sleep_name === "awake") return [avg, `the usual asleep range is ${range}`].filter(Boolean).join(" · ");   // an asleep range says nothing about an awake heart rate
+  const where = r.hr > band.hi ? "above usual" : r.hr < band.lo ? "below usual" : "in the usual range";
   return [avg, `${where} (${range} asleep)`].filter(Boolean).join(" · ");
 }
 
@@ -127,7 +101,7 @@ let skinPoints = [];
 const drawSkin = () => lineChart($("#chart-skin-live"), skinPoints, "--line-skin", (v) => v.toFixed(1), "°F");
 $("#skin-card").addEventListener("toggle", () => { if ($("#skin-card").open) drawSkin(); });
 
-// Tonight beside last night, so "is this a good night?" needs no maths.
+// Tonight beside last night, so "is this a good night?" needs no math.
 function compare(s, night) {
   const l = s.last_night, sum = night.summary || {}, longest = sum.stretch && sum.stretch.longest_min, lastLong = l && l.stretch && l.stretch.longest_min;
   const set = (id, v, last) => { $(`#c-${id}`).textContent = v; $(`#c-${id}2`).textContent = last ? `last night ${last}` : ""; };
@@ -141,8 +115,7 @@ const bandNow = (night) => (night.band || []).find((b) => b.t0 <= Date.now() / 1
 // Show the copy saved on this phone, with its age, while fresh data loads (or when the server cannot be reached).
 function paintSaved(entry, offline) {
   const age = Math.round((Date.now() - entry.t) / 1000), { status, night } = entry.v;
-  const aged = { ...status, latest_age: status.latest_age == null ? null : status.latest_age + age };
-  paint(aged, bandNow(night), `saved copy from ${ago(age)}${offline ? ", can't reach NightOwl" : ", refreshing"}`);
+  paint(aged(status, entry.t), bandNow(night), `saved copy from ${ago(age)}${offline ? ", can't reach NightOwl" : ", refreshing"}`);
   drawTonight(status, night);
 }
 
@@ -154,8 +127,7 @@ function paint(s, band, extra = "") {
 }
 setInterval(() => {
   if (!current || document.hidden) return;
-  const { s, band, extra, at } = current;
-  renderStatus({ ...s, latest_age: s.latest_age + Math.round((Date.now() - at) / 1000) }, band, extra);
+  renderStatus(aged(current.s, current.at), current.band, current.extra);
 }, 10000);
 
 $("#refresh").addEventListener("click", async (e) => {

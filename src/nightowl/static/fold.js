@@ -22,7 +22,7 @@ export function fold(card, status = "") {
   const set = (on) => { card.classList.toggle("open", on); head.setAttribute("aria-expanded", String(on)); };
   head.onclick = () => {
     const on = !card.classList.contains("open");
-    card.parentElement?.querySelectorAll(".fold.open").forEach((c) => c !== card && c.classList.remove("open"));
+    card.parentElement?.querySelectorAll(".fold.open").forEach((c) => { if (c !== card) { c.classList.remove("open"); c.querySelector(".fold-head").setAttribute("aria-expanded", "false"); } });
     set(on); openTitle = on ? title : null;
   };
   set(title === openTitle);
@@ -43,8 +43,11 @@ export function saveOnChange(save, ...inputs) {
   for (const i of inputs) { i.addEventListener("input", () => { save.disabled = false; }); i.addEventListener("change", () => { save.disabled = false; }); }
 }
 
+// Where a message must be added to be seen: while one part of the page is in full screen, only what is inside it shows.
+export const onTop = () => { const f = document.fullscreenElement; return f && f !== document.documentElement ? f : document.body; };
+
 export function toast(text) {
   const t = make("div", "toast", text); t.setAttribute("role", "status");
-  document.body.append(t);
+  onTop().append(t);
   setTimeout(() => t.remove(), 2500);
 }

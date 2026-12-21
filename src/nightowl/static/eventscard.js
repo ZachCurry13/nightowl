@@ -5,11 +5,11 @@ import { field, fold, saveOnChange, toast } from "./fold.js";
 export function eventsCard(s, reload) {
   const card = make("div", "card"), msg = make("p", "sub"), boxes = {};
   card.append(make("h2", "", "Events to other apps"),
-    make("p", "sub", "NightOwl calls this web address with a short JSON message when he falls asleep, wakes up, or an alert fires. It holds no readings. In Home Assistant, use a webhook trigger. The address may hold a secret, so it is never shown again once saved."));
+    make("p", "sub", "NightOwl calls this web address with a short JSON message when the baby falls asleep, wakes up, or an alert fires. It holds no readings. In Home Assistant, use a webhook trigger. The address may hold a secret, so it is never shown again once saved."));
   const url = make("input"); url.placeholder = s.url_set ? "Saved (type a new one to replace it)" : "http://192.168.1.30:8123/api/webhook/your-id"; url.autocomplete = "off";
   card.append(field("Webhook address", url));
   const inputs = [url];
-  for (const [k, label] of [["asleep", "He fell asleep"], ["woke", "He woke up"], ["alert", "An alert fired (sock offline, battery low, login rejected)"], ["light", "Add a dim-red-light hint to the wake-up event (night light)"]]) {
+  for (const [k, label] of [["asleep", "Fell asleep"], ["woke", "Woke up"], ["alert", "An alert fired (no readings, battery low, login rejected, crying heard)"], ["light", "Add a dim-red-light hint to the wake-up event (night light)"]]) {
     const i = make("input"); i.type = "checkbox"; i.checked = s[k]; boxes[k] = i; inputs.push(i);
     const l = make("label", "check"); l.append(label, i); card.append(l);
   }

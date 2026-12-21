@@ -11,7 +11,11 @@ export function zoomable(img) {
   const box = make("div", ""), frame = make("div", ""), v = load();
   frame.style.cssText = "overflow:hidden;border-radius:12px;margin-top:8px;aspect-ratio:16/9;background:#000";
   img.style.cssText = "width:100%;height:100%;object-fit:contain;display:block;transform-origin:var(--ox) var(--oy)";
-  const draw = () => { img.style.setProperty("--ox", `${v.x * 100}%`); img.style.setProperty("--oy", `${v.y * 100}%`); img.style.transform = `scale(${v.z})`; localStorage.setItem(KEY, JSON.stringify(v)); };
+  let mv = null;   // the "Move picture" button (touch screens only)
+  const draw = () => {
+    img.style.setProperty("--ox", `${v.x * 100}%`); img.style.setProperty("--oy", `${v.y * 100}%`); img.style.transform = `scale(${v.z})`; localStorage.setItem(KEY, JSON.stringify(v));
+    if (mv) { mv.disabled = v.z <= 1; if (mv.disabled && moving) mv.onclick(); }   // nothing to move while the whole picture shows
+  };
   const set = (z) => { v.z = Math.min(MAX, Math.max(1, z)); draw(); };
   // On a touch screen the picture fills the width, so a finger on it must scroll the page. Dragging the picture is switched on with the "Move picture" button.
   const touch = matchMedia("(pointer: coarse)").matches;
@@ -30,7 +34,7 @@ export function zoomable(img) {
   const row = make("div", "row"); row.style.cssText = "flex-wrap:wrap;gap:8px;margin-top:8px";
   row.append(btn("Zoom in", () => set(v.z + 0.5)), btn("Zoom out", () => set(v.z - 0.5)), btn("Whole picture", () => { v.x = v.y = 0.5; set(1); }));
   if (touch) {
-    const mv = btn("Move picture", () => { moving = !moving; mv.textContent = moving ? "Done moving" : "Move picture"; mv.classList.toggle("on", moving); mv.setAttribute("aria-pressed", String(moving)); grab(); });
+    mv = btn("Move picture", () => { moving = !moving; mv.textContent = moving ? "Done moving" : "Move picture"; mv.classList.toggle("on", moving); mv.setAttribute("aria-pressed", String(moving)); grab(); });
     mv.setAttribute("aria-pressed", "false"); row.append(mv);
   }
   frame.append(img); box.append(frame, row, make("p", "sub", touch ? "Zoom in, then press Move picture and drag it to put the baby in view. Otherwise a finger on the picture scrolls the page. This is remembered on this device." : "Zoom in, then drag the picture to put the baby in view. This is remembered on this device."));

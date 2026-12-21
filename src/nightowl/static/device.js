@@ -36,7 +36,7 @@ function chartCard(title, sub, points, color, fmt) {
 function positionCard(pos) {
   const card = make("div", "card");
   card.append(make("h2", "", "Body position codes (not decoded yet)"),
-    make("p", "sub", "The sock reports a code called bp, possibly body position. He always starts on his back, so the code seen most in the first 10 minutes of sleep is the best guess for \"back\". Label codes here once you are sure; the Night page then shows them."));
+    make("p", "sub", "The sock reports a code called bp, possibly body position. If the baby is always put down on the back, the code seen most in the first 10 minutes of sleep is the best guess for \"back\". Label codes here once you are sure; the Night page then shows them."));
   if (pos.suggestion != null) card.append(make("p", "", `Best guess for "back": code ${pos.suggestion} (${Math.round(pos.share * 100)}% of first-10-minute readings over ${pos.nights} night${pos.nights === 1 ? "" : "s"}).`));
   else card.append(make("p", "sub", `Not enough worn nights yet to guess (${pos.nights} night${pos.nights === 1 ? "" : "s"}, ${pos.samples} readings). Check again after a couple of nights.`));
   for (const code of Object.keys(pos.totals)) {
@@ -87,7 +87,7 @@ export async function loadDevice() {
   box.append(make("pre", "log", logs.map((l) => `${clockTime(l.ts)} ${l.level} ${l.msg}`).join("\n") || "Nothing logged yet."));
   const [pos, nud, reps, skin, push, snd, evs, bak, ses] = await Promise.all([api("/api/position"), api("/api/nudges"), api("/api/reports"), skinCard(loadDevice), api("/api/push/state").catch(() => ({ phones: 0 })),
     api("/api/sound"), api("/api/events"), api("/api/autobackup"), api("/api/session")]);
-  const cam = cameraTab(await api("/api/camera"), loadDevice);
+  const cam = cameraTab(await api("/api/camera"), loadDevice, push.phones > 0 || nud.url_set);
   const groups = {
     Device: [info, chargerCard(await api("/api/charger"), loadDevice), chartCard("Battery", "last 48 hours, %", dev.battery.map((p) => ({ t: p.t, v: p.v })), "--good", (v) => v.toFixed(0)),
       chartCard("Signal strength", "last 48 hours; scale unverified", dev.signal.map((p) => ({ t: p.t, v: p.v })), "--line-oxygen", (v) => v.toFixed(0)), fold(positionCard(pos), `${Object.keys(pos.labels).length} of ${Object.keys(pos.totals).length} codes labeled`), fold(postestCard(), "Guided moves, fast polling"), fold(skin, "Check the unit with a thermometer"), box],

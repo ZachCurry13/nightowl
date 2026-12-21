@@ -13,8 +13,7 @@ def _week(db, today: dt.date, tz, offset: int) -> list[dict]:
     out = []
     for i in range(offset, offset + 7):
         day = today - dt.timedelta(days=i)
-        start, end = stats.night_window(day, tz)
-        rows = db.between(start, end)
+        start, rows = stats.night_window(day, tz)[0], stats.night_rows(db, day, tz)
         m = stats.summarize(rows)
         if m["covered_min"] >= MIN_COVERED:
             window = stats.sleep_window(rows)

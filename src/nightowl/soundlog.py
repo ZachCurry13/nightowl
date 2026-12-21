@@ -1,4 +1,4 @@
-"""When the nursery sound played, so the Night page can show it next to how he slept. The last KEEP plays only."""
+"""When the nursery sound played, so the Night page can show it next to the sleep. The last KEEP plays only."""
 import json
 
 KEEP = 60

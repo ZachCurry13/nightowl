@@ -1,6 +1,6 @@
 import { api, make } from "./api.js";
 
-// Guided position test: tap Ready for each step, hold him that way until the timer ends. Only shows what the readings did; labels nothing.
+// Guided position test: tap Ready for each step, hold the baby that way until the timer ends. Only shows what the readings did; labels nothing.
 export function postestCard() {
   const card = make("div", "card", ""); const box = make("div", ""); card.append(make("h2", "", "Position test"), box);   // the fold wrapper reads the heading and moves box, so draw() only touches box
   let timer = null, skew = 0;
@@ -53,11 +53,11 @@ export function postestCard() {
     const run = d.run && !d.run.ended && d.active ? d.run : null, kids = [];
     if (!run) {
       phase = null; lock?.release?.().catch(() => {}); lock = null;
-      kids.push(say("Run this when he is awake and someone is holding him. Tap Start and he is already in the first position. You get a beep, a buzz and a big message when it is time to move him."));
+      kids.push(say("Run this while the baby is awake and being held. Get into the first position, then tap Start. You get a beep, a buzz and a big message when it is time to change."));
       const foot = make("select", ""), hold = make("select", "");
-      for (const f of ["left", "right"]) foot.append(new Option(`Sock on his ${f} foot`, f, false, f === d.default_foot));
+      for (const f of ["left", "right"]) foot.append(new Option(`Sock on the ${f} foot`, f, false, f === d.default_foot));
       for (const h of d.holds.filter((x) => x >= 120)) hold.append(new Option(`${h >= 120 ? h / 60 + " minutes" : h + " seconds"} per step`, h, false, h === 180));
-      const go = make("button", "primary", "Start test: he is in the first position");
+      const go = make("button", "primary", "Start test: we are in the first position");
       go.onclick = () => { unlock(); api("/api/postest", { action: "start", foot: foot.value, hold: Number(hold.value) }).then(() => post({ action: "ready" })).catch((e) => alert(e.message)); };
       kids.push(foot, hold, go);
       const r = results(d.analysis); if (r) kids.push(r);
@@ -70,11 +70,11 @@ export function postestCard() {
       phase = next;
       if (next === "hold") {
         const bar = make("div", "ptbar"); bar.append(make("i", "")); bar.firstChild.style.width = `${100 * (1 - left / run.hold)}%`;
-        kids.push(make("p", "sub", `Step ${i + 1} of ${n}`), make("h3", "", run.steps[i].name), make("div", "ptclock", mmss(left)), bar, say("Keep him in this position. You will hear a beep and feel a buzz when the time is up."));
+        kids.push(make("p", "sub", `Step ${i + 1} of ${n}`), make("h3", "", run.steps[i].name), make("div", "ptclock", mmss(left)), bar, say("Keep this position. You will hear a beep and feel a buzz when the time is up."));
         timer = setTimeout(() => tick(d), 1000);
       } else if (next === "ready") {
-        const go = make("button", "primary ptgo", "Ready: he is in position"); go.onclick = () => { unlock(); post({ action: "ready" }); };
-        kids.push(make("p", "sub", `Step ${done.length + 1} of ${n}`), make("h3", "", `Move him now: ${run.steps[done.length].name}`), say("Put him in position, then tap Ready. The timer starts when you tap."), go);
+        const go = make("button", "primary ptgo", "Ready: in position"); go.onclick = () => { unlock(); post({ action: "ready" }); };
+        kids.push(make("p", "sub", `Step ${done.length + 1} of ${n}`), make("h3", "", `Change now: ${run.steps[done.length].name}`), say("Get into position, then tap Ready. The timer starts when you tap."), go);
         timer = setTimeout(() => { cue(); tick(d); }, 15000);   // keeps nudging until you tap
       } else kids.push(make("h3", "", "All steps done"), say("Tap Finish to see what the readings did."));
       kids.push(stop);

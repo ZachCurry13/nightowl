@@ -24,7 +24,7 @@ function testPanel() {
     }).catch(() => { note.textContent = "Could not reach NightOwl."; });
   };
   poll(); timer = setInterval(poll, 2000);
-  box.append(make("p", "sub", "Wave a hand, or watch while he moves. Pictures are checked every 2 seconds while this is open."), bars, note);
+  box.append(make("p", "sub", "Wave a hand, or watch while the baby moves. Pictures are checked every 2 seconds while this is open."), bars, note);
   return box;
 }
 

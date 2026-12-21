@@ -2,8 +2,8 @@
 import datetime as dt
 
 CHARGER_FRESH = 900   # seconds; a charging reading this recent means the sock is on the dock
-DOCK_QUIET = 900      # seconds after a charging reading during which "put on his foot" cannot start the sound (the dock can report readings that look worn)
-FOOT_READINGS = 3     # this many readings in a row with a believable heart rate and a known sleep state before it counts as on his foot
+DOCK_QUIET = 900      # seconds after a charging reading during which "put on the foot" cannot start the sound (the dock can report readings that look worn)
+FOOT_READINGS = 3     # this many readings in a row with a believable heart rate and a known sleep state before it counts as on the foot
 FOOT_HR = (50, 230)
 TIMED_WINDOW = 600    # a timed start only fires in the 10 minutes after its time, so a late restart does not play at a strange hour
 
@@ -45,7 +45,7 @@ def clock_stop_due(s: dict, started: float, now: float, tz) -> bool:
 
 
 def foot_begun(sess: list[dict], rows: list[dict], now: float) -> int | None:
-    """When the sock really went on his foot: the start of the newest run of at least FOOT_READINGS good readings in the current session, else None.
+    """When the sock really went on the foot: the start of the newest run of at least FOOT_READINGS good readings in the current session, else None.
     Nothing counts within DOCK_QUIET seconds of a charging reading."""
     if any((r.get("charging") or 0) > 0 and now - r["ts"] < DOCK_QUIET for r in rows):
         return None

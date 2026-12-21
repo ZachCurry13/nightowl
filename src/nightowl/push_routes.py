@@ -1,6 +1,5 @@
 """Routes for phone notifications (subscribe, unsubscribe, test) and the bell (notices)."""
 import asyncio
-import os
 import time
 
 from aiohttp import web
@@ -62,7 +61,7 @@ async def test_post(request):
     key = await asyncio.to_thread(push_key, request.app)
     if key is None:
         raise web.HTTPBadRequest(text="Phone notifications need a writable config folder.")
-    return web.json_response(await push_all(key, db_of(request), {"title": "NightOwl", "body": "This is a test notification."}))
+    return web.json_response(await push_all(key, db_of(request), {"title": "NightOwl", "body": "This is a test notification.", "tag": "test"}, urgent=True))
 
 
 async def notices_get(request):

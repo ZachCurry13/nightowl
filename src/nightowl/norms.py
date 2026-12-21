@@ -48,4 +48,4 @@ def compare(summary: dict, months: float) -> dict:
         items.append({"metric": "Oxygen asleep", "unit": "%", "value": summary["avg_ox_asleep"], "low": OX_ASLEEP[0], "high": OX_ASLEEP[1],
                       "status": _status(summary["avg_ox_asleep"], *OX_ASLEEP), "source": OX_SOURCE})
     return {"enough": True, "age_months": months, "table_date": TABLE_DATE, "items": items,
-            "note": "A rough guide from published ranges. Not medical advice; talk to his doctor about any worry."}
+            "note": "A rough guide from published ranges. Not medical advice; talk to a doctor about any worry."}

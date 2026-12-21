@@ -1,18 +1,10 @@
 import { make } from "./api.js";
 import { hm, num } from "./format.js";
-import { ALERTS, heroState } from "./live.js";
+import { heroState } from "./hero.js";
 
 const mins = (m) => (m < 60 ? `${m} min` : hm(m));
 const LEVEL = { deep: "Deep sleep", light: "Light sleep", awake: "Awake" };
 const SHADE = { deep: 0.7, light: 0.88, awake: 1 };   // the level word is a little dimmer in deeper sleep
-
-// What needs attention right now, in plain words, or "". Shown big and bright; everything else can dim.
-export function alertText(s) {
-  const [cls, text] = heroState(s);
-  if (cls !== "good") return text;
-  const active = s.latest && s.latest.alerts ? s.latest.alerts.split(",").map((a) => ALERTS[a] || a) : [];
-  return active.join(", ");
-}
 
 export const levelOf = (s) => (s.latest && s.latest_age <= 180 && s.latest.hr != null ? s.latest.sleep_name || "" : "");
 

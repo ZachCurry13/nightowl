@@ -60,4 +60,9 @@ let done; handlers.activate({ waitUntil: (p) => { done = p; } }); await done;
 const c = await caches.open("nightowl-" + V);
 for (const f of ["/", `/static/v/${V}/style.css`, `/static/v/${V}/app.js`, `/static/v/${V}/api.js`, `/static/v/${V}/late.js`]) assert.ok(await c.match(f), "kept " + f);
 assert.ok(!(await caches.keys()).includes("nightowl-0.0.1"), "old copy removed");
+// 11. a push message is shown, one per kind, and a second one of the same kind makes a sound again
+const shown = [];
+self.registration.showNotification = async (title, o) => { shown.push([title, o.body, o.tag, o.renotify]); };
+for (const m of [{ title: "NightOwl", body: "Crying heard", tag: "cry" }, { title: "NightOwl", body: "Battery low", tag: "battery" }, { body: "old server, no tag" }]) handlers.push({ data: { json: () => m }, waitUntil() {} });
+assert.deepEqual(shown, [["NightOwl", "Crying heard", "nightowl-cry", true], ["NightOwl", "Battery low", "nightowl-battery", true], ["NightOwl", "old server, no tag", "nightowl-note", true]]);
 console.log("ok");

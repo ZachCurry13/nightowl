@@ -1,6 +1,6 @@
 """The camera's own motion events over ONVIF (a standard camera protocol): ask the camera for an event subscription, then ask it every few seconds what happened.
 Login is the ONVIF kind (a hashed password in the message, not sent in clear); it is the camera's stream login. Only the configured camera is ever contacted.
-UNTESTED against a real camera: written from the ONVIF standard and checked only against a fake one."""
+Asking for the stream addresses has worked with a real camera. The events are UNTESTED against one: written from the ONVIF standard and checked only against a fake."""
 import base64
 import hashlib
 import os

@@ -55,7 +55,8 @@ def patches(pcm: bytes):
         return None
     np = _np
     x = np.frombuffer(pcm[: len(pcm) // 2 * 2], dtype="<i2").astype(np.float32) / 32768.0
-    x = np.pad(x, (0, max(0, 15600 - len(x))))
+    step = PATCH_HOP * HOP
+    x = np.pad(x, (0, 15600 + -(-max(0, len(x) - 15600) // step) * step - len(x)))   # silence at the end, so the last moments of a clip are scored too
     n = 1 + (len(x) - WIN) // HOP
     frames = np.lib.stride_tricks.sliding_window_view(x, WIN)[::HOP][:n] * np.hanning(WIN + 1)[:-1]   # periodic Hann
     mel = np.abs(np.fft.rfft(frames, 512)) @ _mel_matrix(np)

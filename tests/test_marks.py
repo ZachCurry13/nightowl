@@ -97,6 +97,24 @@ class FeedingFootTest(unittest.TestCase):
             self.assertEqual({r["sleep"] for r in out[12:]}, {15})
             self.assertEqual(rows[6]["sleep"], 15)   # the input is not changed
 
+    def test_every_total_counts_a_feeding_the_same_way(self):
+        import datetime as dt
+        from nightowl import changes, liveinfo, marks, review, stats
+        from nightowl.db import DB
+        db, tz, today = DB(":memory:"), dt.timezone.utc, dt.date(2026, 12, 14)
+        self.addCleanup(db.close)
+        for back in range(14):   # two weeks of nights, five hours asleep by the sock, with one feeding noted by hand in each
+            t0 = stats.night_window(today - dt.timedelta(days=back), tz)[0] + 9 * 3600
+            db.insert_many([{"ts": t0 + 60 * i, "hr": 120, "ox": 98, "sleep": 15, "movement": 1, "charging": 0} for i in range(301)])
+            marks.add(db, "feeding", "", 0, t0 + 3600)
+            marks.add(db, "fed", "", 0, t0 + 3600 + 30 * 60)
+        want = stats.night(db, today, tz)["summary"]["asleep_min"]
+        self.assertAlmostEqual(want, 300 - 31, delta=1)
+        self.assertEqual(stats.trends(db, 1, today, tz)[0]["asleep_min"], want)
+        self.assertEqual(review.month_review(db, 2026, 12, tz)["longest"]["value"], want)                      # these three used to count the feeding as sleep
+        self.assertEqual(next(i for i in changes.compare(db, today, tz)["items"] if i["key"] == "asleep_min")["now"], want)
+        self.assertEqual(liveinfo.last_night(db, stats.night_window(today, tz)[1] + 60, tz)["asleep_min"], want)
+
     def test_foot_tap_wins(self):
         import datetime as dt, tempfile, pathlib
         from nightowl import insights, marks, stats

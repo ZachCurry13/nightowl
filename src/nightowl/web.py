@@ -91,7 +91,7 @@ async def trends(request):
     today, db = stats.current_night(time.time(), cfg.tz), db_of(request)
     start = stats.night_window(today - dt.timedelta(days=days), cfg.tz)[0]
     text = await asyncio.to_thread(request.app[cache.CACHE].get_json, db, ("trends", days, today), start,
-                                   stats.night_window(today, cfg.tz)[1], lambda: stats.trends(db, days, today, cfg.tz))
+                                   stats.night_window(today, cfg.tz)[1], lambda: stats.trends(db, days, today, cfg.tz), db.get_meta("marks_rev") or "")   # a feeding noted by hand changes the totals
     return cache.json_response(text)
 
 
@@ -122,7 +122,7 @@ def make_app(cfg, db, status_obj, started: float = 0.0) -> web.Application:
     app[PULLER] = Puller()
     app[CFG], app[DBK], app[STATUS], app[STARTED] = cfg, db, status_obj, started
     sound_routes.install(app, cfg, db)
-    cam_routes.install(app, db)
+    cam_routes.install(app, db, cfg.ollama_url)
     app.add_routes([
         web.get("/", index), web.get("/api/status", status),
         web.get("/api/night", night), web.get("/api/trends", trends),

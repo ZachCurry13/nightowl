@@ -3,7 +3,7 @@ import { setSkinUnit } from "./format.js";
 
 const UNIT_WORDS = { celsius: "whole degrees Celsius", celsius_tenths: "tenths of a degree Celsius", fahrenheit: "whole degrees Fahrenheit", fahrenheit_tenths: "tenths of a degree Fahrenheit" };
 
-// Device page: take your data out, bring a CSV in, and check the skin-temperature unit against a thermometer.
+// Settings, Data and Device: take your data out, bring a CSV in, and check the skin-temperature unit against a thermometer.
 export function dataCard() {
   const card = make("div", "card"), msg = make("p", "sub");
   card.append(make("h2", "", "Your data"),

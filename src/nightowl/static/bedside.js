@@ -1,7 +1,8 @@
 // Bedside screen: black background, the items you choose, kept on and drifting a little so no pixel stays lit in one spot.
 import { $, api } from "./api.js";
-import { activeName, COLORS, current, load, save } from "./bedsideprefs.js";
-import { alertText, draw, levelOf } from "./bedsideview.js";
+import { COLORS, current, load, save } from "./bedsideprefs.js";
+import { draw, levelOf } from "./bedsideview.js";
+import { alertText } from "./hero.js";
 import { openSettings } from "./bedsideset.js";
 
 const OFFSETS = [[0, 0], [7, -5], [-5, 7], [-7, -4], [4, 6], [-4, -7]];
@@ -24,10 +25,10 @@ export function render() {
   const look = current(prefs), now = Date.now(), alert = status ? alertText(status) : "";
   if (alert !== lastAlert) { lastAlert = alert; alertSince = now; }
   const key = `${status ? levelOf(status) : ""}|${alert}`;
-  if (key !== seen) { seen = key; touched = now; }   // a change (he stirred, an alert) brightens the screen
+  if (key !== seen) { seen = key; touched = now; }   // a change (a stir, an alert) brightens the screen
   const previewing = $("#b-set").classList.contains("peek");   // the brightness slider is held: show its real value, not an alert's or a dimmed one
   const dimmed = !previewing && look.dim > 0 && now - touched > look.dim * 1000 && now > controlsUntil;
-  const link = theme(), href = `/themes/${COLORS[look.color]}.css`;
+  const link = theme(), href = link.getAttribute("href").replace(/[^/]+$/, `${COLORS[look.color]}.css`);   // the same folder: its address holds the release number
   if (link.getAttribute("href") !== href) link.setAttribute("href", href);
   const stage = $("#b-stage");
   stage.style.setProperty("--k", look.scale / 100);

@@ -27,8 +27,7 @@ def parse_month(text: str) -> tuple[int, int]:
 def _nights(db, year: int, month: int, tz) -> list[dict]:
     out = []
     for day in month_days(year, month):
-        start, end = stats.night_window(day, tz)
-        rows = db.between(start, end)
+        start, rows = stats.night_window(day, tz)[0], stats.night_rows(db, day, tz)
         m = stats.summarize(rows)
         if m["covered_min"] < MIN_COVERED:
             continue

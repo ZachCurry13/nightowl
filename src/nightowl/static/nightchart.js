@@ -1,11 +1,11 @@
 import { clock, css, el, emptyNote, label, linePath, MAX_GAP } from "./charts.js";
 import { enableReadout } from "./readout.js";
-import { markText } from "./markscard.js";
+import { camText, markText } from "./format.js";
 
 // The server sends NightOwl's guess as one label per reading; put each on its point so filtering the series keeps them together.
 export const attachEstimate = (d) => (d.estimate && d.estimate.length === d.series.length ? { ...d, series: d.series.map((p, i) => ({ ...p, est: d.estimate[i] })) } : d);
 
-// Tonight and Night: stacked panels on one time axis (heart rate with his usual asleep range, oxygen, restlessness, sleep state), so no two lines share a scale.
+// Tonight and Night: stacked panels on one time axis (heart rate with the usual asleep range, oxygen, restlessness, sleep state), so no two lines share a scale.
 export function nightChart(svg, data) {
   svg.replaceChildren();
   const W = svg.clientWidth || 1000, narrow = W < 560, L = narrow ? 34 : 44, R = 10, T = 8;
@@ -65,15 +65,17 @@ export function nightChart(svg, data) {
     if (Math.abs(x(Math.min(c.ts, t1)) - (lastX[c.kind] ?? -9)) < 2) continue;
     lastX[c.kind] = x(Math.min(c.ts, t1));
     const dot = el(svg, "circle", { cx: x(Math.min(c.ts, t1)), cy: slTop - 14, r: c.kind === "cry" ? 5 : 3, fill: css(c.kind === "sound" || c.kind === "cry" ? "--warning" : "--line-oxygen") });
-    el(dot, "title", {}, `camera: ${{ motion: "movement", sound: "loud sound", cry: `crying ${c.value}`, look: c.value, pose: `position ${c.value}` }[c.kind]} at ${clock(c.ts)}`);
+    el(dot, "title", {}, `camera: ${camText(c)} at ${clock(c.ts)}`);
   }
   const ticks = narrow ? 2 : 4;
   for (let k = 0; k <= ticks; k++) {
     const t = t0 + ((t1 - t0) * k) / ticks;
     label(svg, x(t), H - 6, k === 0 ? "start" : k === ticks ? "end" : "middle", clock(t));
   }
-  const names = data.sleep_names || {};
-  enableReadout(svg, { W, L, R, T: hrTop, H, B: H - slBot, t0, t1 }, s, (p) => [
-    p.hr == null ? "no heart rate" : `${Math.round(p.hr)} bpm`, p.ox == null ? "no oxygen" : `${Math.round(p.ox)}% oxygen`, ...(p.movement == null ? [] : [`restlessness ${Math.round(p.movement)}`]), ...(p.est ? [`NightOwl guess: ${p.est}`] : []),
-    names[String(p.sleep)] === "unknown" ? "sleep state not reported" : names[String(p.sleep)] === "awake" ? "awake" : names[String(p.sleep)] ? `${names[String(p.sleep)]} sleep` : ""].filter(Boolean));
+  const near = (list, t, words) => [...new Set((list || []).filter((e) => Math.abs(e.ts - t) <= 60).map(words))].join(", ");   // a phone has no tooltips, so a tap also reads the dots
+  enableReadout(svg, { W, L, R, T: hrTop, H, B: H - slBot, t0, t1 }, s, (p) => {
+    const name = (data.sleep_names || {})[String(p.sleep)], noted = near(data.marks, p.t, markText), seen = near(data.cam, p.t, camText);
+    return [p.hr == null ? "no heart rate" : `${Math.round(p.hr)} bpm`, p.ox == null ? "no oxygen" : `${Math.round(p.ox)}% oxygen`, p.movement == null ? "" : `restlessness ${Math.round(p.movement)}`,
+      p.est ? `NightOwl guess: ${p.est}` : "", name === "unknown" ? "sleep state not reported" : name === "awake" ? "awake" : name ? `${name} sleep` : "", noted && `noted: ${noted}`, seen && `camera: ${seen}`].filter(Boolean);
+  });
 }

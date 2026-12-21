@@ -4,13 +4,11 @@ import logging
 import os
 import signal
 import sys
+import time
 
 from aiohttp import web
 
-from . import config
-import time
-
-from . import reports, restarts
+from . import config, reports, restarts
 from .backfill import run_backfill
 from .collector import Collector, Status
 from .db import DB
@@ -80,7 +78,7 @@ async def main() -> int:
         log.warning("NIGHTOWL_PASSWORD is shorter than 12 characters; use a longer one before exposing this online.")
 
     app = make_app(cfg, db, status, started)
-    runner = web.AppRunner(app, access_log=None)
+    runner = web.AppRunner(app, access_log=None, shutdown_timeout=2)   # a phone that is listening to the camera must not hold up a restart or an update
     await runner.setup()
     await web.TCPSite(runner, "0.0.0.0", cfg.port).start()
     log.info("NightOwl running: poll every %d s, dashboard on port %d", cfg.poll_seconds, cfg.port)

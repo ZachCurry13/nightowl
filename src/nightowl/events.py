@@ -1,8 +1,7 @@
-"""Events for other apps: a short JSON message to a web address when he falls asleep, wakes, or an alert fires.
+"""Events for other apps: a short JSON message to a web address when the baby falls asleep, wakes, or an alert fires.
 Messages hold no readings. Home Assistant (webhook trigger), Node-RED and similar tools can act on them.
 Off until an address is saved; each event has its own switch."""
 import asyncio
-import json
 import logging
 import time
 

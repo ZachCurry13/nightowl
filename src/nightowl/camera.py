@@ -4,6 +4,7 @@ import asyncio
 import math
 import re
 import shutil
+from array import array
 from urllib.parse import quote
 
 import aiohttp
@@ -53,16 +54,20 @@ async def _ffmpeg(args: list[str], stdin: bytes | None = None, seconds: float = 
     """Run ffmpeg with a list of arguments (never a shell). Output beyond LIMIT is dropped; a slow run is killed."""
     if not FFMPEG:
         raise RuntimeError("ffmpeg is not installed")
-    p = await asyncio.create_subprocess_exec(FFMPEG, "-nostdin" if stdin is None else "-hide_banner", "-loglevel", "info" if "volumedetect" in " ".join(args) else "error", *args,
+    p = await asyncio.create_subprocess_exec(FFMPEG, "-nostdin" if stdin is None else "-hide_banner", "-loglevel", "error", *args,
                                              stdin=asyncio.subprocess.PIPE if stdin is not None else asyncio.subprocess.DEVNULL,
                                              stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.PIPE)
     try:
         out, err = await asyncio.wait_for(p.communicate(stdin), seconds)
-    except asyncio.TimeoutError:
+    finally:
+        await stop(p)   # too slow, or nobody is waiting any more: never leave one running
+    return out[:LIMIT], err[-4000:]
+
+
+async def stop(p) -> None:
+    if p and p.returncode is None:
         p.kill()
         await p.wait()
-        raise
-    return out[:LIMIT], err[-4000:]
 
 
 async def http_snapshot(c: dict, path: str) -> bytes | None:
@@ -157,40 +162,46 @@ async def snapshot(c: dict) -> bytes | None:
 
 
 async def tiny(jpeg: bytes, area: str = "") -> bytes | None:
-    """The picture (or only its zoomed-in area) as 64 x 36 grey pixels, for comparing one picture with the next."""
+    """The picture (or only its zoomed-in area) as 64 x 36 gray pixels, for comparing one picture with the next."""
     out, _ = await _ffmpeg(["-i", "pipe:0", "-vf", f"{camsense.crop(area)}scale={camsense.W}:{camsense.H},format=gray", "-frames:v", "1", "-f", "rawvideo", "-"], stdin=jpeg, seconds=5)
     return out if len(out) == camsense.W * camsense.H else None
 
 
-def change(a: bytes, b: bytes) -> float:
-    """Average difference between two tiny pictures, 0 to 255."""
-    return sum(abs(x - y) for x, y in zip(a, b)) / len(a)
+PCM = ["-ac", "1", "-ar", "16000", "-f", "s16le", "-"]   # raw 16 kHz mono 16-bit samples
+MP3 = ["-ac", "1", "-ar", "22050", "-c:a", "libmp3lame", "-b:a", "48k", "-f", "mp3", "-"]   # small, and any phone can play it
 
 
-async def loudest(c: dict) -> float | None:
-    """The loudest moment in 3 seconds of the camera's sound, in dB (0 is the maximum, quiet rooms are far below -40); None without sound."""
-    _, err = await _ffmpeg(["-rtsp_transport", transport(c), "-t", "3", "-i", rtsp_url(c), "-vn", "-af", "volumedetect", "-f", "null", "-"], seconds=12)
-    m = re.search(rb"max_volume: (-?[0-9.]+) dB", err)
-    return float(m.group(1)) if m else None
+def sound_input(c: dict, everything: bool = False) -> list[str]:
+    """ffmpeg's input for the camera's sound. Only the sound is asked for: otherwise the camera sends its whole video too, just to be thrown away.
+    everything=True asks for both, for a camera that will not send one by itself."""
+    return ["-rtsp_transport", transport(c), *([] if everything else ["-allowed_media_types", "audio"]), "-i", rtsp_url(c)]
 
 
 async def listen(c: dict, seconds: int = 3) -> bytes:
-    """A few seconds of the camera's sound as raw 16 kHz mono 16-bit samples (kept in memory only, never saved)."""
-    out, _ = await _ffmpeg(["-rtsp_transport", transport(c), "-t", str(seconds), "-i", rtsp_url(c), "-vn", "-ac", "1", "-ar", "16000", "-f", "s16le", "-"], seconds=seconds + 9)
-    return out
+    """A few seconds of the camera's sound as raw samples (kept in memory only, never saved); empty when it has none."""
+    for everything in (False, True):
+        out, _ = await _ffmpeg(["-t", str(seconds), *sound_input(c, everything), "-vn", *PCM], seconds=seconds + 9)
+        if out:
+            return out
+    return b""
+
+
+async def sound_stream(c: dict, out: list[str], first: int, seconds: float = 15):
+    """The camera's sound for as long as someone wants it: (the running ffmpeg, its first `first` bytes), or (None, b"") when the camera sends none."""
+    for everything in (False, True):
+        p = await asyncio.create_subprocess_exec(FFMPEG, "-nostdin", "-loglevel", "error", *sound_input(c, everything), "-vn", *out,
+                                                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        try:
+            return p, await asyncio.wait_for(p.stdout.readexactly(first), seconds)
+        except asyncio.IncompleteReadError:   # it ended by itself: no sound this way
+            await stop(p)
+        except BaseException:
+            await stop(p)
+            raise
+    return None, b""
 
 
 def peak_db(pcm: bytes) -> float | None:
-    """The loudest sample in dB (0 is the maximum), like loudest() but from sound already in hand; None when there is none."""
-    from array import array
+    """The loudest sample in dB (0 is the maximum, quiet rooms are far below -40); None when there is no sound."""
     a = array("h", pcm[: len(pcm) // 2 * 2])
     return 20 * math.log10(max(max(a), -min(a), 1) / 32768) if a else None
-
-
-def sound_input(c: dict) -> list[str]:
-    return ["-rtsp_transport", transport(c), "-i", rtsp_url(c)]
-
-
-def sound_args(c: dict) -> list[str]:
-    """ffmpeg arguments that turn the camera's sound into a small mono MP3 stream a phone can play (a few seconds behind)."""
-    return [*sound_input(c), "-vn", "-ac", "1", "-ar", "22050", "-c:a", "libmp3lame", "-b:a", "48k", "-f", "mp3", "-"]

@@ -22,6 +22,6 @@ export async function setOffline(on) {
 
 export async function copyState() {
   if (!offlineSupported()) return "none";
-  const keys = await caches.keys();
-  return keys.some((k) => k.startsWith("nightowl-") && k !== "nightowl-off") ? "saved" : "empty";
+  for (const k of await caches.keys()) if (k.startsWith("nightowl-") && k !== "nightowl-off" && await (await caches.open(k)).match("/")) return "saved";   // the page itself must be in it
+  return "empty";
 }

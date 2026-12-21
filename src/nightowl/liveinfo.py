@@ -1,4 +1,4 @@
-"""Plain-English extras for the Live page: how long in this state, how long the sock has been on, wakings, and how his skin compares with usual.
+"""Plain-English extras for the Live page: how long in this state, how long the sock has been on, wakings, and how the skin compares with usual.
 Every threshold here is a first guess from one baby's data, set at the top so it is easy to change after real nights."""
 import datetime as dt
 import statistics
@@ -9,7 +9,7 @@ SESSION_GAP = 900      # seconds; a longer hole means the sock was off (or out o
 WAKING_S = 180         # an awake stretch at least this long, after sleep, counts as a waking (Owlet's own rule is not known)
 SKIN_DAYS = 7
 SKIN_MIN_SAMPLES = 60  # worn asleep readings needed before "usual" means anything
-SKIN_WARM_F = 2.0      # UNTESTED: this much above his usual is called warmer
+SKIN_WARM_F = 2.0      # UNTESTED: this much above usual is called warmer
 SKIN_ALERT_F = 3.0     # UNTESTED: the optional alert uses this
 SKIN_WINDOW_S = 600
 _cache: dict = {}
@@ -94,7 +94,7 @@ def _skin_usual(db, now: float) -> float | None:
 
 
 def skin_info(db, rows: list[dict], now: float) -> dict:
-    """Skin now (average of the last 10 minutes, in F) against his usual asleep skin over the last week."""
+    """Skin now (average of the last 10 minutes, in F) against the usual asleep skin over the last week."""
     unit = db.get_meta("skin_unit") or "celsius"
     recent = [r["skin"] for r in rows if r["skin"] is not None and worn(r) and now - r["ts"] <= SKIN_WINDOW_S]
     if not recent:
@@ -108,7 +108,7 @@ def skin_info(db, rows: list[dict], now: float) -> dict:
 
 
 def skin_warm(db, rows: list[dict], now: float) -> bool:
-    """True when both the last 10 minutes and the last 30 minutes of skin readings are SKIN_ALERT_F or more above his usual."""
+    """True when both the last 10 minutes and the last 30 minutes of skin readings are SKIN_ALERT_F or more above usual."""
     usual = _skin_usual(db, now)
     if usual is None:
         return False
@@ -121,7 +121,7 @@ def skin_warm(db, rows: list[dict], now: float) -> bool:
 
 
 def off_foot(rows: list[dict], now: float) -> bool:
-    """The base is still reporting but the sock has not read him for 10 minutes, after it had in the last 3 hours (so: came off, or lost contact)."""
+    """The base is still reporting but the sock has had no heart rate for 10 minutes, after it had in the last 3 hours (so: came off, or lost contact)."""
     if not rows or now - rows[-1]["ts"] > 180 or (rows[-1].get("charging") or 0) > 0 or any(worn(r) and now - r["ts"] < 600 for r in rows):
         return False
     return any(worn(r) and now - r["ts"] <= 3 * 3600 for r in rows)
@@ -129,7 +129,7 @@ def off_foot(rows: list[dict], now: float) -> bool:
 
 def last_night(db, now: float, tz) -> dict | None:
     day = stats.current_night(now, tz) - dt.timedelta(days=1)
-    rows = feeding.apply(db, db.between(*stats.night_window(day, tz)))
+    rows = stats.night_rows(db, day, tz)
     if stats.covered_minutes(rows) < 120:
         return None
     from . import stretches

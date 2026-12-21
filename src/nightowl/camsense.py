@@ -6,7 +6,7 @@ LEVELS = {1: (10.0, 12.0), 2: (8.0, 8.0), 3: (6.0, 5.0), 4: (4.0, 3.0), 5: (3.0,
 DEFAULT_LEVEL = 3
 GAPS = (5, 15, 30, 60, 120)   # seconds: at most one movement note this often (sound notes stay at 60)
 PIXEL_STEP = 15      # a pixel counts as changed when it moved by more than this (0-255)
-W, H = 64, 36        # the tiny picture is this many grey pixels
+W, H = 64, 36        # the tiny picture is this many gray pixels
 
 
 def level(value) -> int:

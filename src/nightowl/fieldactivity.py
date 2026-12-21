@@ -1,4 +1,4 @@
-"""How often each sock field changes between readings (from stored readings): shows which fields follow his body, which flip with state, which never move."""
+"""How often each sock field changes between readings (from stored readings): shows which fields follow the body, which flip with state, which never move."""
 import json
 import statistics
 

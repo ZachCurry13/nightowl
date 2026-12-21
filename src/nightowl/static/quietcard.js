@@ -9,7 +9,7 @@ const pretty = (t) => new Date(`2000-01-01T${t}`).toLocaleTimeString([], { hour:
 export function quietCards(s, reload) {
   const save = (body, msg) => async () => { try { await api("/api/nudges", body()); toast("Saved"); reload(); } catch (e) { msg.textContent = e.message; } };
   const q = make("div", "card"), qm = make("p", "sub");
-  q.append(make("h2", "", "Quiet hours"), make("p", "sub", "Holds back phone messages such as a low battery. The sock going quiet and a rejected Owlet login still come through. The bell always keeps everything."));
+  q.append(make("h2", "", "Quiet hours"), make("p", "sub", "Holds back phone messages such as a low battery. Crying, the sock coming off or going quiet, warm skin and a rejected Owlet login still come through. The bell always keeps everything."));
   const [ql, qon] = check("Hold back messages during quiet hours", s.quiet_on), from = time(s.quiet_from), to = time(s.quiet_to), sq = make("button", "primary", "Save");
   saveOnChange(sq, qon, from, to);
   sq.onclick = save(() => ({ quiet_on: qon.checked, quiet_from: from.value, quiet_to: to.value }), qm);

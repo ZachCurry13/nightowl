@@ -1,6 +1,8 @@
 """Nights and trends from stored readings. A night runs from noon to noon, local time."""
 import datetime as dt
 
+from . import feeding
+
 # UNVERIFIED meanings of the sock's sleep_state number (from memory of other
 # projects and one sample reading; check against the Owlet app). One place to fix.
 SLEEP_NAMES = {0: "unknown", 1: "awake", 8: "light", 15: "deep"}
@@ -12,6 +14,11 @@ def night_window(day: dt.date, tz) -> tuple[int, int]:
     start = dt.datetime.combine(day, dt.time(12), tzinfo=tz)
     end = dt.datetime.combine(day + dt.timedelta(days=1), dt.time(12), tzinfo=tz)
     return int(start.timestamp()), int(end.timestamp())
+
+
+def night_rows(db, day: dt.date, tz) -> list[dict]:
+    """One night's readings the way every total counts them: a feeding noted by hand is awake, whatever the sock said."""
+    return feeding.apply(db, db.between(*night_window(day, tz)))
 
 
 def current_night(now: float, tz) -> dt.date:
@@ -78,8 +85,7 @@ def summarize(rows: list[dict]) -> dict:
 
 
 def night(db, day: dt.date, tz) -> dict:
-    from . import feeding
-    rows = feeding.apply(db, db.between(*night_window(day, tz)))
+    rows = night_rows(db, day, tz)
     series = [{"t": r["ts"], "hr": r["hr"], "ox": r["ox"], "sleep": r["sleep"], "skin": r["skin"],
                "movement": r["movement"], "bp": r["bp"], "signal": r["signal"]} for r in rows]
     window = sleep_window(rows)
@@ -91,12 +97,11 @@ def night(db, day: dt.date, tz) -> dict:
 
 def trends(db, days: int, today: dt.date, tz) -> list[dict]:
     """One summary per night, oldest first, for the last `days` nights."""
-    from . import feeding, stretches
+    from . import stretches
     out = []
     for i in range(days - 1, -1, -1):
         day = today - dt.timedelta(days=i)
-        start, end = night_window(day, tz)
-        rows = feeding.apply(db, db.between(start, end))
+        start, rows = night_window(day, tz)[0], night_rows(db, day, tz)
         window = sleep_window(rows)
         out.append({"date": day.isoformat(), **summarize(rows), "stretch": stretches.of(rows),
                     "bed_min": window and (window[0] - start) // 60, "wake_min": window and (window[1] - start) // 60})

@@ -31,11 +31,11 @@ export function openReport(tab) {
     copy.disabled = true; msg.textContent = "";
     try {
       const id = await create(), ok = await copyText(await reportText(id), out);
-      msg.textContent = ok ? `Copied report #${id}. Paste it to Claude. Once it is fixed, clear it on the Device page.` : `Report #${id} is shown below. Copy it by hand.`;
+      msg.textContent = ok ? `Copied report #${id}. Paste it to Claude. Once it is fixed, clear it in Settings, Access.` : `Report #${id} is shown below. Copy it by hand.`;
     } catch (e) { msg.textContent = "Could not make the report: " + e.message; }
     copy.disabled = false;
   };
-  save.onclick = async () => { try { msg.textContent = `Saved as report #${await create()}. Find it on the Device page.`; } catch (e) { msg.textContent = "Could not save: " + e.message; } };
+  save.onclick = async () => { try { msg.textContent = `Saved as report #${await create()}. Find it in Settings, Access.`; } catch (e) { msg.textContent = "Could not save: " + e.message; } };
   close.onclick = shut;
   box.onkeydown = (e) => { if (e.key === "Escape") shut(); };
   const panel = make("div", "card report-panel"), buttons = make("div", "chips");

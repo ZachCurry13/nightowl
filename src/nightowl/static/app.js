@@ -1,5 +1,6 @@
 import { barChart, lineChart, stripChart } from "./charts.js";
 import { attachEstimate, nightChart } from "./nightchart.js";
+import { nightTiles } from "./nightcards.js";
 import { marksCard } from "./markscard.js";
 import { $, api } from "./api.js";
 import { hm, num, skinF, setSkinUnit } from "./format.js";
@@ -80,15 +81,7 @@ async function loadNight(date) {
   $("#night-sheet").replaceChildren();
   showCompare(nightDate);
   showNotes(nightDate);
-  const sum = $("#night-summary"), m = data.summary;
-  sum.replaceChildren();
-  tile(sum, "Time asleep", hm(m.asleep_min));
-  tile(sum, "Average heart rate", num(m.avg_hr), "bpm", "heart");
-  tile(sum, "Average oxygen", num(m.avg_ox), "%", "oxygen");
-  tile(sum, "Lowest oxygen", num(m.min_ox), "%", "oxygen");
-  const skins = data.series.map((p) => skinF(p.skin)).filter((v) => v != null);
-  if (skins.length) tile(sum, "Skin temperature", `${num(Math.min(...skins), 1)}–${num(Math.max(...skins), 1)}`, "°F");
-  tile(sum, "Readings", String(m.readings));
+  nightTiles($("#night-summary"), data);
 }
 
 const POS_COLORS = { back: "--sleep-light", side: "--sleep-deep", tummy: "--warning", off: "--sleep-awake", unsure: "--sleep-awake" };
@@ -97,7 +90,7 @@ function nightExtras(data) {
   lineChart($("#chart-move"), s.map((p) => ({ t: p.t, v: p.movement })), "--movement", (v) => v.toFixed(0));
   lineChart($("#chart-skin"), s.map((p) => ({ t: p.t, v: skinF(p.skin) })), "--line-skin", (v) => v.toFixed(1), "°F");
   const labeled = Object.keys(data.bp_labels).length > 0;
-  $("#pos-note").textContent = labeled ? "from the labels on the Device page" : "label codes on the Device page to see this";
+  $("#pos-note").textContent = labeled ? "from the labels in Settings, Device" : "label the codes in Settings, Device to see this";
   stripChart($("#chart-pos"), labeled ? s : [], (p) => POS_COLORS[data.bp_labels[String(p.bp)]]);
 }
 

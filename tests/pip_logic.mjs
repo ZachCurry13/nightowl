@@ -30,7 +30,7 @@ assert.ok(calls.some((c) => c[0] === "strokeRect"), "red frame for crying");
 // The meter's lights and the crying face.
 const load = async (f) => import("data:text/javascript;base64," + Buffer.from(fs.readFileSync(new URL("../src/nightowl/static/" + f, import.meta.url), "utf8")).toString("base64"));
 const { lights, faceShown } = await load("meterlogic.js");
-assert.deepEqual([null, -90, -52, -45, -36, -28, -10].map(lights), [0, 0, 1, 1, 3, 4, 5]);
+assert.deepEqual([null, -90, -45, -44, -36, -28, -10].map(lights), [0, 1, 1, 2, 3, 4, 5]);   // one light: listening and quiet; none: no sound to measure
 const lv = { on: true, cry_on: true, cry: 0.7, cry_age: 5, threshold: 50 };
 assert.equal(faceShown(lv), true);
 for (const bad of [{ ...lv, cry: 0.4 }, { ...lv, cry_age: 31 }, { ...lv, cry_on: false }, { ...lv, on: false }, { ...lv, cry: null }, null]) assert.equal(faceShown(bad), false);
@@ -39,4 +39,12 @@ calls.length = 0;   // lights and a face on the picture
 paint(ctx, null, { z: 1, x: 0.5, y: 0.5 }, { ...info, lights: 3, colors: ["#0f0", "#0f0", "#ff0", "#ff0", "#f00"], face: true });
 assert.equal(calls.filter((c) => c[0] === "fillRect").length, 8, "the black backdrop, two gradient bars and five lights");
 assert.ok(calls.some((c) => c[0] === "ellipse"), "face mouth drawn");
+calls.length = 0;   // a picture that is not live is dimmed and says so; one that failed to load is not drawn (that would stop the rest)
+paint(ctx, { naturalWidth: 1280, naturalHeight: 720 }, { z: 1, x: 0.5, y: 0.5 }, { ...info, old: "Not live: this picture is 42 s old" });
+assert.ok(texts().includes("Not live: this picture is 42 s old"));
+const drawn = calls.findIndex((c) => c[0] === "drawImage");
+assert.deepEqual(calls[drawn - 1], ["set globalAlpha", .35]);
+calls.length = 0;
+paint(ctx, { naturalWidth: 0, naturalHeight: 0 }, { z: 1, x: 0.5, y: 0.5 }, info);
+assert.ok(!calls.some((c) => c[0] === "drawImage") && texts().length > 0);
 console.log("ok");

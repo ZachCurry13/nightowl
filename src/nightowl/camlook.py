@@ -16,10 +16,20 @@ WORDS = {"back": "back", "face up": "back", "face-up": "back", "supine": "back",
 
 
 def word(text: str) -> str:
-    """The earliest position word in the answer, or 'unclear'."""
-    low = text.lower()
-    hits = [(low.index(k), v) for k, v in WORDS.items() if k in low]
+    """The earliest position word in the answer, or 'unclear'. Whole words only: "inside the crib" says nothing about a side."""
+    hits = [(m.start(), v) for k, v in WORDS.items() if (m := re.search(rf"\b{k}\b", text.lower()))]
     return min(hits)[1] if hits else "unclear"
+
+
+def why(err: Exception, model: str) -> str:
+    """What went wrong with the AI server, in plain words."""
+    if isinstance(err, TimeoutError):
+        return "the AI server took too long to answer."
+    if isinstance(err, LookupError):
+        return f'the model "{model}" is not installed on the AI server.'
+    if isinstance(err, json.JSONDecodeError):
+        return "the AI server sent an answer that could not be read."
+    return f"{err}." if isinstance(err, (RuntimeError, ValueError)) else "the AI server could not be reached."
 
 
 async def ask(url: str, model: str, jpeg: bytes, prompt: str, words: int = 12) -> str:
@@ -28,8 +38,10 @@ async def ask(url: str, model: str, jpeg: bytes, prompt: str, words: int = 12) -
     body = {"model": model, "prompt": prompt, "images": [base64.b64encode(jpeg).decode()], "stream": False, "keep_alive": "2m", "options": {"num_predict": words}}
     async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=120)) as s, s.post(url + "/api/generate", json=body) as r:
         raw = await read_limited(r.content, LIMIT)
+        if r.status == 404:   # Ollama's answer for a model it does not have
+            raise LookupError(model)
         if r.status != 200:
-            raise RuntimeError(f"The AI server answered {r.status}")
+            raise RuntimeError(f"the AI server answered {r.status}")
     return str(json.loads(raw).get("response", ""))
 
 
@@ -46,18 +58,18 @@ def yesno(text: str) -> str:
 
 def blanket(text: str) -> str:
     low = text.lower()
-    if any(k in low for k in ("face", "head")):
-        return "over his face or head"
+    if re.search(r"\b(face|head)\b", re.sub(r"\bnot\b[^,.;]*", "", low)):   # "not over the face" is not a covered face
+        return "over the face or head"
     if any(k in low for k in ("off", "none", "no blanket", "not covered", "uncovered")):
-        return "off him"
+        return "off the baby"
     if any(k in low for k in ("chest", "up to", "covering", "covered", "tucked", "body")):
-        return "covering him"
+        return "covering the baby"
     return "unclear"
 
 
 BABY = "This is a baby monitor picture of a crib. Is there a baby in the crib? Answer yes or no."
 FACE = "This is a baby monitor picture of a crib with a baby. Is the baby's face covered by a blanket or anything else? Answer yes or no."
-COVER = "This is a baby monitor picture of a crib with a baby. Where is the blanket? Answer in a few words: over his face, covering his body, or off him."
+COVER = "This is a baby monitor picture of a crib with a baby. Where is the blanket? Answer in a few words: over the face, covering the body, or off the baby."
 OTHER = "This is a baby monitor picture of a crib. Is there anything else lying in the crib besides the baby and a blanket, such as a toy? Answer yes or no."
 
 

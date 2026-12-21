@@ -1,5 +1,5 @@
-"""Sleep and feeding rhythm: when he usually falls asleep and when he usually wakes in the night.
-A wake-up is a stretch of at least WAKE_MIN minutes between two sleep stretches where the sock was reading and he was not asleep.
+"""Sleep and feeding rhythm: when the baby usually falls asleep and wakes in the night.
+A wake-up is a stretch of at least WAKE_MIN minutes between two sleep stretches where the sock was reading and not showing sleep.
 It is a guess from the sock's own awake/asleep reading; compare it with the nights you remember."""
 import datetime as dt
 import statistics
@@ -46,8 +46,8 @@ def _clusters(times: list[tuple[int, int]], nights: int) -> list[dict]:
 def summary(db, today: dt.date, tz) -> dict:
     nights = []
     for i in range(DAYS):
-        start, end = stats.night_window(today - dt.timedelta(days=i), tz)
-        rows = db.between(start, end)
+        day = today - dt.timedelta(days=i)
+        start, rows = stats.night_window(day, tz)[0], stats.night_rows(db, day, tz)
         if stats.covered_minutes(rows) < MIN_COVERED:
             continue
         runs = stats.sleep_runs(rows)

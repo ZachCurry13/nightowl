@@ -2,9 +2,11 @@ import { saved } from "./store.js";
 
 export const $ = (s) => document.querySelector(s);
 
-export async function api(path, body) {
+// ms: give up after this long (for things asked again and again, where a late answer is worse than none).
+export async function api(path, body, ms) {
   const opts = body === undefined ? { cache: "no-store" }
     : { method: "POST", headers: { "Content-Type": "application/json", "X-NightOwl": "1" }, body: JSON.stringify(body) };
+  if (ms && AbortSignal.timeout) opts.signal = AbortSignal.timeout(ms);
   const r = await fetch(path, opts);
   if (r.status === 401) { saved.clear(); location.replace("/login"); throw new Error("signed out"); }
   if (!r.ok) {
