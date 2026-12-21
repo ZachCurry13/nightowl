@@ -34,7 +34,7 @@ export async function openPip() {
   let status = null, statusAt = 0, level = null, n = 0;
   const draw = () => paint(ctx, img, view, pipInfo({ cam: feed.cam, picture: feed.state(), status, statusAt, level, items: loadFull().items, colors }));
   const look = () => api("/api/camera", undefined, 8000).then(feed.next).catch(() => {});
-  const read = () => api("/api/status", undefined, 8000).then((s) => { status = s; statusAt = Date.now(); }).catch(() => {});
+  const read = () => api("/api/status", undefined, 15000).then((s) => { status = s; statusAt = Date.now(); }).catch(() => {});
   const ask = levelAsker((l) => { level = l; });
   const tick = () => {   // drawing every second keeps the video moving and the ages counting
     if (n % 5 === 0) look();

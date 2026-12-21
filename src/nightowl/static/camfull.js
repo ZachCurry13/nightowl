@@ -40,7 +40,7 @@ export function openFull() {
   }
 
   const look = () => api("/api/camera", undefined, 8000).then(feed.next).catch(() => {}).then(draw);
-  const read = () => api("/api/status", undefined, 8000).then((s) => { status = s; statusAt = Date.now(); }).catch(() => {}).then(draw);
+  const read = () => api("/api/status", undefined, 15000).then((s) => { status = s; statusAt = Date.now(); }).catch(() => {}).then(draw);
   const keepOn = () => navigator.wakeLock?.request("screen").then((l) => { open ? (lock = l) : l.release(); }).catch(() => {});   // keep the screen on while it is open
   function controls(on) {
     bar.classList.toggle("on", on);

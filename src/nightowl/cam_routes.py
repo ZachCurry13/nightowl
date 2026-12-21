@@ -148,6 +148,7 @@ async def positions(request):
 
 LISTEN_MAX = 30 * 60    # seconds one listener may stay on before it must press Listen again
 LISTENERS = 2           # at most this many at once (each is one ffmpeg process)
+SEND_S = 15             # a phone that takes nothing for this long is gone, so its place is free again
 
 
 async def sound(request):
@@ -171,7 +172,7 @@ async def sound(request):
             chunk = await asyncio.wait_for(p.stdout.read(4096), 15)
             if not chunk:
                 break
-            await resp.write(chunk)
+            await asyncio.wait_for(resp.write(chunk), SEND_S)
         return resp
     except (asyncio.TimeoutError, ConnectionResetError):
         return web.Response(status=204)
