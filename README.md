@@ -11,8 +11,8 @@ SQLite file, and shows live values, each night, and trends over days and weeks.
 - **Not a medical device and not a replacement for the Owlet app's alarms.** Alerts are only recorded and shown.
 - Built for a trusted home network. The app itself speaks plain http, so never open its port to the internet directly.
   For access from outside, use a VPN, or an https reverse proxy or tunnel in front of it (see **Security** below).
-- Status of testing: it has run on one TrueNAS SCALE system and recorded real nights from one sock. The numbers have not been
-  compared with medical equipment. Other hosts have not been tried. The Docker image is built by GitHub Actions, and each build is
+- Status of testing: it has been run on TrueNAS SCALE with real nights from one sock. The numbers have not been
+  compared with medical equipment, and other hosts have not been tried. The Docker image is built by GitHub Actions, and each build is
   started once and has to answer before it is published.
   The sock also sends a `bp` value (maybe body position). It is saved, and you can label its
   codes yourself in Settings, Device, but its meaning is unverified.
