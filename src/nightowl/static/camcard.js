@@ -3,6 +3,7 @@ import { zoomable } from "./camview.js";
 import { button, fail, row } from "./camsetup.js";
 import { soundControl } from "./camsound.js";
 import { openFull } from "./camfull.js";
+import { openPip, pipSupported } from "./campip.js";
 
 // Camera card on Live: just the picture, zoom, Listen and Pause. Setup and every switch are in Settings, Camera.
 const picture = () => { const i = make("img", ""); i.alt = "Camera picture"; i.style.cssText = "width:100%;max-height:60vh;object-fit:contain;border-radius:12px;margin-top:8px"; i.src = `/api/camera/picture?t=${Date.now()}`; i.onerror = () => { i.alt = "No picture right now"; }; return i; };
@@ -38,7 +39,7 @@ export function camCard(openSettings) {
     const img = picture(), view = zoomable(img);
     const last = Object.entries(d.last).filter(([, v]) => v).map(([k, v]) => `${{ motion: "movement", sound: "loud sound", cry: "crying", pose: "position" }[k]} at ${clockTime(v.ts)}${k === "pose" ? `: ${v.value}` : ""}`);
     topLine(last.length ? `Camera: ${last.join("; ")}` : "");
-    show(view, make("p", "sub", last.length ? `Latest: ${last.join("; ")}.` : "Nothing noticed yet."), row(button("Pause", () => setPaused(true)), ...(d.rtsp ? [sound.button] : []), button("Full screen", () => openFull(d))));
+    show(view, make("p", "sub", last.length ? `Latest: ${last.join("; ")}.` : "Nothing noticed yet."), row(button("Pause", () => setPaused(true)), ...(d.rtsp ? [sound.button] : []), button("Full screen", () => openFull(d)), ...(pipSupported() ? [button("Float over apps", () => openPip().catch(fail))] : [])));
     poll(d, img);
   }
 

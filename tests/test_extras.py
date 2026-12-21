@@ -259,6 +259,13 @@ class ServiceWorkerBehaviorTests(unittest.TestCase):
         self.assertEqual((out.returncode, out.stdout.strip()), (0, "ok"), out.stderr)
 
 
+class PipLogicTests(unittest.TestCase):
+    @unittest.skipUnless(shutil.which("node"), "needs node")
+    def test_floating_window_drawing_with_a_fake_canvas(self):
+        out = subprocess.run(["node", os.path.join(os.path.dirname(__file__), "pip_logic.mjs")], capture_output=True, text=True, timeout=60)
+        self.assertEqual((out.returncode, out.stdout.strip()), (0, "ok"), out.stderr)
+
+
 class SettingsLayoutTests(unittest.TestCase):
     def test_settings_pieces_are_wired(self):
         base = os.path.join(os.path.dirname(__file__), "..", "src", "nightowl", "static")

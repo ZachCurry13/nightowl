@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.37.1. Read this first when picking the project up.
+State as of release 0.38.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Device), share links,
@@ -20,6 +20,10 @@ session login, result cache, phone saved copy, problem reports (copy-to-paste), 
 
 ## After 0.29.0 (docs only, no release, no version change)
 - `docs/local-access-split-dns.md`: how to make one web address go straight to the NAS at home and through Cloudflare away from home (router DNS record plus a reverse proxy with a certificate), and the VPN alternative. Written from general knowledge, not tried on a real network; menu names are pointers only. Auto-switching to a secure local name inside NightOwl is not built.
+
+## 0.38.0 adds
+- Float over apps (`campip.js`, `pipdraw.js`, button in `camcard.js`): picture-in-picture for a phone. Browsers only float a `<video>`, so the picture and vitals are drawn on a hidden 640x360 canvas every second (`pipdraw.paint`), `captureStream(5)` feeds a muted video, and `requestPictureInPicture()` floats it. The picture is re-fetched every 5 s and status every 15 s; it uses the saved zoom and the Full screen item choices. Red frame for two minutes after a `cry` note. The button is hidden when `document.pictureInPictureEnabled`, `captureStream` or `requestPictureInPicture` is missing. Drawing is tested by `tests/pip_logic.mjs` (fake canvas, run from `test_extras.py`).
+- NOT verified: the floating window itself. The browser pane has no picture-in-picture (the button correctly stayed hidden), so nothing was floated; only the canvas drawing was checked. Unknown on a real phone: whether Android Chrome keeps updating the canvas while the page is in the background (timers may be slowed or frozen), whether iPhone Safari accepts a canvas stream in picture-in-picture, and whether the window can be resized. No sound in the window; crying is meant to come through the 0.37.0 notification. A real-video version (Option B, ffmpeg turning the stream into video) is planned for the local network only, not built.
 
 ## 0.37.1 adds
 - Live camera card (`camview.js`): the picture frame was `touch-action:none`, so on a phone a scroll that started on the picture never reached the page. On touch screens (`pointer: coarse`) it is now `pan-y` and dragging the zoomed picture needs the Move picture button (`none` while on); mouse use is unchanged. Checked only with the browser pane's phone emulation, not by finger on a real phone.
