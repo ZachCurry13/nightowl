@@ -122,7 +122,7 @@ def make_app(cfg, db, status_obj, started: float = 0.0) -> web.Application:
     app[PULLER] = Puller()
     app[CFG], app[DBK], app[STATUS], app[STARTED] = cfg, db, status_obj, started
     sound_routes.install(app, cfg, db)
-    cam_routes.install(app, db)
+    cam_routes.install(app, db, cfg.ollama_url)
     app.add_routes([
         web.get("/", index), web.get("/api/status", status),
         web.get("/api/night", night), web.get("/api/trends", trends),

@@ -13,12 +13,16 @@ NONE_FOUND = "Nothing found on its own. Type the camera's address instead (its I
 
 
 def _view(db, w: Watcher) -> dict:
-    c = camera.get(db)
-    return {"on": c["on"] == "1", "host": c["host"], "user": c["user"], "has_pass": bool(c["pass"]), "snap": bool(c["snap"]), "rtsp": bool(c["rtsp"]),
-            "motion": c["motion"] == "1", "sens": camsense.level(c["sens"]), "look_more": c["look_more"] == "1", "gap": camsense.gap(c["gap"]), "area": camsense.clean_area(c["area"]), "onvif": c["onvif"] == "1", "small": c["stream"] == "small", "can_small": bool(c["rtsp"]), "motion_source": w.motion_source, "motion_error": w.motion_error, "ai": c["ai"] == "1", "paused": c["paused"] == "1", "charger_pause": c["charger_pause"] == "1", "reason": w.reason, "ai_model": c["ai_model"], "hook": c["hook"], "has_hook_key": bool(c["hook_key"]), "ffmpeg": bool(camera.FFMPEG), "error": w.error,
-            "has_picture": w.fresh() is not None, "ai_server": bool(db.get_meta("ai_url")),
-            "meter": c["meter"] == "1", "cry": c["cry"] == "1", "cry_push": c["cry_push"] == "1", "cry_thr": camcry.threshold(c), "cry_ok": cry.available(), "cry_last": w.cry_last,
-            "last": {k: camevents.last(db, k) for k in camevents.KINDS}}
+    """What the page needs to know. The password, the webhook key and the picture itself are never in it."""
+    c, now, seen = camera.get(db), time.time(), w.fresh() is not None
+    flags = {k: c[k] == "1" for k in ("on", "motion", "onvif", "look_more", "ai", "paused", "charger_pause", "meter", "cry", "cry_push")}
+    return {**flags, "host": c["host"], "user": c["user"], "has_pass": bool(c["pass"]), "snap": bool(c["snap"]), "rtsp": bool(c["rtsp"]), "ffmpeg": bool(camera.FFMPEG),
+            "small": c["stream"] == "small", "can_small": bool(c["rtsp"]),
+            "has_picture": seen, "picture_age": round(now - w.ts) if seen else None, "reason": w.reason,
+            "error": "" if seen else w.error, "trouble": list(w.trouble.values()),   # one missed picture is not a problem yet; a fault in an extra never hides the picture
+            "sens": camsense.level(c["sens"]), "gap": camsense.gap(c["gap"]), "area": camsense.clean_area(c["area"]), "motion_source": w.motion_source, "motion_error": w.motion_error,
+            "ai_model": c["ai_model"], "ai_server": bool(w.ai()), "hook": c["hook"], "has_hook_key": bool(c["hook_key"]),
+            "cry_thr": camcry.threshold(c), "cry_ok": cry.available(), "cry_last": w.cry_last, "last": camevents.latest(db, now)}
 
 
 async def state(request):
@@ -45,7 +49,8 @@ async def connect(request):
         raise web.HTTPBadRequest(text=found["error"])
     # A picture came back, so the camera is added and switched on at once; the card then shows the live picture, with Remove camera if it is the wrong one.
     await asyncio.to_thread(camera.save, db, on="1", host=host, user=c["user"], **{"pass": c["pass"]}, snap=found["snap"], rtsp=found["rtsp"], rtsp_port=found["rtsp_port"], rtsp_transport=found["rtsp_transport"], rtsp_small=found["rtsp_small"], stream="")
-    w.jpeg, w.ts, w.error, w._sub = found["jpeg"], time.time(), "", ""
+    w.forget()
+    w.jpeg, w.ts = found["jpeg"], time.time()
     return web.json_response({"ok": True, "sound": bool(found["rtsp"])})
 
 
@@ -87,22 +92,25 @@ async def settings(request):
     if "gap" in body:
         out["gap"] = str(camsense.gap(body["gap"]))
     if "cry_thr" in body:
-        out["cry_thr"] = str(min(95, max(10, int(body["cry_thr"] or 50))))
+        out["cry_thr"] = str(camcry.threshold(body))
     if "area" in body:
         out["area"] = camsense.clean_area(body["area"])
     if "hook_key" in body:
         out["hook_key"] = str(body["hook_key"] or "")[:200]
     await asyncio.to_thread(camera.save, db, **out)
+    w = request.app[CAM]
+    if "small" in body or body.get("meter") is False:
+        w.meter.stop()   # its connection is to the other stream, or no longer wanted
     if "paused" in body or "charger_pause" in body:
-        await request.app[CAM].tick()   # so the card shows the new state at once
-    return web.json_response(await asyncio.to_thread(_view, db, request.app[CAM]))
+        await w.awake(await asyncio.to_thread(camera.get, db), time.time())   # so the card shows the new state at once
+    return web.json_response(await asyncio.to_thread(_view, db, w))
 
 
 async def remove(request):
     require_admin(request)
     db, w = db_of(request), request.app[CAM]
-    await asyncio.to_thread(camera.save, db, on="0", host="", user="", snap="", rtsp="", rtsp_port="", rtsp_transport="", rtsp_small="", stream="", **{"pass": ""})
-    w.jpeg, w._sub = None, ""
+    await asyncio.to_thread(camera.save, db, on="0", host="", user="", snap="", rtsp="", rtsp_port="", rtsp_transport="", rtsp_small="", stream="", area="", paused="0", **{"pass": ""})   # the zoomed-in area belongs to this camera's picture
+    w.forget()
     return web.json_response({"ok": True})
 
 
@@ -110,7 +118,7 @@ async def picturecheck(request):
     """The Picture check test: the picture the camera shows now goes to the AI server on your own network and the answers come back. Nothing is saved."""
     require_admin(request)
     db, w = db_of(request), request.app[CAM]
-    c, url = await asyncio.to_thread(camera.get, db), await asyncio.to_thread(db.get_meta, "ai_url")
+    c, url = await asyncio.to_thread(camera.get, db), await asyncio.to_thread(w.ai)
     if not url:
         raise web.HTTPBadRequest(text="No AI server is chosen yet (Insights, AI).")
     jpeg = await w.for_viewer()
@@ -120,7 +128,7 @@ async def picturecheck(request):
     try:
         answers = await camlook.describe(url, c["ai_model"], jpeg, c["look_more"] == "1")
     except Exception as err:  # noqa: BLE001
-        raise web.HTTPBadRequest(text=f"The AI server could not answer ({str(err) or type(err).__name__}). Check that its model can read pictures.") from None
+        raise web.HTTPBadRequest(text=f"The check did not work: {camlook.why(err, c['ai_model'])}") from None
     return web.json_response({"answers": answers, "model": c["ai_model"], "seconds": round(time.time() - started, 1)})
 
 
@@ -152,10 +160,12 @@ async def sound(request):
     w.listeners += 1
     p = None
     try:
-        p = await asyncio.create_subprocess_exec(camera.FFMPEG, "-nostdin", "-loglevel", "error", *camera.sound_args(c),
-                                                 stdout=asyncio.subprocess.PIPE, stderr=asyncio.subprocess.DEVNULL)
+        p, first = await camera.sound_stream(c, camera.MP3, 1)
+        if p is None:
+            raise web.HTTPNotFound(text="The camera sent no sound.")
         resp = web.StreamResponse(headers={"Content-Type": "audio/mpeg", "Cache-Control": "no-store"})
         await resp.prepare(request)
+        await resp.write(first)
         end = time.monotonic() + LISTEN_MAX
         while time.monotonic() < end and not w.reason:
             chunk = await asyncio.wait_for(p.stdout.read(4096), 15)
@@ -167,9 +177,7 @@ async def sound(request):
         return web.Response(status=204)
     finally:
         w.listeners -= 1
-        if p and p.returncode is None:
-            p.kill()
-            await p.wait()
+        await camera.stop(p)
 
 
 async def picture(request):
@@ -183,5 +191,5 @@ ROUTES = [web.get("/api/camera", state), web.post("/api/camera/find", find), web
           web.post("/api/camera/settings", settings), web.post("/api/camera/crytest", camcry.crytest), web.get("/api/camera/level", camaudio.level), web.post("/api/camera/remove", remove), web.get("/api/camera/picture", picture), web.get("/api/camera/positions", positions), web.get("/api/camera/motiontest", motiontest), web.post("/api/camera/picturecheck", picturecheck), web.get("/api/camera/sound", sound)]
 
 
-def install(app: web.Application, db) -> None:
-    app[CAM] = Watcher(db)   # app.js start sets .notify once the nudger exists
+def install(app: web.Application, db, ai_url: str = "") -> None:
+    app[CAM] = Watcher(db, ai_url)   # __main__ sets .notify once the nudger exists

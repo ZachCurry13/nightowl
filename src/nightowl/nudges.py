@@ -14,7 +14,8 @@ log = logging.getLogger("nightowl")
 REPEAT_S = 6 * 3600       # the same nudge is not repeated sooner than this
 SILENT_MIN = 30           # minutes without a reading before "no readings"
 BATTERY_LOW = 20
-URGENT = {"login", "silent", "sock_off", "skin_warm"}   # still sent during quiet hours
+URGENT = {"login", "silent", "sock_off", "skin_warm", "cry"}   # still sent during quiet hours, and wake a phone that is lying idle
+SHORT_LIVED = {"cry": 600}   # seconds after which an undelivered message is dropped, because it would only mislead; an hour for the others
 
 
 def clean_url(text) -> str:
@@ -43,8 +44,9 @@ def due(latest: dict | None, now: float, silent_min: int = SILENT_MIN, battery_l
     return out
 
 
-async def send(url: str, message: str) -> None:
-    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as s, s.post(url, data=message.encode(), headers={"Title": "NightOwl"}) as r:
+async def send(url: str, message: str, urgent: bool = False) -> None:
+    headers = {"Title": "NightOwl", **({"Priority": "high"} if urgent else {})}   # the names ntfy uses; other services ignore them
+    async with aiohttp.ClientSession(timeout=aiohttp.ClientTimeout(total=10)) as s, s.post(url, data=message.encode(), headers=headers) as r:
         await r.content.read(1024)
         if r.status >= 300:
             raise ValueError(f"The push service answered {r.status}")
@@ -102,22 +104,22 @@ class Nudger:
     async def notify(self, kind: str, message: str, alert: bool = False) -> None:
         """Bell first, then the push address and phones; an alert is also an event for other apps."""
         await asyncio.to_thread(self.db.run, "INSERT INTO notices (ts, kind, text) VALUES (?, ?, ?)", (int(self.now()), kind, message))
-        await self._deliver(message)
+        await self._deliver(kind, message)
         if alert:
             from . import events   # late: events imports this module
             await events.fire(self.db, "alert", {"kind": kind})
 
-    async def _deliver(self, message: str) -> None:
+    async def _deliver(self, kind: str, message: str) -> None:
         """The bell already has it; also try the push address and every phone. One failing never blocks the others."""
-        url = self.db.get_meta("nudge_url")
+        url, urgent = self.db.get_meta("nudge_url"), kind in URGENT
         if url:
             try:
-                await send(url, message)
+                await send(url, message, urgent)
             except (aiohttp.ClientError, ValueError, TimeoutError) as err:
                 log.warning("nudge not sent to the push address: %s", type(err).__name__)
         if self.push_key:
             from .push_send import push_all
-            await push_all(self.push_key(), self.db, {"title": "NightOwl", "body": message})
+            await push_all(self.push_key(), self.db, {"title": "NightOwl", "body": message, "tag": kind}, urgent, SHORT_LIVED.get(kind, 3600))   # tag: a newer message replaces only its own kind
 
     async def run(self) -> None:
         while True:

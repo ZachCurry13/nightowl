@@ -7,7 +7,8 @@ const kept = (u) => u.origin === location.origin && (u.pathname.startsWith(`/sta
 self.addEventListener("push", (event) => {
   let m = { title: "NightOwl", body: "" };
   try { m = { ...m, ...event.data.json() }; } catch { /* show the default */ }
-  event.waitUntil(self.registration.showNotification(String(m.title).slice(0, 80), { body: String(m.body).slice(0, 200), icon: "/static/icon-192.png", tag: "nightowl" }));
+  // One notification per kind of message. renotify: without it a second one takes the first one's place without a sound or a buzz.
+  event.waitUntil(self.registration.showNotification(String(m.title).slice(0, 80), { body: String(m.body).slice(0, 200), icon: "/static/icon-192.png", tag: `nightowl-${String(m.tag || "note").slice(0, 20)}`, renotify: true }));
 });
 self.addEventListener("notificationclick", (event) => {
   event.notification.close();

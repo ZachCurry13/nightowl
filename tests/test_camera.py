@@ -44,9 +44,6 @@ class CameraTests(unittest.IsolatedAsyncioTestCase):
         url = camera.rtsp_url({"user": "a@b", "pass": "p/w:1", "host": "192.168.1.30", "rtsp": "/ch0"})
         self.assertEqual(url, "rtsp://a%40b:p%2Fw%3A1@192.168.1.30:554/ch0")
 
-    def test_change_is_the_average_difference(self):
-        self.assertEqual(camera.change(bytes([0] * 4), bytes([0, 0, 8, 8])), 4)
-
     def test_discovery_reply_gives_a_local_address_and_name(self):
         reply = b"<d:XAddrs>http://192.168.1.30:80/onvif/device_service</d:XAddrs><d:Scopes>onvif://www.onvif.org/name/Nursery_Cam</d:Scopes>"
         self.assertEqual(camdiscover.parse(reply), {"host": "192.168.1.30", "name": "Nursery Cam"})
@@ -167,7 +164,7 @@ class PauseTests(unittest.IsolatedAsyncioTestCase):
             return JPEG
 
         async def events_work(c, now):
-            return True
+            w.events_ok = True
 
         async def no_compare(jpeg, now, c, note=True):
             pass
@@ -200,7 +197,8 @@ class PositionTests(unittest.IsolatedAsyncioTestCase):
 
     def test_the_answer_is_cut_down_to_one_word(self):
         from nightowl import camlook
-        for said, want in (("Back.", "back"), ("The baby is lying face down", "stomach"), ("on his side, face up", "side"), ("There is no baby", "empty"), ("a teddy bear", "unclear"), ("", "unclear")):
+        for said, want in (("Back.", "back"), ("The baby is lying face down", "stomach"), ("on his side, face up", "side"), ("There is no baby", "empty"), ("a teddy bear", "unclear"), ("", "unclear"),
+                           ("The baby is inside the crib, lying on its back", "back"), ("A dark background", "unclear")):   # "inside" is not a side, "background" is not a back
             self.assertEqual(camlook.word(said), want, said)
 
     def test_camera_word_is_lined_up_with_the_nearest_sock_code(self):
@@ -270,7 +268,7 @@ class SoundTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_sound_is_an_mp3_stream_and_the_listener_limit_holds(self):
         camera.save(self.db, on="1", host="127.0.0.1:1", rtsp="/live")
-        with mock.patch.object(camera, "sound_input", lambda c: ["-f", "lavfi", "-i", "sine=frequency=440:duration=2"]):
+        with mock.patch.object(camera, "sound_input", lambda c, everything=False: ["-f", "lavfi", "-i", "sine=frequency=440:duration=2"]):
             status, body, kind = await self.get()
             self.assertEqual((status, kind), (200, "audio/mpeg"))
             self.assertTrue(body[:3] == b"ID3" or body[:1] == b"\xff", body[:4])
@@ -502,8 +500,8 @@ class DescribeTests(unittest.IsolatedAsyncioTestCase):
     def test_answers_are_cut_down_to_a_few_plain_words(self):
         from nightowl import camlook
         self.assertEqual([camlook.yesno(t) for t in ("Yes.", "No, there is not", "I am not sure", "Yes, a baby; no toys")], ["yes", "no", "unclear", "yes"])
-        self.assertEqual([camlook.blanket(t) for t in ("over his face", "Covering his body", "It is off him", "tucked up to the chest", "hm")],
-                         ["over his face or head", "covering him", "off him", "covering him", "unclear"])
+        self.assertEqual([camlook.blanket(t) for t in ("over his face", "Covering his body", "It is off him", "tucked up to the chest", "hm", "covering his body, not his face")],
+                         ["over the face or head", "covering the baby", "off the baby", "covering the baby", "unclear", "covering the baby"])
 
     async def test_describe_asks_the_extra_questions_only_when_told_to(self):
         from nightowl import camlook

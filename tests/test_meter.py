@@ -35,8 +35,9 @@ class FakeProc:
 
 class LevelTests(unittest.TestCase):
     def test_levels_of_silence_quiet_and_loud_sound(self):
-        self.assertEqual(camaudio.levels(b""), (-90.0, -90.0))
-        quiet, loud = camaudio.levels(SECOND)[0], camaudio.levels(LOUD)[0]
+        self.assertLess(camaudio.level_db(b""), -90)
+        self.assertLess(camaudio.level_db(bytes(32000)), -90)
+        quiet, loud = camaudio.level_db(SECOND), camaudio.level_db(LOUD)
         self.assertTrue(-35 < quiet < -29, quiet)
         self.assertTrue(-1.5 < loud < 0, loud)
 
@@ -62,7 +63,7 @@ class MeterTests(unittest.IsolatedAsyncioTestCase):
     async def test_a_connection_ends_when_the_camera_stops_and_waits_before_trying_again(self):
         proc, make = await self.run_with([SECOND, LOUD])
         self.assertTrue(make.await_args.args.count("16000") == 1 and "-i" in make.await_args.args)
-        self.assertEqual(self.w.meter.error, "The camera sent no sound.")
+        self.assertEqual(self.w.meter.error, "The camera's sound stopped.")
         self.assertGreater(self.w.meter.retry_at, time.time() + 5)
         self.assertIsNone(self.w.meter.db)
         self.assertEqual([e["kind"] for e in camevents.between(self.db, 0, time.time() + 9)], ["sound"])   # the loud second made one note
@@ -73,10 +74,15 @@ class MeterTests(unittest.IsolatedAsyncioTestCase):
     async def test_the_connection_is_closed_when_nobody_asks_any_more(self):
         proc = FakeProc([SECOND] * 5)
         with mock.patch.object(camaudio.asyncio, "create_subprocess_exec", mock.AsyncMock(return_value=proc)), mock.patch.object(camera, "FFMPEG", "ffmpeg"):
-            self.w.meter.until = time.time() + 0.01
-            await asyncio.sleep(0.05)
+            self.w.meter.until = time.time() - 1
             await self.w.meter._run(self.c)
         self.assertTrue(proc.killed)
+        self.assertEqual((self.w.meter.error, self.w.meter.retry_at), ("", 0.0))   # that is not a failure
+
+    async def test_an_odd_failure_is_not_repeated_every_second(self):
+        with mock.patch.object(camaudio.camera, "sound_stream", mock.AsyncMock(side_effect=ValueError("odd"))):
+            await self.w.meter._run(self.c)                            # ends quietly instead of dying with an unread error
+        self.assertGreater(self.w.meter.retry_at, time.time() + 5)
 
     async def test_every_third_second_is_scored_for_crying_when_it_is_on(self):
         self.db.set_meta("cam_cry", "1")

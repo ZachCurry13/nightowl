@@ -142,7 +142,7 @@ class AsyncTests(unittest.IsolatedAsyncioTestCase):
         self.db.insert_many([{"ts": int(time.time()), "hr": None, "battery": 10, "charging": 0}])
         sent = []
 
-        async def fake_send(url, message):
+        async def fake_send(url, message, urgent=False):
             sent.append((url, message))
         with mock.patch.object(nudges, "send", fake_send):
             n = nudges.Nudger(self.db)
@@ -221,7 +221,7 @@ class WebPushTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await self.client.post("/api/push/subscribe", json=bad, headers=WRITE)).status, 400)
         calls = []
 
-        async def fake(key, s, message):
+        async def fake(key, s, message, urgent, ttl):
             calls.append(message)
             return 410 if len(calls) == 2 else 201
         with mock.patch("nightowl.webpush.send", fake):
@@ -232,6 +232,35 @@ class WebPushTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual((await (await self.client.get("/api/notices")).json())["unseen"], 1)
         await self.client.post("/api/notices/seen", json={}, headers=WRITE)
         self.assertEqual((await (await self.client.get("/api/notices")).json())["unseen"], 0)
+
+    async def test_a_crying_message_wakes_an_idle_phone_and_a_battery_message_waits(self):
+        import json
+        from nightowl import webpush as w
+        key, auth, sub = self.phone()
+        await self.client.post("/api/push/subscribe", json=sub, headers=WRITE)
+        posted = []
+
+        class Session:   # stands in for the browser maker's push service
+            status, content = 201, mock.Mock(read=mock.AsyncMock(return_value=b""))
+
+            def __init__(self, **_):
+                pass
+
+            async def __aenter__(self):
+                return self
+
+            async def __aexit__(self, *_):
+                return False
+
+            def post(self, url, data, headers):
+                posted.append((headers["Urgency"], headers["TTL"], json.loads(w.decrypt(data, key, auth))))
+                return Session()
+        nudger = nudges.Nudger(self.db, push_key=lambda: w.load_or_make_key(self.tmp.name))
+        with mock.patch.object(w.aiohttp, "ClientSession", Session):
+            await nudger.notify("cry", "Crying heard on the camera. Take a look.", True)
+            await nudger.notify("battery", "Sock battery is 9%.")
+        self.assertEqual([(u, t, m["tag"]) for u, t, m in posted], [("high", "600", "cry"), ("normal", "3600", "battery")])
+        self.assertIn("ZachCurry13/nightowl", w.SUBJECT)   # the contact address the push services see must be this project's
 
     async def test_service_worker_is_public_and_nudger_writes_a_bell_notice(self):
         anon = TestClient(TestServer(make_app(Config("me@example.com", "pw", "world", 60, self.tmp.name, UTC, 8080, "u", "p"), self.db, col.Status(), 1.0)))
