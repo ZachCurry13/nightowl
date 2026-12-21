@@ -30,7 +30,7 @@ Screens
 - `metercard.js`: the crying face showed all the time, because an SVG element has no `hidden` property. The attribute is used now.
 - `camstate.js` (`pictureState`, `vitals`, `camNotes`) and `hero.js` (`heroState`, `alertText`, `aged`) hold what the screens say, without page access. A picture older than 20 s says "Not live" and is dimmed; the sock's numbers in Full screen and the floating window keep aging, and say "Can't reach NightOwl". Before, both could stay frozen and look live.
 - `camcard.js` rebuilds only when the kind of screen changes. New notes used to rebuild it, which also stopped Listen. It also stayed on "not available" if the server was away when the page opened.
-- `camsound.js`: one player for the page, restarts by itself, and beeps with a bar on screen when it cannot.
+- `camsound.js`: one player for the page, restarts by itself, and beeps with a bar on screen when it cannot. On the server a phone that takes no sound for 15 s (`cam_routes.SEND_S`) loses its place; one that dropped off the network used to keep one of the two for many minutes.
 - `campip.js` follows the Full screen choices (it ignored most of them) and is driven by a worker (`ticker.js`), because a page in the background has its own timers slowed. `meterlogic.js`: one light is "quiet", none is "no sound", with the reason in words.
 Elsewhere
 - Shared nights and months did not open for signed-out visitors since 0.23.0: `nightchart.js` had started to import private scripts. `markText` moved to `format.js`; a test walks the imports of `share.js`.
