@@ -1,6 +1,6 @@
 // Bedside screen: black background, the items you choose, kept on and drifting a little so no pixel stays lit in one spot.
 import { $, api } from "./api.js";
-import { activeName, COLORS, current, load, save } from "./bedsideprefs.js";
+import { COLORS, current, load, save } from "./bedsideprefs.js";
 import { draw, levelOf } from "./bedsideview.js";
 import { alertText } from "./hero.js";
 import { openSettings } from "./bedsideset.js";

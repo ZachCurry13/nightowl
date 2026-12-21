@@ -31,8 +31,8 @@ Prefer ONVIF, the stream, camera-to-NightOwl webhooks and MQTT over SSH.
 | **Day / night mode** | `/proc/jz/isp/isp-m0` line `ISP Runing Mode` | `Day` | Know when the picture is infrared grayscale, so skip colour-based checks. | READ once, in daylight. |
 | **Infrared light state** | `light ir850 read`, `light ir940 read` | `0` (off) | Same as above. | The model has no white light (`light white` says no pin). |
 | **Wi-Fi signal** | `/proc/net/wireless` | link 63, level 41 | Warn "camera link is weak" before video gets choppy. | Units not confirmed. Slow video was seen earlier. |
-| **Health** | `raptorctl cpu`, `raptorctl memory`, `uptime`; web `json-system-usage.cgi` | video encoder 37% CPU, about 40 MB RAM free | A "camera health" row on the Device tab; an unexpected restart shows as low uptime. | Detection loads a one-core chip. |
-| **Camera version** | ONVIF `GetDeviceInformation`, `/etc/os-release` | build id with a date | Show it on the Device tab; notice a reflash (the login resets). | Build id only. |
+| **Health** | `raptorctl cpu`, `raptorctl memory`, `uptime`; web `json-system-usage.cgi` | video encoder 37% CPU, about 40 MB RAM free | A "camera health" row in Settings, Camera; an unexpected restart shows as low uptime. | Detection loads a one-core chip. |
+| **Camera version** | ONVIF `GetDeviceInformation`, `/etc/os-release` | build id with a date | Show it in Settings, Camera; notice a reflash (the login resets). | Build id only. |
 | **Sound** | stream audio (AAC, 16 kHz) | microphone on | Already used for Listen. A level reading can come from ffmpeg's volume check. | No camera-side sound detection was found. Protect did not play it (unsolved). |
 | **Storage failure** | ONVIF `Device/HardwareFailure/StorageFailure` | topic present | Optional warning if an SD card is used. | SD recording is off. |
 
@@ -59,7 +59,7 @@ time-lapse, sensor info and diagnostics. Time-lapse and SD recording exist, but 
 
 1. Let NightOwl use the camera's motion event (or a webhook) instead of comparing pictures.
 2. Log the exposure numbers each minute, so a night's light curve sits beside the sleep data.
-3. Add Wi-Fi and uptime to the Device tab as a camera health row.
+3. Add Wi-Fi and uptime to Settings, Camera as a camera health row.
 
 ## Not verified
 

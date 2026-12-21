@@ -1,7 +1,6 @@
 """Routes for the local AI setup card: state, find, choose, install, test, and a check on real nights."""
 import asyncio
 import datetime as dt
-import json
 import time
 
 from aiohttp import web

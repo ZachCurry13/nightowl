@@ -1,5 +1,4 @@
 """Poll loop, token file and web server, all with fakes."""
-import asyncio
 import os
 import stat
 import sys

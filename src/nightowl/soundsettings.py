@@ -2,7 +2,7 @@
 import re
 import secrets
 
-from . import noise, recap, soundpack
+from . import noise, recap
 
 DEFAULTS = {"on": "0", "speaker": "", "base": "", "name": "pink", "volume": "30", "minutes": "10", "stop_after": "60", "stop_wake": "0",
             "start_mode": "asleep", "delay": "0", "start_time": "19:30", "win_on": "0", "win_from": "18:00", "win_to": "08:00",

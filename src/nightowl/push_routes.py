@@ -1,6 +1,5 @@
 """Routes for phone notifications (subscribe, unsubscribe, test) and the bell (notices)."""
 import asyncio
-import os
 import time
 
 from aiohttp import web

@@ -6,7 +6,6 @@ import aiohttp
 import logging
 import os
 import time
-from zoneinfo import ZoneInfo
 
 from . import cast, noise, restarts, soundlog, soundpack, soundrules
 from .soundsettings import CUSTOM_TYPES, DEFAULTS, LIMITS, MAX_CUSTOM, clean, get, token  # noqa: F401  (re-exported for the routes and tests)

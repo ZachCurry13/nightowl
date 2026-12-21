@@ -2,7 +2,6 @@
 Messages hold no readings. Home Assistant (webhook trigger), Node-RED and similar tools can act on them.
 Off until an address is saved; each event has its own switch."""
 import asyncio
-import json
 import logging
 import time
 

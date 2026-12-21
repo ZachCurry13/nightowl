@@ -24,7 +24,8 @@ class ModelTests(unittest.TestCase):
     def test_silence_scores_near_zero_and_short_clips_do_not_crash(self):
         self.assertLess(cry.score(PCM), 0.05)
         self.assertLess(cry.score(b"\0\0" * 100), 0.05)
-        self.assertEqual(cry.patches(PCM).shape[1:], (96, 64))
+        self.assertEqual(cry.patches(PCM).shape, (6, 96, 64))   # as many as YAMNet itself makes of three seconds: the end of the clip counts too
+        self.assertEqual(cry.patches(bytes(31200)).shape, (1, 96, 64))
 
     @needs_model
     def test_a_beep_is_not_crying(self):

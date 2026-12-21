@@ -1,4 +1,4 @@
-# Runs the tests and builds the Docker image on every pull request and push to main.
+# Runs the tests, builds the Docker image and starts it once, on every pull request and push to main.
 # It only publishes (to GitHub's container registry) when a version tag like v0.1.0 is pushed
 # or when someone starts it by hand and ticks "publish".
 name: image
@@ -53,6 +53,23 @@ jobs:
           tags: |
             type=semver,pattern={{version}}
             type=ref,event=branch
+      - name: Build the image for a trial run
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          load: true
+          tags: nightowl:trial
+      - name: The image starts, answers, has ffmpeg, and can load the crying model
+        run: |
+          mkdir -p trial/config trial/data
+          docker run -d --name trial --user "$(id -u):$(id -g)" -p 127.0.0.1:8080:8080 -v "$PWD/trial/config:/config" -v "$PWD/trial/data:/data" -e NIGHTOWL_USERNAME=trial -e NIGHTOWL_PASSWORD=only-for-this-trial nightowl:trial
+          for i in $(seq 1 30); do curl -fsS http://127.0.0.1:8080/healthz && break; sleep 1; done
+          curl -fsS http://127.0.0.1:8080/healthz
+          docker exec trial python -c "from nightowl import camera, cry; s = cry.score(bytes(96000)); print('ffmpeg:', camera.FFMPEG, ' crying score of silence:', s); assert camera.FFMPEG and s is not None and s < 0.1"
+          docker logs trial
+          docker stop -t 10 trial && docker rm trial
+      - name: The camera tests pass inside the image, with its own ffmpeg
+        run: docker run --rm -v "$PWD/tests:/app/tests:ro" nightowl:trial python -W ignore -m unittest tests.test_camwatch tests.test_camera tests.test_cry tests.test_meter
       - uses: docker/build-push-action@v6
         with:
           context: .
