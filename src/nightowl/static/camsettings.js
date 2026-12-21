@@ -35,7 +35,7 @@ function fullCard(reload) {
   const change = (fn) => { fn(); saveFull(p); reload(); };
   const small = toggle("Small stats", p.size === "small", "Just one line in a corner (heart rate, oxygen, sleep) so the picture is nearly all you see.", (v) => change(() => { p.size = v ? "small" : "normal"; }));
   const whole = toggle("Fill the screen", p.fit === "fill", "Crops the picture to the screen's shape. On a phone held upright that keeps only a narrow slice of the picture. Off (recommended): the whole picture, with the zoom saved on this device.", (v) => change(() => { p.fit = v ? "fill" : "whole"; }));
-  return fold(plain("Full screen view", help("Open it with Full screen on the Live camera card. Tap the screen for Listen, Stats on/off and Exit. These choices are saved on this device only."),
+  return fold(plain("Full screen view", help("Open it with Full screen on the Live camera card. Tap the screen for Listen, Stats on/off and Exit. The floating window (Float over apps) shows the same things. These choices are saved on this device only."),
     ...ITEMS.map(([k, label]) => toggle(label, p.items[k], "", (v) => change(() => { p.items[k] = v; }))), small, whole), `${on} of ${ITEMS.length} shown${p.size === "small" ? ", small" : ""}`);
 }
 
@@ -48,11 +48,11 @@ function webhookCard(d, reload) {
   return fold(plain("Webhook (UniFi and others)", help("Sends baby_in_crib or crib_empty once two checks in a row agree. Needs the position check turned on. Empty means off."), field("Webhook address", url), field("Webhook key (optional)", key), row(save)), d.hook ? "Set" : "Not set");
 }
 
-// Returns the cards for the tab and the colour of its status dot (null, "good" or "warn").
-export function cameraTab(d, reload) {
-  const set = (o) => api("/api/camera/settings", o).then(reload).catch(fail);
-  const status = !d.host ? "Not set up" : !d.on ? "Not finished" : d.paused ? "Paused" : d.reason === "charger" ? "Paused on the charger" : d.error ? `Problem: ${d.error}` : "On";
-  const dot = !d.on ? null : d.error ? "warn" : "good";
+// Returns the cards for the tab and the color of its status dot (null, "good" or "warn").
+export function cameraTab(d, reload, canNotify = true) {
+  const set = (o) => api("/api/camera/settings", o).then(() => { toast("Saved"); return reload(); }).catch(fail);
+  const status = !d.host ? "Not set up" : !d.on ? "Not finished" : d.paused ? "Paused" : d.reason === "charger" ? "Paused on the charger" : d.error ? `Problem: ${d.error}` : d.trouble.length ? `On. ${d.trouble.join(" ")}` : "On";
+  const dot = !d.on ? null : d.error || d.trouble.length ? "warn" : "good";
   const main = plain("Camera");
   if (!d.on) {
     const box = make("div", ""), flow = setup(box, reload);
@@ -72,8 +72,8 @@ export function cameraTab(d, reload) {
     toggle("Live sound meter and crying face", d.meter, "Five lights that follow the camera's sound, and a face when crying is heard (needs Crying detection). NightOwl listens to the camera only while a page is open on Live, Full screen or the floating window.", (v) => set({ meter: v })),
     toggle("Use the camera's own movement events", d.onvif, "If they do not work, NightOwl compares pictures instead.", (v) => set({ onvif: v })),
     help(d.motion ? (d.motion_source === "camera" ? "Right now: movement comes from the camera's own events." : `Right now: movement is found by comparing pictures${d.onvif ? `, because the camera's events did not work yet${d.motion_error ? ` (${d.motion_error})` : ""}` : ""}.`) : ""), ...movementTuning(d, set)), src));
-  cards.push(fold(cryCard(d, toggle, set, plain), d.cry ? "On" : "Off"));
-  cards.push(fold(plain("Position check (local AI)", toggle("Check his position", d.ai, "Uses your own AI server only. Answers are guesses: compare with what you see.", (v) => set({ ai: v })),
+  cards.push(fold(cryCard(d, toggle, set, plain, canNotify), d.cry ? "On" : "Off"));
+  cards.push(fold(plain("Position check (local AI)", toggle("Check the baby's position", d.ai, "Uses your own AI server only. Answers are guesses: compare with what you see.", (v) => set({ ai: v })),
     help(d.ai && !d.ai_server ? "AI is on but no AI server is chosen yet (Insights, AI)." : d.ai ? `Uses the "${d.ai_model}" model, which must be able to read pictures.` : ""), compareBox(d), ...pictureCheck(d, toggle, set)), d.ai ? "On" : "Off"));
   cards.push(fold(plain("Pause rules", toggle("Pause while the sock is on the charger", d.charger_pause, "Nothing is fetched while the sock is charging; it starts again by itself.", (v) => set({ charger_pause: v }))), d.charger_pause ? "Pause on charger: On" : "Pause on charger: Off"));
   cards.push(fullCard(reload), webhookCard(d, reload));

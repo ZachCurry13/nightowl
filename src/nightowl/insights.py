@@ -12,7 +12,7 @@ def baseline(db, day: dt.date, tz, nights: int = 14, min_samples: int = 30) -> l
     from the previous `nights` nights. Hours with too few samples are left out."""
     by_hour: dict[int, list[float]] = {}
     for i in range(1, nights + 1):
-        for r in db.between(*stats.night_window(day - dt.timedelta(days=i), tz)):
+        for r in stats.night_rows(db, day - dt.timedelta(days=i), tz):
             if r["hr"] is not None and r["sleep"] in stats.ASLEEP:
                 by_hour.setdefault(dt.datetime.fromtimestamp(r["ts"], tz).hour, []).append(r["hr"])
     start, end = stats.night_window(day, tz)
@@ -25,8 +25,8 @@ def baseline(db, day: dt.date, tz, nights: int = 14, min_samples: int = 30) -> l
 
 
 def start_of_sleep_codes(db, today: dt.date, tz, nights: int = 30, minutes: int = 10) -> dict:
-    """Which `bp` codes appear in the first minutes of each night's sleep. He is always
-    put down on his back, so the most common code there is a candidate for "back"."""
+    """Which `bp` codes appear in the first minutes of each night's sleep. A baby that is
+    always put down on the back makes the most common code there a candidate for "back"."""
     counts: dict[int, int] = {}
     used = 0
     for i in range(nights):
@@ -78,7 +78,7 @@ def foot_of(db, night: dt.date, tz=None) -> str:
 
 def code_profile(db, today: dt.date, tz, nights: int = 30, foot: str | None = None) -> dict:
     """Per `bp` code, what the other numbers look like while it is showing: how often a heart rate is present, the average heart
-    rate and movement, and how often he is asleep. Totals only, no readings. Helps tell "on his back" from "off" from "tummy"."""
+    rate and movement, and how often asleep. Totals only, no readings. Helps tell "on the back" from "off" from "tummy"."""
     acc: dict[int, dict] = {}
     for i in range(nights):
         if foot and foot_of(db, today - dt.timedelta(days=i), tz) != foot:
@@ -102,5 +102,5 @@ def code_profile(db, today: dt.date, tz, nights: int = 30, foot: str | None = No
 
 def recent_codes(db, now: float, minutes: int = 90) -> list[list]:
     """The last `minutes` of readings as [unix time, bp code, movement, sleep flag], oldest first. For matching a moment you remember
-    ("on his tummy from 10:50 to 11:10") to the codes shown then. Codes and counts only: no heart rate or oxygen."""
+    ("on the tummy from 10:50 to 11:10") to the codes shown then. Codes and counts only: no heart rate or oxygen."""
     return [[r["ts"], r["bp"], r["movement"], r["sleep"]] for r in db.between(int(now - minutes * 60), int(now) + 1)]

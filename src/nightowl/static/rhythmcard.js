@@ -3,7 +3,7 @@ import { clockOfNight, hm } from "./format.js";
 
 const list = (xs) => (xs.length < 2 ? xs.join("") : `${xs.slice(0, -1).join(", ")} and ${xs.at(-1)}`);
 
-// Trends page: when he usually falls asleep and wakes in the night (the likely feeding times).
+// Trends page: when the baby usually falls asleep and wakes in the night (the likely feeding times).
 export async function rhythmCard() {
   const r = await api("/api/rhythm"), card = make("div", "card");
   card.append(make("h2", "", "Sleep and feeding rhythm"));

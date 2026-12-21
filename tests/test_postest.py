@@ -72,11 +72,11 @@ class PositionTestTests(unittest.TestCase):
     def test_the_same_position_twice_is_compared(self):
         pt.start(self.db, self.st, "right", 120, 1000)
         run = pt.runs(self.db)[-1]
-        for i, name in ((0, "On his back"), (5, "On his back again")):
+        for i, name in ((0, "On the back"), (5, "On his back again")):
             run["steps"][i]["start"] = 1000 + 1000 * i
         pt._save(self.db, [run])
         self.db.insert_many([reading(1050 + 20 * i, 4) for i in range(6)] + [reading(6050 + 20 * i, 4) for i in range(6)])
-        self.assertEqual(pt.analyze(self.db, pt.runs(self.db)[-1])["repeats"], {"On his back": [4, 4]})
+        self.assertEqual(pt.analyze(self.db, pt.runs(self.db)[-1])["repeats"], {"On the back": [4, 4]})
 
 
 class ActivityAndFootTests(unittest.TestCase):

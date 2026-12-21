@@ -1,10 +1,10 @@
-"""Guided position test: he is put in known positions one after another, the sock is polled at the fastest allowed rate, and each step
+"""Guided position test: the baby is put in known positions one after another, the sock is polled at the fastest allowed rate, and each step
 is compared with the position code (bp) and the other fields. Nothing is labeled by this: it only shows what the readings did."""
 import json
 from collections import Counter
 
-STEPS = ("On his back", "On his left side", "On his right side", "On his stomach (held, awake)", "Held upright at 45° on a chest", "On his back again",
-         "On his left side again", "On his right side again")
+STEPS = ("On the back", "On the left side", "On the right side", "On the stomach (held, awake)", "Held upright at 45° on a chest", "On the back again",
+         "On the left side again", "On the right side again")
 HOLDS = (60, 90, 120, 180, 240)   # seconds per step   # 60 is still accepted but the screen offers 90 and up: the sock reports about once a minute
 SETTLE = 45             # seconds at the start of a step that are ignored: the sock took 12 to 70 s to react after a move in the first real test
 MOVE_MAX = 10           # readings with more movement than this are left out (code 1 went with movement, not position)

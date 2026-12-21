@@ -1,4 +1,4 @@
-"""How long he sleeps between wakings: the sleep between his bedtime and wake time, cut at each waking (see liveinfo.WAKING_S)."""
+"""How long the sleep between wakings is: the sleep between bedtime and wake time, cut at each waking (see liveinfo.WAKING_S)."""
 from . import liveinfo, stats
 
 

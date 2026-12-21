@@ -30,7 +30,7 @@ async def review_get(request):
     start = stats.night_window(review.month_days(py, pm)[0], cfg.tz)[0]
     end = stats.night_window(review.month_days(year, month)[-1], cfg.tz)[1]
     text = await asyncio.to_thread(request.app[cache.CACHE].get_json, db, ("review", year, month), start, end,
-                                   lambda: review.month_review(db, year, month, cfg.tz))
+                                   lambda: review.month_review(db, year, month, cfg.tz), db.get_meta("marks_rev") or "")
     return cache.json_response(text)
 
 

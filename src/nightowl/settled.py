@@ -1,6 +1,6 @@
-"""Is he asleep or awake right now, and for how long? Shared by the sound, the events and the MQTT sensor.
+"""Is the baby asleep or awake right now, and for how long? Shared by the sound, the events and the MQTT sensor.
 The sock's own "asleep" flag is not trusted alone: on real data it marked about a quarter of the high-movement readings as asleep, and
-about 20 minutes of one evening when he was awake. So "asleep" here also needs little movement, a heart rate clearly below his own
+about 20 minutes of one evening spent awake. So "asleep" here also needs little movement, a heart rate clearly below the baby's own
 awake level (when there is enough data to know it), fresh steady readings, and the sock off the charger. Doubt counts as not asleep."""
 import statistics
 
@@ -10,14 +10,14 @@ FRESH = 180        # seconds; the newest reading must be this recent
 LOOKBACK = 2400    # seconds of readings to read
 MAX_GAP = 150      # seconds; a longer hole breaks the run (readings come about once a minute)
 MOVE_MAX = 10      # movement above this is not sleep, whatever the sock flag says (calm sleep averages about 0.4 to 2, active play about 45)
-HR_MARGIN = 8      # asleep needs a heart rate at least this far below his awake median
+HR_MARGIN = 8      # asleep needs a heart rate at least this far below the awake median
 AWAKE_WINDOW = 36 * 3600
 MIN_AWAKE_SAMPLES = 30
 _cache: dict = {}
 
 
 def baseline_hr(db, now: float) -> float | None:
-    """His usual awake heart rate: the median of the sock's awake readings over the last day and a half, or None if there are too few."""
+    """The usual awake heart rate: the median of the sock's awake readings over the last day and a half, or None if there are too few."""
     slot = (id(db), int(now) // 600)
     if slot not in _cache:
         rows = db.between(int(now - AWAKE_WINDOW), int(now) + 1)

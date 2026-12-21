@@ -3,18 +3,18 @@ import { field, fold, saveOnChange, toast } from "./fold.js";
 
 const WORDS = { inside: "inside the usual range", below: "below the usual range", above: "above the usual range" };
 
-// Device page: the switch, the birthdate, and (when the server has a local AI set up) the AI switch.
+// Settings, Insights: the switch, the birthdate, and (when the server has a local AI set up) the AI switch.
 export function compareSettingsCard(s, reload) {
   const card = make("div", "card");
-  card.append(make("h2", "", "Compare to typical for his age"),
-    make("p", "sub", "A rough guide, not medical advice. Off by default. Compares last night's sleeping heart rate and oxygen with published usual ranges for his age. A rough guide, not medical advice. The birthdate stays on this server only."));
+  card.append(make("h2", "", "Compare to typical for the age"),
+    make("p", "sub", "A rough guide, not medical advice. Off by default. Compares last night's sleeping heart rate and oxygen with published usual ranges for the age. The birthdate stays on this server only."));
   const on = make("input"); on.type = "checkbox"; on.checked = s.on;
   const date = make("input"); date.type = "date"; date.value = s.birthdate; date.setAttribute("aria-label", "Birthdate");
   const ai = make("input"); ai.type = "checkbox"; ai.checked = s.ai; ai.disabled = !s.ai_available;
   const msg = make("p", "sub"), save = make("button", "primary", "Save");
   const l1 = make("label", "check"), l2 = make("label", "check");
   l1.append(on, " Show the comparison");
-  l2.append(ai, s.ai_available ? " Add a plain-words explanation from the AI on your own network (only numbers are sent, never his birthdate)" : " Plain-words AI explanation (not set up; see the README)");
+  l2.append(ai, s.ai_available ? " Add a plain-words explanation from the AI on your own network (only numbers are sent, never the birthdate)" : " Plain-words AI explanation (not set up; see the README)");
   save.onclick = async () => {
     try { await api("/api/compare/settings", { on: on.checked, birthdate: date.value, ai: ai.checked }); toast("Saved"); reload(); }
     catch (e) { msg.textContent = e.message; }

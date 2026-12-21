@@ -7,7 +7,7 @@ const toBytes = (b64) => Uint8Array.from(atob(b64.replace(/-/g, "+").replace(/_/
 export async function phoneCard(reload) {
   const st = await api("/api/push/state"), card = make("div", "card"), msg = make("p", "sub"), row = make("div", "chips");
   card.append(make("h2", "", "Phone notifications"),
-    make("p", "sub", "Never a replacement for the Owlet app's alarms. Short messages when the sock battery is low, readings stop, or Owlet rejects the login, with no health values. Needs the https:// address; on iPhone, add NightOwl to the Home Screen first."));
+    make("p", "sub", "Never a replacement for the Owlet app's alarms. Short messages when the sock battery is low, readings stop, the sock comes off, Owlet rejects the login, or the camera hears crying (if you switched that on), with no health values. Needs the https:// address; on iPhone, add NightOwl to the Home Screen first."));
   const ready = "serviceWorker" in navigator && "PushManager" in window && "Notification" in window;
   if (!ready || !st.key) { card.append(make("p", "sub", !st.key ? "The config folder is not writable, so phone notifications are off." : "This browser cannot receive push messages (on iPhone, open it from the Home Screen icon).")); return fold(card, "Not available here"); }
   let reg, current;

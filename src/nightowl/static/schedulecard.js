@@ -1,7 +1,7 @@
 import { make } from "./api.js";
 import { clockOfNight, hm } from "./format.js";
 
-const NS = "http://www.w3.org/2000/svg", MIN_NIGHTS = 3, SHOWN = 14, HALF = 90;   // minutes either side of his usual that the strips cover
+const NS = "http://www.w3.org/2000/svg", MIN_NIGHTS = 3, SHOWN = 14, HALF = 90;   // minutes either side of the usual that the strips cover
 const median = (a) => { const s = [...a].sort((x, y) => x - y); return s[Math.floor(s.length / 2)]; };
 const spread = (a) => { const m = a.reduce((x, y) => x + y, 0) / a.length; return Math.round(Math.sqrt(a.reduce((x, y) => x + (y - m) ** 2, 0) / a.length)); };
 
@@ -13,7 +13,7 @@ function el(parent, tag, attrs, text) {
   return e;
 }
 
-// One dot per night along a line, the middle being his usual time. A dot at the edge means 90 minutes or more away.
+// One dot per night along a line, the middle being the usual time. A dot at the edge means 90 minutes or more away.
 function strip(label, nights, key, color, open) {
   const wrap = make("div", ""), W = 340, mid = W / 2, usual = median(nights.map((n) => n[key]));
   wrap.append(make("p", "sub", `${label}, each dot is a night`));
@@ -31,7 +31,7 @@ function strip(label, nights, key, color, open) {
   return wrap;
 }
 
-// Trends: when he usually sleeps, and how steady that is. rows are the nights from /api/trends; open(i) shows night i.
+// Trends: when the baby usually sleeps, and how steady that is. rows are the nights from /api/trends; open(i) shows night i.
 export function scheduleCard(rows, open) {
   const nights = rows.map((r, i) => ({ i, label: new Date(r.date + "T12:00:00").toLocaleDateString([], { month: "short", day: "numeric" }), bed: r.bed_min, wake: r.wake_min, ok: r.covered_min >= 60 }))
     .filter((n) => n.ok && n.bed != null && n.wake != null).slice(-SHOWN);
@@ -49,6 +49,6 @@ export function scheduleCard(rows, open) {
   big.style.fontSize = "26px";
   card.append(make("p", "sub", `Usually asleep, last ${nights.length} nights`), big, make("p", "sub", `about ${hm(wake - bed)} a night`), chips,
     strip("Bedtime", nights, "bed", "--sleep-light", open), strip("Wake time", nights, "wake", "--line-heart", open),
-    make("p", "sub", "The line in the middle is his usual time. Dots close together mean a steady schedule. Tap a dot to open that night."));
+    make("p", "sub", "The line in the middle is the usual time. Dots close together mean a steady schedule. Tap a dot to open that night."));
   return card;
 }

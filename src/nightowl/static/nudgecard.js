@@ -5,7 +5,7 @@ import { field, fold, saveOnChange, toast } from "./fold.js";
 export function nudgeCard(s, reload) {
   const card = make("div", "card");
   card.append(make("h2", "", "Alert rules and push address"),
-    make("p", "sub", "Never a replacement for the Owlet app's alarms. Turns on the alerts (the bell and Phone notifications) for a low sock battery, no readings, and a rejected Owlet login. The push address is optional: a service such as ntfy. It is sent to whatever service you choose, so use a secret topic name. Messages hold no health values."));
+    make("p", "sub", "Never a replacement for the Owlet app's alarms. Turns on the alerts (the bell and Phone notifications) for a low sock battery, no readings, a sock that came off, and a rejected Owlet login. The crying alert has its own switch in Settings, Camera. The push address is optional: a service such as ntfy. It is sent to whatever service you choose, so use a secret topic name. Messages hold no health values."));
   const on = make("input"); on.type = "checkbox"; on.checked = s.on;
   const l = make("label", "check"); l.append("Send alerts", on);
   const url = make("input"); url.placeholder = s.url_set ? "Saved (type a new one to replace it)" : "https://ntfy.sh/your-secret-topic";

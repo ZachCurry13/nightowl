@@ -48,7 +48,7 @@ def _compare(request, day: dt.date) -> dict | None:
     if db.get_meta("compare_on") != "1" or not db.get_meta("compare_birthdate"):
         return None
     birth = dt.date.fromisoformat(db.get_meta("compare_birthdate"))
-    rows = db.between(*stats.night_window(day, cfg.tz))
+    rows = stats.night_rows(db, day, cfg.tz)
     asleep = [r for r in rows if r["sleep"] in stats.ASLEEP]
     summary = {"asleep_min": stats.asleep_minutes(rows), "avg_hr_asleep": stats._avg(asleep, "hr"), "avg_ox_asleep": stats._avg(asleep, "ox")}
     return norms.compare(summary, norms.age_months(birth, day))

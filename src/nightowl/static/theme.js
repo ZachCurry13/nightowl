@@ -7,7 +7,8 @@
     const choice = get(), link = document.querySelector('link[href^="/themes/"]');
     if (!choice || !link) return;
     const name = choice === "auto" ? (matchMedia("(prefers-color-scheme: light)").matches ? "day" : "night") : choice;
-    if (!link.getAttribute("href").endsWith(`/${name}.css`)) link.setAttribute("href", `/themes/${name}.css`);
+    const now = link.getAttribute("href"), want = now.replace(/[^/]+$/, `${name}.css`);   // the same folder as the page's own theme: its address holds the release number
+    if (now !== want) link.setAttribute("href", want);
   }
   window.nightowlTheme = { get, apply, set(c) { try { c ? localStorage.setItem(KEY, c) : localStorage.removeItem(KEY); } catch {} apply(); } };
   apply();

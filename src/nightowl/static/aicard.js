@@ -3,7 +3,7 @@ import { api, make } from "./api.js";
 const FIT = { fits: "fits, runs fast", tight: "tight, part runs on the processor", too_big: "too big for the card", unknown: "" };
 const gb = (n) => `${(n / 2 ** 30).toFixed(1)} GB`;
 
-// Device page: find an AI server on your own network, install a model, test it, and check it on real nights.
+// Settings, Insights: find an AI server on your own network, install a model, test it, and check it on real nights.
 export function aiCard(reload) {
   const card = make("div", "card"), body = make("div"), out = make("p", "sub"), found = make("div");
   card.append(make("h2", "", "AI setup (optional, on your own network)"),

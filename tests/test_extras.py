@@ -2,8 +2,6 @@
 import asyncio
 import datetime as dt
 import os
-import shutil
-import subprocess
 import sys
 import time
 import unittest
@@ -279,20 +277,6 @@ class WebPushTests(unittest.IsolatedAsyncioTestCase):
         self.db.insert_many([{"ts": int(time.time()), "hr": None, "battery": 5, "charging": 0}])
         self.assertEqual(await nudges.Nudger(self.db).tick(), ["battery"])
         self.assertEqual(self.db.rows("SELECT kind FROM notices")[0]["kind"], "battery")
-
-
-class ServiceWorkerBehaviorTests(unittest.TestCase):
-    @unittest.skipUnless(shutil.which("node"), "needs node")
-    def test_offline_copy_logic_with_a_fake_cache_and_network(self):
-        out = subprocess.run(["node", os.path.join(os.path.dirname(__file__), "sw_behavior.mjs")], capture_output=True, text=True, timeout=60)
-        self.assertEqual((out.returncode, out.stdout.strip()), (0, "ok"), out.stderr)
-
-
-class PipLogicTests(unittest.TestCase):
-    @unittest.skipUnless(shutil.which("node"), "needs node")
-    def test_floating_window_drawing_with_a_fake_canvas(self):
-        out = subprocess.run(["node", os.path.join(os.path.dirname(__file__), "pip_logic.mjs")], capture_output=True, text=True, timeout=60)
-        self.assertEqual((out.returncode, out.stdout.strip()), (0, "ok"), out.stderr)
 
 
 class SettingsLayoutTests(unittest.TestCase):

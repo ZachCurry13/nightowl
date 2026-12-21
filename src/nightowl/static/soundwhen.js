@@ -5,7 +5,7 @@ const num = (v) => { const i = make("input"); i.type = "number"; i.value = v; i.
 const time = (v) => { const i = make("input"); i.type = "time"; i.value = v; return i; };
 const check = (label, on) => { const i = make("input"); i.type = "checkbox"; i.checked = on; const l = make("label", "check"); l.append(label, i); return [l, i]; };
 
-const MODES = [["asleep", "After he is asleep"], ["on_foot", "When the sock goes on"], ["at_time", "At a set time"]];
+const MODES = [["asleep", "After falling asleep"], ["on_foot", "When the sock goes on"], ["at_time", "At a set time"]];
 const fmt = (hhmm) => new Date(`2000-01-01T${hhmm}`).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" });
 
 // Settings, Sound: when the sound starts, and when it stops. Each card saves only its own fields.
@@ -40,7 +40,7 @@ export function whenCards(s, reload) {
   const b = make("div", "card"), bm = make("p", "sub");
   b.append(make("h2", "", "When it stops"), make("p", "sub", "It stops at the first of these that applies. The time limit always applies, so the sound can never run forever: for all night, turn on 'at a clock time' and set the limit to 14 hours. A speaker can also be stopped by voice, which leaves it off until the next start."));
   const after = num(s.stop_after), [atL, at] = check("Stop at a clock time", s.stop_at_on === "1"), atF = time(s.stop_at);
-  const [chL, ch] = check("Stop when the sock goes back on the charger", s.stop_charger === "1"), [wkL, wk] = check("Stop when he wakes up", s.stop_wake === "1");
+  const [chL, ch] = check("Stop when the sock goes back on the charger", s.stop_charger === "1"), [wkL, wk] = check("Stop on waking up", s.stop_wake === "1");
   const saveB = make("button", "primary", "Save");
   saveOnChange(saveB, after, at, atF, ch, wk);
   saveB.onclick = save(() => ({ stop_after: +after.value, stop_at_on: at.checked, stop_at: atF.value, stop_charger: ch.checked, stop_wake: wk.checked }), bm);

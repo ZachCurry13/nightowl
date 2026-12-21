@@ -1,5 +1,6 @@
-.meter { display: flex; gap: 5px; margin: 10px 0 2px; }
-.meter[hidden], .cam-face[hidden], .cf-face[hidden] { display: none; }
+.meter { display: flex; align-items: center; gap: 5px; margin: 10px 0 2px; }
+.meter[hidden], .cam-face[hidden], .cf-face[hidden], .cam-old[hidden], .cf-old[hidden] { display: none; }
+.meter small { color: var(--text-muted); font-size: 12px; margin-left: 4px; }
 .meter i { width: 28px; height: 12px; border-radius: 4px; background: var(--card-edge); }
 .meter i.l1, .meter i.l2 { background: var(--meter-low); }
 .meter i.l3, .meter i.l4 { background: var(--meter-mid); }
@@ -7,3 +8,8 @@
 .cam-face { position: absolute; top: 16px; right: 8px; width: 56px; height: 56px; pointer-events: none; }
 .cf-meter { position: absolute; left: 14px; bottom: calc(52px + env(safe-area-inset-bottom)); z-index: 2; pointer-events: none; }
 .cf-face { position: absolute; top: 120px; right: 14px; width: 64px; height: 64px; z-index: 2; pointer-events: none; }
+.cf-meter small { color: #fff; text-shadow: 0 1px 3px #000; }
+/* Over a picture that is not live any more, so a frozen one is never taken for the baby right now. */
+.cam-old, .cf-old { position: absolute; background: rgba(0, 0, 0, .7); color: #fff; border-radius: 10px; padding: 8px 12px; font-size: 14px; font-weight: 600; pointer-events: none; text-align: center; }
+.cam-old { top: 18px; left: 10px; max-width: calc(100% - 84px); }
+.cf-old { top: 50%; left: 50%; transform: translate(-50%, -50%); max-width: 84vw; font-size: 17px; z-index: 1; }

@@ -8,6 +8,8 @@ from urllib.parse import urlsplit
 
 import aiohttp
 
+from .webcommon import read_limited
+
 TIMEOUT, MAX_BYTES = 60, 20000
 PRIVATE_SUFFIXES = (".local", ".lan", ".internal", ".home.arpa")
 
@@ -42,7 +44,7 @@ async def explain(url: str, model: str, result: dict) -> str:
         async with s.post(url.rstrip("/") + "/api/generate", json=body) as r:
             if r.status != 200:
                 raise ValueError(f"The AI server answered {r.status}")
-            raw = await r.content.read(MAX_BYTES + 1)
+            raw = await read_limited(r.content, MAX_BYTES)
     if len(raw) > MAX_BYTES:
         raise ValueError("The AI answer was too large")
     return str(json.loads(raw).get("response", "")).strip()[:1200]

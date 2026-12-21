@@ -91,7 +91,7 @@ async def trends(request):
     today, db = stats.current_night(time.time(), cfg.tz), db_of(request)
     start = stats.night_window(today - dt.timedelta(days=days), cfg.tz)[0]
     text = await asyncio.to_thread(request.app[cache.CACHE].get_json, db, ("trends", days, today), start,
-                                   stats.night_window(today, cfg.tz)[1], lambda: stats.trends(db, days, today, cfg.tz))
+                                   stats.night_window(today, cfg.tz)[1], lambda: stats.trends(db, days, today, cfg.tz), db.get_meta("marks_rev") or "")   # a feeding noted by hand changes the totals
     return cache.json_response(text)
 
 

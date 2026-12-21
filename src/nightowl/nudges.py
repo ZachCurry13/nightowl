@@ -96,9 +96,9 @@ class Nudger:
         rows = self.db.between(int(now - 3 * 3600), int(now) + 1)
         out = {}
         if liveinfo.off_foot(rows, now):
-            out["sock_off"] = "The sock is not reading him. It may have come off or lost contact."
+            out["sock_off"] = "The sock has no reading. It may have come off or lost contact."
         if self.db.get_meta("skin_alert") == "1" and liveinfo.skin_warm(self.db, rows, now):
-            out["skin_warm"] = "His skin temperature has been higher than usual for a while. Check the room and his bedding."
+            out["skin_warm"] = "Skin temperature has been higher than usual for a while. Check the room and the bedding."
         return out
 
     async def notify(self, kind: str, message: str, alert: bool = False) -> None:

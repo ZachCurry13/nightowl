@@ -1,6 +1,6 @@
 """NightOwl's own guess at asleep or awake, shown beside the sock's state. It changes nothing else (not the totals, wakings, alerts, sound or events).
 Rules only, and the numbers are untuned guesses until there are marks to check them against (see scoring.py).
-A reading is awake if he is moving. Asleep needs calm movement and, when his own levels are known, a heart rate nearer his asleep level than his awake level.
+A reading is awake if there is movement. Asleep needs calm and, when this baby's own levels are known, a heart rate nearer the asleep level than the awake level.
 The sock's "awake" is overridden only when that calm, low heart rate holds for STILL_READS readings in a row. A short run is "unsure" (None)."""
 import statistics
 
@@ -8,7 +8,7 @@ from . import settled
 from .stats import ASLEEP
 
 MOVE_MAX = 10      # movement above this is awake (same as settled.py)
-MID = 0.4          # "low" is within this fraction of the way from his asleep level up to his awake level
+MID = 0.4          # "low" is within this fraction of the way from the asleep level up to the awake level
 STILL_READS = 5    # calm and low in a row before the sock's "awake" is overridden
 HOLD_READS = 3     # a different state must hold this long, so one restless reading is not a waking
 MAX_GAP = 300      # seconds; a longer hole breaks a run
