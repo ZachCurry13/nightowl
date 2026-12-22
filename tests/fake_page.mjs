@@ -43,7 +43,7 @@ class El {
   get offsetParent() { return this.isConnected && this.shown !== false ? document.body : null; }
   all(test) { return this.children.flatMap((c) => [...(test(c) ? [c] : []), ...c.all(test)]); }
   button(label) { return this.all((e) => e.tagName === "BUTTON" && e.textContent === label)[0]; }
-  querySelector(sel) { return this.all((e) => e.classList.contains(sel.slice(1)))[0] || null; }
+  querySelector(sel) { return this.all((e) => (sel[0] === "." ? e.classList.contains(sel.slice(1)) : e.tagName === sel.toUpperCase()))[0] || null; }
   // What a person would see: not switched off by an attribute, here or further up.
   get visible() { return !("hidden" in this.attrs) && (!this.parentElement || this.parentElement === document.body || this.parentElement.visible); }
 }

@@ -2,13 +2,13 @@ import { make } from "./api.js";
 
 let openTitle = null;   // which card is open; kept so saving (which redraws the page) does not close it
 
-// A card with a title row (name plus one status line) that opens on tap. Long first paragraphs get a short form with "More".
+// A card with a title row (name plus one status line) that opens on tap. A long first paragraph gets a short form with "More"; a warning always shows whole.
 export function fold(card, status = "") {
   const h = card.querySelector("h2"), title = h.textContent, rest = [...card.children].filter((c) => c !== h);
   const t = make("span", "t"); t.append(make("b", "", title), make("small", "", status));
   const head = make("button", "fold-head"), body = make("div", "fold-body");
   head.append(t, make("span", "chev", "⌄")); head.setAttribute("aria-expanded", "false");
-  const help = rest.find((c) => c.tagName === "P" && c.classList.contains("sub"));
+  const help = rest.find((c) => c.tagName === "P" && c.classList.contains("sub") && !c.classList.contains("warn-text"));
   if (help && help.textContent.length > 130) {
     const full = help.textContent, cut = full.indexOf(". ") + 1, more = make("button", "link", "More");
     if (cut > 0 && cut < 130) {

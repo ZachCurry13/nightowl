@@ -43,6 +43,16 @@ const pip = (items) => pipInfo({ cam, picture: { text: "" }, status, statusAt: 1
 assert.deepEqual([pip(none).nums, pip(none).right, pip(none).bottom, pip(none).alert], [[], [], "", ""], "the floating window follows the choices for Full screen");
 assert.deepEqual(pip({ ...none, ox: true }).nums, ["98 %"]);
 
+// ---- settings: long help is one sentence and "More" ----
+const { cryCard } = await load("camcry.js"), { fold } = await load("fold.js"), { make } = await load("api.js");
+const boxed = (title, ...nodes) => { const c = make("div", "card"); c.append(make("h2", "", title), ...nodes); return c; };
+for (const phone of [true, false]) {   // without a phone set up, a warning comes first
+  const c = fold(cryCard({ cry_ok: true, cry: true, cry_push: true, cry_thr: 30 }, () => make("div"), () => {}, boxed, phone)), more = c.button("More"), help = more?.parentElement;
+  assert.match(help ? text(help) : text(c), /^30 is a good start[^.]*\. More$/, `short at first (phone set up: ${phone})`);
+  more.onclick();
+  assert.match(text(help), /hides crying/, "all of it after More");
+}
+
 // ---- the Live card ----
 const camera = (o = {}) => ({ on: true, reason: "", error: "", meter: false, rtsp: true, picture_age: 2, trouble: [], last: { motion: null, sound: null, pose: null, cry: null }, ...o });
 const card = camCard(() => {});

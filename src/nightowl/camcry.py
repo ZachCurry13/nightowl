@@ -9,7 +9,7 @@ from .webcommon import db_of, require_admin
 PUSH_GAP = 600   # at most one crying notification per this many seconds
 RUN = 2          # listens in a row above the threshold before a notification (the dot needs only one)
 ROW_GAP = 90     # listens further apart than this are not "in a row" (the camera was paused, or did not answer)
-# Measured with 40 recordings of 18 crying babies and 160 of other home sounds (ESC-50), played in a camera's telephone quality (8 kHz G.711), per 3-second listen:
+# Measured with 40 clips from 18 recordings of crying babies and 160 clips of other home sounds (ESC-50), in a camera's telephone quality (8 kHz G.711), per 3-second listen:
 # at 30 it caught 95 % close by, 92 % at normal loudness and 73 % far away, and 3 to 5 % of the other sounds set it off, mostly cats, creaking doors and laughing.
 # At 50 it was 92, 85 and 65 % against 0 to 3 %. Not measured in a real nursery.
 LIMIT = 30       # percent, when nothing else is chosen
