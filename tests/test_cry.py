@@ -109,7 +109,7 @@ class WatchTests(unittest.IsolatedAsyncioTestCase):
         self.w.stop_jobs()
 
     def test_the_limit_is_kept_between_10_and_95(self):
-        self.assertEqual([camcry.threshold({"cry_thr": v}) for v in ("50", "5", "99", "", "x", "70", [1], None)], [50, 10, 95, 50, 50, 70, 50, 50])
+        self.assertEqual([camcry.threshold({"cry_thr": v}) for v in ("50", "5", "99", "", "x", "70", [1], None)], [50, 10, 95, 30, 30, 70, 30, 30])
 
     async def test_listening_with_crying_on_uses_one_recording_for_loudness_and_crying(self):
         async def listen(c, seconds=3):

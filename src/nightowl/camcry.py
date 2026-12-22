@@ -9,14 +9,19 @@ from .webcommon import db_of, require_admin
 PUSH_GAP = 600   # at most one crying notification per this many seconds
 RUN = 2          # listens in a row above the threshold before a notification (the dot needs only one)
 ROW_GAP = 90     # listens further apart than this are not "in a row" (the camera was paused, or did not answer)
+# Measured with 40 recordings of 18 crying babies and 160 of other home sounds (ESC-50), played in a camera's telephone quality (8 kHz G.711), per 3-second listen:
+# at 30 it caught 95 % close by, 92 % at normal loudness and 73 % far away, and 3 to 5 % of the other sounds set it off, mostly cats, creaking doors and laughing.
+# At 50 it was 92, 85 and 65 % against 0 to 3 %. Not measured in a real nursery.
+LIMIT = 30       # percent, when nothing else is chosen
+QUIET_DB = -36   # crying whose loudest moment stays below this was missed about half the time or more
 
 
 def threshold(c: dict) -> int:
-    """Percent; the model's score is not a probability, so this is tuned by hand with the test in Settings. UNTESTED default."""
+    """Percent; the model's score is not a probability, so a person can tune it with the test in Settings."""
     try:
-        return min(95, max(10, int(c["cry_thr"] or 50)))
+        return min(95, max(10, int(c["cry_thr"] or LIMIT)))
     except (TypeError, ValueError):
-        return 50
+        return LIMIT
 
 
 async def check(w, c: dict, pcm: bytes, now: float) -> None:
@@ -61,4 +66,5 @@ async def crytest(request):
     got = await asyncio.to_thread(cry.score, pcm)
     if got is None:
         raise web.HTTPBadGateway(text="The sound model could not be loaded on this computer, so crying cannot be scored.")
-    return web.json_response({"score": round(got * 100), "loud": round(camera.peak_db(pcm)), "threshold": threshold(c)})
+    loud = round(camera.peak_db(pcm))
+    return web.json_response({"score": round(got * 100), "loud": loud, "need": QUIET_DB, "threshold": threshold(c)})

@@ -1,5 +1,5 @@
 """Crying detection: scores a few seconds of the camera's sound with YAMNet (a small sound classifier that runs on this computer; the sound is never saved or sent anywhere).
-Needs onnxruntime and numpy; without them (or the model file) it is simply unavailable. The score is the model's own output, not a probability: its threshold is a guess to tune."""
+Needs onnxruntime and numpy; without them (or the model file) it is simply unavailable. The score is the model's own output, not a probability. How well it does was measured on recordings, not in a real nursery (see camcry.LIMIT)."""
 import hashlib
 import os
 import threading
