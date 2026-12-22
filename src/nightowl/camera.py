@@ -12,7 +12,7 @@ import aiohttp
 from . import camonvif, camsense, recap
 from .webcommon import read_limited
 
-DEFAULTS = {"on": "0", "host": "", "user": "", "pass": "", "snap": "", "rtsp": "", "rtsp_port": "", "rtsp_transport": "", "rtsp_small": "", "stream": "", "motion": "1", "onvif": "1", "sens": "3", "cry": "0", "meter": "0", "cry_push": "0", "cry_thr": "50", "look_more": "0", "gap": "60", "area": "", "ai": "0", "hook": "", "hook_key": "", "paused": "0", "charger_pause": "0", "ai_model": "moondream"}
+DEFAULTS = {"on": "0", "host": "", "user": "", "pass": "", "snap": "", "rtsp": "", "rtsp_port": "", "rtsp_transport": "", "rtsp_small": "", "stream": "", "motion": "1", "onvif": "1", "sens": "3", "cry": "0", "meter": "0", "cry_push": "0", "cry_thr": "30", "look_more": "0", "gap": "60", "area": "", "ai": "0", "hook": "", "hook_key": "", "paused": "0", "charger_pause": "0", "ai_model": "moondream"}
 HOST = re.compile(r"[A-Za-z0-9.\-]{1,100}(:[0-9]{1,5})?")   # an address, with a port if the camera uses one for its web page
 SNAPS = ("/image.jpg", "/x/ch0.jpg", "/snapshot.jpg", "/cgi-bin/snapshot.cgi")            # tried in this order; the first that returns a picture wins
 RTSPS = ("/ch0", "/ch1", "/live", "/stream1", "/unicast", "/h264Preview_01_main")        # the same, for streams (ffmpeg)

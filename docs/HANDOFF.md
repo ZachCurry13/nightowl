@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.39.1. Read this first when picking the project up.
+State as of release 0.40.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Settings with Device, Alerts, Sound, Camera, Insights, Data, Access), a camera
@@ -15,8 +15,20 @@ problem reports (copy-to-paste), and access keys for reading diagnostics.
 ## Not verified (tests and the build cannot prove these)
 - Real phones: the floating window, full screen, notifications waking an idle phone, the offline copy over https, listening through a tunnel.
 - The real camera: its own movement events, how it copes with a steady listen, whether it sends its sound alone (there is a fallback), and every movement, loudness and light limit.
-- How well crying detection and the position check work in a real nursery.
+- How well crying detection works with the real camera in a real nursery (it was measured on public recordings, see 0.40.0), and how well the position check works.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes. No outside security review.
+
+## 0.40.0: crying detection measured, limit 30 (`camcry.LIMIT`, was 50)
+Method: 200 five-second clips from the public ESC-50 collection (40 of crying babies from 18 original recordings, 160 of 16 other home sounds, 10 each) and one talking sample (`jfk.flac` from the Whisper tests). Each clip was set to a chosen loudness, given microphone noise, sent through G.711 at 8 kHz and back to 16 kHz with the same ffmpeg steps the app uses, then scored in 3-second listens one second apart (609 listens at each of four loudnesses: 120 with crying, 489 without). Not a real room, a real camera or a real speaker.
+- Per listen, crying caught / other sounds wrongly flagged. Limit 30: close by 95 / 5.1 %, normal 92 / 3.7 %, far 73 / 2.9 %, very far 42 / 0.6 %. Limit 50: 92 / 3.3, 85 / 2.0, 65 / 0.4, 25 / 0.0 (so 50 missed more crying and saved few false alarms). Over a minute of crying (4 listens): chance of a red dot at limit 30 close / normal / far / very far 100 / 99 / 98 / 68 %; of a phone message (two listens in a row) 95 / 92 / 82 / 42 % (limit 50: 95 / 88 / 72 / 19 %).
+- Set off by (normal, limit 30): cat 23 %, creaking door 13 %, laughing 10 %, sneezing 7 %, rooster 7 %. Talking, a siren, coughing, a vacuum, a washing machine, snoring and water 0 %. NightOwl's own nursery sounds alone never scored above 5.3 %.
+- Loudness (the "loudest moment" the test button shows): crying peaking at -48 to -42 dB was caught 9 % of the time, -42 to -36 52 %, -36 to -30 80 %, -30 to -24 88 %, -18 to 0 95 to 99 %. Sound at the very maximum (clipped) did worse, but that was only 7 listens. Hence `camcry.QUIET_DB = -36` and the hint under the test button.
+- A nursery sound mixed in hides crying (crying at -30 dB; the sound 20 / 10 / 0 dB below it and 6 dB above; limit 30; no sound: 92 %): pink 86 / 65 / 9 / 2 %, white 78 / 53 / 5 / 0, rain 76 / 43 / 2 / 0, fan 88 / 62 / 15 / 1, brown 89 / 72 / 37 / 11, ocean 87 / 72 / 31 / 19, heartbeat 92 / 88 / 73 / 59. This is the nursery sound feature working against the camera's microphone: worth telling a user to keep the speaker away from the camera.
+- Tried and not adopted: turning quiet listens up before scoring (no gain: 89 % caught at normal loudness against 92 %, with more false alarms); ruling out listens where the model's cat or laughing classes score above crying (82 % caught and 1.6 % false at normal loudness: ten points of crying lost for two points of false alarms, and missing crying is the worse mistake).
+- Not built: lights that adapt to the room. A quick comparison on made-up room sounds: with a nursery sound playing, today's fixed levels (`meterlogic.STEPS`) show 2.7 to 3 lights all the time and crying adds 0 to 1 more; levels relative to the room's quietest tenth over the last minutes show 1 light for the room and 1.7 to 2.8 for crying nearby, but only 1 for crying far away or under a loud nursery sound (fixed levels: 3.0 to 3.1). In a quiet room they did clearly better, also because they held the loudest half second of the last 3 seconds: 5.0 / 4.8 / 3.0 lights on average for crying close / at normal loudness / far away, against 3.4 / 2.3 / 1.1 today. Nothing was tried with a real room or a real camera. A try at subtracting a steady background sound before scoring was prepared but never scored.
+- Data: ESC-50 is licensed CC BY-NC 3.0 (its ESC-10 subset CC BY). The files were used only on the dev computer, are not in the repo or the image, and were deleted afterward; keep it that way. The scripts lived in a temporary folder that was cleared, so they are gone: the method above is enough to repeat it.
+- Installed copies: a limit saved in Settings is unchanged; copies that never saved one go from 50 to 30, so they may note and message more crying (still two listens in a row, at most one message every 10 minutes).
+- Help text in Settings: `fold()` shows a card's first small paragraph as one sentence plus "More", but only when that sentence is under 130 characters, so start with a short one. A warning (`warn-text`) is skipped and always shows whole.
 
 ## 0.39.1 fixes (a full read-through; each one was reproduced on 0.39.0 first unless it says otherwise)
 Camera, server side
@@ -60,7 +72,7 @@ Checked by eye in a browser at phone size with the pretend camera: Live, Full sc
 ## 0.37.0 adds
 - Crying detection, off by default (`cry.py`, `camcry.py`, `camera.listen/peak_db`, `camcry.js`, `models/`). YAMNet (Apache-2.0, float16 ONNX, 7.5 MB, in the repo with `models/NOTICE.md`; its SHA-256 is checked at load and by a test) scores the 3-second listen: log-mel features are computed in numpy as YAMNet's `features.py` does (checked only by sanity: silence scores Silence, a tone Beep, noise White noise), crying score = max of classes 19 and 20 over the clip. With it on, listening runs every 20 s (60 s otherwise) from one recording that also gives the loud-sound dB. Settings: `cam_cry`, `cam_cry_push`, `cam_cry_thr` (10-95, default 50). Dot kind `cry` on the night chart (`camevents.KINDS`); notification = two listens in a row at or above the limit, at most one per 10 minutes, through `Nudger.notify` (bell and phones; set on the watcher in `__main__`). Test button: `POST /api/camera/crytest`.
 - New dependencies: `onnxruntime` and `numpy` (pinned in `requirements.txt`); `cry.available()` is false without them and the card says so. The Docker image grows by their size; the image was NOT built here (no docker on the dev computer), so the first CI/publish build is the first real build with them.
-- NOT proven: any accuracy on real crying (the 50 % limit is a guess; YAMNet scores are not probabilities), the camera's real audio format and sample rate (ffmpeg resamples to 16 kHz), CPU use on the NAS (one thread per scoring, about every 20 s), memory use of the loaded model. Needs real clips of crying and of quiet to tune.
+- NOT proven: any accuracy on real crying (the 50 % limit was a guess, measured in 0.40.0; YAMNet scores are not probabilities), the camera's real audio format and sample rate (ffmpeg resamples to 16 kHz), CPU use on the NAS (one thread per scoring, about every 20 s), memory use of the loaded model. Needs real clips of crying and of quiet to tune.
 
 ## 0.36.1 adds
 - Full screen 'whole picture' mode: the image now sits in a centered 16:9 box (`.cf-box`) and the saved zoom is applied inside it; in 0.36.0 the zoom origin was the whole screen, so the picture sat at the top. Assumes the camera picture is 16:9. Checked only in a phone-sized browser view with a test picture.

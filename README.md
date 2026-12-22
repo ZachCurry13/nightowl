@@ -103,7 +103,7 @@ Any camera that gives a picture over HTTP or an RTSP stream works, for example o
 - **Full screen** shows the picture with see-through stats on top; what shows is chosen in Settings, Camera, and kept on each device. **Float over apps** shows the same in a small window over other apps, where the browser can do that (Chrome on Android and on computers; not Firefox). It is not checked on a real phone.
 - **Listen** plays the camera's sound live, a few seconds behind, for two phones at most. It starts again by itself after a hiccup; if it cannot, it beeps and says that you are not listening any more. It needs a camera stream with sound and ffmpeg. It is not checked over a tunnel such as Cloudflare, whose rules may not allow audio or video; use the local address or a VPN for that.
 - **Sound meter (off by default):** five lights that follow the camera's sound while a page is open. One green light means it is listening and quiet; no light means there is no sound to measure. The levels are untested first guesses.
-- **Crying detection (off by default):** a small sound model (YAMNet, Apache-2.0, included in the image) scores the camera's sound on this computer. Crying puts a red dot on the night chart, a face over the picture and, if switched on, a message on your phone (one every 10 minutes at most, also in quiet hours). The sound is never saved or sent anywhere. How well it recognizes real crying has not been measured: it will miss some and flag other noises.
+- **Crying detection (off by default):** a small sound model (YAMNet, Apache-2.0, included in the image) scores the camera's sound on this computer. Crying puts a red dot on the night chart, a face over the picture and, if switched on, a message on your phone (one every 10 minutes at most, also in quiet hours). The sound is never saved or sent anywhere. It was measured on 40 clips from 18 public recordings of crying babies and 160 clips of other home sounds, in a camera's telephone-quality sound: at the default limit of 30 it caught about 9 in 10 three-second listens with crying at normal loudness (7 in 10 from far away) and wrongly flagged about 4 in 100 listens of other sounds, mostly cats, creaking doors and laughing. Crying that is soft at the camera is often missed (the test button in Settings says when it is), and a noise-like nursery sound playing near the camera hides crying: one as loud as the crying hid nearly all of it. Not measured with a real camera in a real nursery, and it never replaces listening yourself.
 - For all of these the camera is asked for its sound only, not its video, which is far less work for it.
 - **Webhook** is off until you enter an address on your own network. When two checks in a row agree that a baby is in the crib (or that it is empty), NightOwl sends `baby_in_crib` or `crib_empty` there, with an optional key in an `X-API-KEY` header. The message carries no health values. Whether a given system (such as a UniFi alarm trigger) accepts it has not been tried.
 - Movement and sound need `ffmpeg` (included in the image). The movement and loudness limits are untested first guesses.
@@ -189,11 +189,11 @@ Open `http://<host>:8080`. `/healthz` answers `ok` without a login.
 
 ## TrueNAS SCALE (menu names vary by version)
 
-The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.39.1`.
+The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.40.0`.
 
 1. Nothing to build: the compose file already points at the published image.
-   (To build it yourself instead: `docker build -t nightowl:0.39.1 .`, `docker save nightowl:0.39.1 | gzip > nightowl.tar.gz`,
-   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.39.1`.)
+   (To build it yourself instead: `docker build -t nightowl:0.40.0 .`, `docker save nightowl:0.40.0 | gzip > nightowl.tar.gz`,
+   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.40.0`.)
 2. Check that the image can be pulled before continuing.
 3. Create two folders (datasets) for `/config` and `/data` and give your chosen user and group write access
    (TrueNAS docs use `568:568`, the `apps` user). Do not open the folder to everyone.

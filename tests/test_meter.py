@@ -115,7 +115,7 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
             with mock.patch.object(camera, "FFMPEG", "ffmpeg"), mock.patch.object(camaudio.Meter, "ping") as ping:
                 got = await (await client.get("/api/camera/level")).json()
             ping.assert_called_once()
-            self.assertEqual((got["on"], got["db"], got["cry_on"], got["threshold"]), (True, None, False, 50))
+            self.assertEqual((got["on"], got["db"], got["cry_on"], got["threshold"]), (True, None, False, 30))
             await client.close()
 
 

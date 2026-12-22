@@ -2,6 +2,10 @@ import { make } from "./api.js";
 
 // Newest first. Plain words, no setup details. A test checks the first entry matches the running version, so add one with every release.
 export const NEWS = [
+  { v: "0.40.0", items: [
+    "Crying detection now starts at a limit of 30 (it was 50), chosen by testing it on public recordings of crying babies and of other home sounds in a camera's sound quality. It caught about 9 in 10 listens with crying at normal loudness and wrongly flagged about 4 in 100 listens of other sounds, mostly cats, creaking doors and laughing. A limit you saved yourself is unchanged.",
+    "The test button in Settings, Camera now says whether crying was loud enough at the camera to be recognized. Crying that reads below about -36 dB there is often missed.",
+    "Good to know: a nursery sound playing near the camera hides crying from the detector, most of all noise-like sounds (white noise, rain, a fan). In the test, one as loud as the crying at the camera hid nearly all of it."] },
   { v: "0.39.1", items: [
     "Fixed: the crying face showed all the time, even when nothing was heard. It now shows only for half a minute after crying.",
     "A picture that stops updating now says so (\"Not live: this picture is 40 s old\") and is dimmed, on Live, in Full screen and in the floating window. The sock's numbers there keep counting how old they are. Before, a frozen picture could look live.",

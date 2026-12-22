@@ -109,7 +109,7 @@ class WatchTests(unittest.IsolatedAsyncioTestCase):
         self.w.stop_jobs()
 
     def test_the_limit_is_kept_between_10_and_95(self):
-        self.assertEqual([camcry.threshold({"cry_thr": v}) for v in ("50", "5", "99", "", "x", "70", [1], None)], [50, 10, 95, 50, 50, 70, 50, 50])
+        self.assertEqual([camcry.threshold({"cry_thr": v}) for v in ("50", "5", "99", "", "x", "70", [1], None)], [50, 10, 95, 30, 30, 70, 30, 30])
 
     async def test_listening_with_crying_on_uses_one_recording_for_loudness_and_crying(self):
         async def listen(c, seconds=3):
@@ -145,7 +145,8 @@ class RouteTests(unittest.IsolatedAsyncioTestCase):
                 with mock.patch.object(camera, "listen", mock.AsyncMock(**sound)), mock.patch.object(camera, "FFMPEG", "ffmpeg"), mock.patch.object(cry, "available", return_value=True), mock.patch.object(cry, "score", return_value=score):
                     r = await client.post("/api/camera/crytest", json={}, headers=h)
                     return r.status, (await r.json() if r.status == 200 else await r.text())
-            self.assertEqual((await press({"return_value": PCM}, 0.42))[1]["score"], 42)
+            heard = (await press({"return_value": PCM}, 0.42))[1]
+            self.assertEqual((heard["score"], heard["loud"] < heard["need"]), (42, True))              # silence is below what crying needs, so the page can say so
             self.assertEqual((await press({"return_value": loudest}, 0.9))[1]["loud"], 0)              # it used to say -99 for the loudest sound there is
             self.assertEqual((await press({"side_effect": asyncio.TimeoutError}, 0.1)), (502, "The camera did not answer."))
             self.assertEqual((await press({"return_value": b""}, 0.1)), (502, "The camera sent no sound."))

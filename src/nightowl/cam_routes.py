@@ -146,7 +146,7 @@ async def positions(request):
     return web.json_response(await asyncio.to_thread(camposes.compare, db_of(request), time.time()))
 
 
-LISTEN_MAX = 30 * 60    # seconds one listener may stay on before it must press Listen again
+LISTEN_MAX = 30 * 60    # seconds before one listener's connection ends; a page that is still listening starts a new one by itself
 LISTENERS = 2           # at most this many at once (each is one ffmpeg process)
 SEND_S = 15             # a phone that takes nothing for this long is gone, so its place is free again
 
