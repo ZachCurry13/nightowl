@@ -53,6 +53,16 @@ for (const phone of [true, false]) {   // without a phone set up, a warning come
   assert.match(text(help), /hides crying/, "all of it after More");
 }
 
+// ---- the Night tiles ----
+const { nightTiles } = await load("nightcards.js"), tiles = make("div"), long = { avg_min: 105, count: 3, longest_min: 180, longest: [1_800_000_000, 1_800_010_800], wakings: 1, breaks: 1, awake_min: 45 };
+const figures = (stretch) => { nightTiles(tiles, { series: [], summary: { asleep_min: 315, readings: 1, stretch } }); return tiles.children.map(text); };
+const has = (list, want) => assert.ok(list.some((t) => want.test(t)), `${want} in: ${list.join(" | ")}`);
+has(figures(long), /^Longest stretch3 h 00 m\d+:\d\d.* to \d+:\d\d/);
+has(figures(long), /^Wakings13 min or more, plus 1 gap with no sleep reading$/);
+has(figures({ ...long, longest: undefined, breaks: undefined }), /^Longest stretch3 h 00 m$/);   // a night saved on the phone by an older version
+has(figures(long), /^Awake in the night0 h 45 mbetween bedtime and wake, gaps included$/);   // nobody knows whether the baby was awake then
+has(figures({ ...long, breaks: 0 }), /^Wakings13 min or more$/);
+
 // ---- the Live card ----
 const camera = (o = {}) => ({ on: true, reason: "", error: "", meter: false, rtsp: true, picture_age: 2, trouble: [], last: { motion: null, sound: null, pose: null, cry: null }, ...o });
 const card = camCard(() => {});

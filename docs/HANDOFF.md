@@ -1,6 +1,6 @@
 # NightOwl handoff
 
-State as of release 0.40.0. Read this first when picking the project up.
+State as of release 0.40.1. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Settings with Device, Alerts, Sound, Camera, Insights, Data, Access), a camera
@@ -17,6 +17,13 @@ problem reports (copy-to-paste), and access keys for reading diagnostics.
 - The real camera: its own movement events, how it copes with a steady listen, whether it sends its sound alone (there is a fallback), and every movement, loudness and light limit.
 - How well crying detection works with the real camera in a real nursery (it was measured on public recordings, see 0.40.0), and how well the position check works.
 - Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes. No outside security review.
+
+## 0.40.1: a stretch of sleep ends when the sleep reading stops
+- `stretches.of` cut only at wakings (awake for 3+ minutes), so sleep before and after a hole in the readings, or a time without a sleep state (sock off, charging, out of reach), was added together: 3 h, then 35 minutes without a state, then 2 h 15 m gave "Longest stretch 5 h 15 m". It was like that since 0.21.0. A part now also ends after more than `stats.MAX_GAP` (5 minutes) without an asleep reading; shorter hiccups still do not cut. The parts still add up to Time asleep.
+- New in the summary: `longest` ([start, end], shown on the tile) and `breaks` (parts that ended without a waking, shown under Wakings). A night saved on a phone by an older version has neither, and the tiles cope.
+- `rhythm.summary` ("Longest unbroken sleep is usually") uses the same rule; it counted runs of readings without any waking blip before, so that number can get longer.
+- Installed copies: nothing stored changes. Past nights are worked out again, so longest and average stretches of some nights get shorter (and their number of stretches higher). A share link holds a copy of the figures from when it was made, so older links keep the old numbers.
+- Not proven: that this explains any particular real night. When the sock itself reports light sleep during a feeding, only a Feeding mark can correct it, and marks can be back-dated by 10 minutes at most (adding one to a past night is not built).
 
 ## 0.40.0: crying detection measured, limit 30 (`camcry.LIMIT`, was 50)
 Method: 200 five-second clips from the public ESC-50 collection (40 of crying babies from 18 original recordings, 160 of 16 other home sounds, 10 each) and one talking sample (`jfk.flac` from the Whisper tests). Each clip was set to a chosen loudness, given microphone noise, sent through G.711 at 8 kHz and back to 16 kHz with the same ffmpeg steps the app uses, then scored in 3-second listens one second apart (609 listens at each of four loudnesses: 120 with crying, 489 without). Not a real room, a real camera or a real speaker.
@@ -174,7 +181,7 @@ Not seen with real data.
 ## 0.21.0 adds
 
 Not checked against real nights; the 3-minute waking rule (`liveinfo.WAKING_S`) is a guess.
-- `stretches.py`: asleep minutes in each stretch between bedtime and wake time, cut at each waking (same rule as Live). Gives count, average, longest. Added as `stretch` to night summary, trends rows and Live `last_night`; shown on Night tiles, a Trends chart and the Live Last night card.
+- `stretches.py`: asleep minutes in each stretch between bedtime and wake time, cut at each waking (same rule as Live; since 0.40.1 also at gaps). Gives count, average, longest. Added as `stretch` to night summary, trends rows and Live `last_night`; shown on Night tiles, a Trends chart and the Live Last night card.
 
 ## 0.20.0 adds
 
