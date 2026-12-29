@@ -13,7 +13,7 @@ const number = ([n, unit]) => { const e = make("span", `cf-num ${unit === "%" ? 
 
 export function openFull() {
   const prefs = loadFull(), items = prefs.items, root = make("div", "cf"), stage = make("div", "cf-stage"), pic = make("div", "cf-pic"), img = make("img", ""), old = make("div", "cf-old"), warn = make("div", "cf-alert");
-  const low = make("div", "cf-low"), bar = make("div", "cf-controls"), panel = make("div", "cf-panel"), listen = soundButton(), feed = cameraFeed(img), meter = meterBar(), face = faceEl("cf-face");
+  const low = make("div", "cf-low"), bar = make("div", "cf-controls"), panel = make("div", "cf-panel"), listen = soundButton(), feed = cameraFeed(img, pic, () => draw()), meter = meterBar(), face = faceEl("cf-face");
   const touch = matchMedia("(pointer: coarse)").matches, hint = make("div", "cf-hint", `Drag to move · ${touch ? "pinch" : "wheel"} to zoom · double-tap to center`);
   let status = null, statusAt = 0, hideTimer = null, how = held();
   root.setAttribute("role", "dialog"); root.setAttribute("aria-label", "Camera, full screen");
@@ -28,8 +28,8 @@ export function openFull() {
   // One tidy panel: numbers and state, then the sound lights and the clock, then the small print.
   function draw() {
     const s = feed.state(), v = vitals(status, statusAt, items), clock = items.clock ? clockTime(Date.now() / 1000) : "", sound = items.meter && !!feed.cam?.meter;
-    const print = [v.age, ...(items.camera ? camNotes(feed.cam, clockTime) : [])].filter(Boolean).join(" · "), [what, long] = v.state.split(" · ");
-    old.textContent = s.text; old.hidden = !s.text; img.style.opacity = s.dim ? 0.35 : "";
+    const print = [s.live ? "Live video" : "", v.age, ...(items.camera ? camNotes(feed.cam, clockTime) : [])].filter(Boolean).join(" · "), [what, long] = v.state.split(" · ");
+    old.textContent = s.text; old.hidden = !s.text; pic.style.opacity = s.dim ? 0.35 : "";
     warn.textContent = v.alert; warn.hidden = !v.alert;   // these two are said even with the numbers switched off
     face.style.visibility = items.meter ? "" : "hidden";
     panel.classList.toggle("stale", v.stale);
@@ -62,7 +62,7 @@ export function openFull() {
   const look = () => api("/api/camera", undefined, 8000).then(feed.next).catch(() => {}).then(draw);
   const read = () => api("/api/status", undefined, 15000).then((s) => { status = s; statusAt = Date.now(); }).catch(() => {}).then(draw);
   function close(stay = false) {
-    timers.forEach(clearInterval); stopLevels(); letSleep(); clearTimeout(hideTimer); dropButton(listen);
+    timers.forEach(clearInterval); stopLevels(); feed.close(); letSleep(); clearTimeout(hideTimer); dropButton(listen);
     document.removeEventListener("fullscreenchange", onFs); document.removeEventListener("keydown", onKey); document.removeEventListener("visibilitychange", back); removeEventListener("resize", turned);
     if (document.fullscreenElement && !stay) document.exitFullscreen().catch(() => {});
     root.remove();

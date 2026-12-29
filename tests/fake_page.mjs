@@ -23,7 +23,7 @@ export async function pass(ms) {   // let time go by, running what falls due on 
 
 class El {
   constructor(tag, svg = false) {
-    Object.assign(this, { tagName: tag.toUpperCase(), svg, kids: [], attrs: {}, on: {}, className: "", dataset: {}, parentElement: null, style: { setProperty(k, v) { this[k] = v; } } });
+    Object.assign(this, { tagName: tag.toUpperCase(), svg, kids: [], attrs: {}, on: {}, className: "", dataset: {}, parentElement: null, currentTime: 0, buffered: { length: 0 }, style: { setProperty(k, v) { this[k] = v; } } });
     if (!svg) Object.defineProperty(this, "hidden", { get: () => "hidden" in this.attrs, set: (v) => this.toggleAttribute("hidden", !!v) });
     this.classList = { list: () => this.className.split(" ").filter(Boolean), contains: (c) => this.classList.list().includes(c), add: (c) => { if (!this.classList.contains(c)) this.className += ` ${c}`; },
       remove: (c) => { this.className = this.classList.list().filter((x) => x !== c).join(" "); }, toggle: (c, on = !this.classList.contains(c)) => { this.classList[on ? "add" : "remove"](c); return on; } };
@@ -42,6 +42,10 @@ class El {
   toggleAttribute(k, on = !(k in this.attrs)) { on ? (this.attrs[k] = "") : delete this.attrs[k]; return on; }
   addEventListener(k, fn) { (this.on[k] ||= []).push(fn); }
   fire(k, e = {}) { (this.on[k] || []).forEach((fn) => fn(e)); this["on" + k]?.(e); }
+  play() { this.playing = true; return Promise.resolve(); }
+  pause() { this.playing = false; }
+  load() {}
+  removeAttribute(k) { delete this.attrs[k]; }
   get isConnected() { return this === document.body || !!this.parentElement?.isConnected; }
   get clientWidth() { return this.width ?? 0; }
   getBoundingClientRect() { const w = this.width ?? 0, h = this.height ?? 0; return { left: 0, top: 0, width: w, height: h, right: w, bottom: h }; }
@@ -64,13 +68,14 @@ Object.assign(globalThis, {
   IntersectionObserver: class { constructor(fn) { this.fn = fn; } observe() { this.fn([{ isIntersecting: true }]); } },
   localStorage: { m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } },
   location: { replace() {}, origin: "https://nightowl.example.com", protocol: "https:" }, sounds: [],
-  Audio: class extends El { constructor() { super("audio"); this.playing = false; sounds.push(this); } play() { this.playing = true; return Promise.resolve(); } pause() { this.playing = false; } removeAttribute() {} load() {} },
+  Audio: class extends El { constructor() { super("audio"); this.playing = false; sounds.push(this); } },
   AudioContext: class { constructor() { this.currentTime = 0; } resume() {} createOscillator() { globalThis.beeps = (globalThis.beeps || 0) + 1; return { frequency: {}, connect() {}, start() {}, stop() {} }; } createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; } },
   fetch: async (path, opts = {}) => {
     const key = path.split("?")[0]; server.asked.push(key); server.options = opts;
     if (server.slow?.(key)) await new Promise((_, no) => opts.signal?.addEventListener("abort", () => no(new Error("too slow"))));   // never answers
     const a = typeof server.answers[key] === "function" ? server.answers[key](opts.body && JSON.parse(opts.body)) : server.answers[key];
     if (a === undefined) throw new TypeError("cannot reach the server");
+    if (a.getReader) return { ok: true, status: 200, headers: {}, body: a };   // a stream
     const status = a.status_ ?? 200;   // status_: answer with this error instead
     return { ok: status < 400, status, headers: {}, json: async () => structuredClone(a), text: async () => "", blob: async () => new Blob([JSON.stringify(a)]) };
   },

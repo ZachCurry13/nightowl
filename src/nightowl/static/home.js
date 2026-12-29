@@ -2,7 +2,7 @@
 // It is switched on for each phone in Settings, Access, because the browser asks the person once whether this page may reach devices on their network.
 import { api, setShortcut } from "./api.js";
 
-const ON = "nightowl-home", PASS = "nightowl-home-pass", HELLO_MS = 1500, READ_MS = 6000, SOON_MS = 5000, AGAIN_MS = 60000;
+const ON = "nightowl-home", PASS = "nightowl-home-pass", HELLO_MS = 1500, READ_MS = 6000, STREAM_MS = 12000, SOON_MS = 5000, AGAIN_MS = 60000;
 let home = null, looked = 0;
 
 const get = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
@@ -25,16 +25,16 @@ async function look(ms = HELLO_MS) {
   return !!home;
 }
 
-// The answer from the server at home, or null: then ask the usual way. A stream (sound, video) is handed over as soon as it begins.
+// The answer from the server at home, or null: then ask the usual way. A stream (sound, video) is handed over as soon as it begins; a camera that is slow to begin says nothing about being at home.
 export async function viaHome(path, ms = READ_MS, stream = false) {
   const at = home;
   if (!at?.reads.includes(path.split("?")[0])) return null;
-  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), Math.min(ms, READ_MS));
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), stream ? STREAM_MS : Math.min(ms, READ_MS));
   try {
     const r = await fetch(at.url + path, { ...how(), headers: { Authorization: `Bearer ${at.token}` }, signal: ctl.signal });
     if (r.status < 500 && r.status !== 401) return stream ? r : new Response(await r.blob(), { status: r.status, headers: r.headers });
   } catch { /* left the house, or the server restarts */ } finally { clearTimeout(timer); }
-  if (home === at) { home = null; setTimeout(() => again(0), SOON_MS); }
+  if (home === at && !stream) { home = null; setTimeout(() => again(0), SOON_MS); }
   return null;
 }
 

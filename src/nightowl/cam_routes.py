@@ -4,19 +4,18 @@ import time
 
 from aiohttp import web
 
-from . import camaudio, camcry, camdiscover, camera, camevents, cry, camhook, camlook, camonvif, camposes, camsense, camwatch
+from . import camaudio, camcry, camdiscover, camera, camevents, cry, camhook, camlook, camonvif, camposes, camsense, camstream, camwatch
 from .camwatch import Watcher
-from .webcommon import db_of, json_body, require_admin
+from .webcommon import CAM, db_of, json_body, require_admin
 
-CAM = web.AppKey("camera_watcher")
 NONE_FOUND = "Nothing found on its own. Type the camera's address instead (its IP, shown in your router or the camera's app)."
 
 
-def _view(db, w: Watcher) -> dict:
+def _view(db, w: Watcher, request=None) -> dict:
     """What the page needs to know. The password, the webhook key and the picture itself are never in it."""
     c, now, seen = camera.get(db), time.time(), w.fresh() is not None
     flags = {k: c[k] == "1" for k in ("on", "motion", "onvif", "look_more", "ai", "paused", "charger_pause", "meter", "cry", "cry_push")}
-    return {**flags, "host": c["host"], "user": c["user"], "has_pass": bool(c["pass"]), "snap": bool(c["snap"]), "rtsp": bool(c["rtsp"]), "ffmpeg": bool(camera.FFMPEG),
+    return {**flags, "live_on": c["live"] == "1", "live": request is not None and camstream.has_live(request, c), "host": c["host"], "user": c["user"], "has_pass": bool(c["pass"]), "snap": bool(c["snap"]), "rtsp": bool(c["rtsp"]), "ffmpeg": bool(camera.FFMPEG),
             "small": c["stream"] == "small", "can_small": bool(c["rtsp"]),
             "has_picture": seen, "picture_age": round(now - w.ts) if seen else None, "reason": w.reason,
             "error": "" if seen else w.error, "trouble": list(w.trouble.values()),   # one missed picture is not a problem yet; a fault in an extra never hides the picture
@@ -27,7 +26,7 @@ def _view(db, w: Watcher) -> dict:
 
 async def state(request):
     db = db_of(request)
-    return web.json_response(await asyncio.to_thread(_view, db, request.app[CAM]))
+    return web.json_response(await asyncio.to_thread(_view, db, request.app[CAM], request))
 
 
 async def find(request):
@@ -66,7 +65,7 @@ async def confirm(request):   # no longer used by the card (connect adds the cam
 async def settings(request):
     require_admin(request)
     body, db = await json_body(request), db_of(request)
-    out = {k: "1" if body[k] is True else "0" for k in ("motion", "onvif", "ai", "paused", "charger_pause", "look_more", "cry", "cry_push", "meter") if k in body}
+    out = {k: "1" if body[k] is True else "0" for k in ("motion", "onvif", "ai", "paused", "charger_pause", "look_more", "cry", "cry_push", "meter", "live") if k in body}
     if "small" in body:
         out["stream"] = "small" if body["small"] is True else "main"
         c = await asyncio.to_thread(camera.get, db)
@@ -103,7 +102,7 @@ async def settings(request):
         w.meter.stop()   # its connection is to the other stream, or no longer wanted
     if "paused" in body or "charger_pause" in body:
         await w.awake(await asyncio.to_thread(camera.get, db), time.time())   # so the card shows the new state at once
-    return web.json_response(await asyncio.to_thread(_view, db, w))
+    return web.json_response(await asyncio.to_thread(_view, db, w, request))
 
 
 async def remove(request):
@@ -146,41 +145,6 @@ async def positions(request):
     return web.json_response(await asyncio.to_thread(camposes.compare, db_of(request), time.time()))
 
 
-LISTEN_MAX = 30 * 60    # seconds before one listener's connection ends; a page that is still listening starts a new one by itself
-LISTENERS = 2           # at most this many at once (each is one ffmpeg process)
-SEND_S = 15             # a phone that takes nothing for this long is gone, so its place is free again
-
-
-async def sound(request):
-    db, w = db_of(request), request.app[CAM]
-    c = await asyncio.to_thread(camera.get, db)
-    if c["on"] != "1" or not c["rtsp"] or not camera.FFMPEG or w.reason:
-        raise web.HTTPNotFound(text="No camera sound right now.")
-    if w.listeners >= LISTENERS:
-        raise web.HTTPTooManyRequests(text="Two phones are already listening.")
-    w.listeners += 1
-    p = None
-    try:
-        p, first = await camera.sound_stream(c, camera.MP3, 1)
-        if p is None:
-            raise web.HTTPNotFound(text="The camera sent no sound.")
-        resp = web.StreamResponse(headers={"Content-Type": "audio/mpeg", "Cache-Control": "no-store"})
-        await resp.prepare(request)
-        await resp.write(first)
-        end = time.monotonic() + LISTEN_MAX
-        while time.monotonic() < end and not w.reason:
-            chunk = await asyncio.wait_for(p.stdout.read(4096), 15)
-            if not chunk:
-                break
-            await asyncio.wait_for(resp.write(chunk), SEND_S)
-        return resp
-    except (asyncio.TimeoutError, ConnectionResetError):
-        return web.Response(status=204)
-    finally:
-        w.listeners -= 1
-        await camera.stop(p)
-
-
 async def picture(request):
     jpeg = await request.app[CAM].for_viewer()
     if jpeg is None:
@@ -189,7 +153,7 @@ async def picture(request):
 
 
 ROUTES = [web.get("/api/camera", state), web.post("/api/camera/find", find), web.post("/api/camera/connect", connect), web.post("/api/camera/confirm", confirm),
-          web.post("/api/camera/settings", settings), web.post("/api/camera/crytest", camcry.crytest), web.get("/api/camera/level", camaudio.level), web.post("/api/camera/remove", remove), web.get("/api/camera/picture", picture), web.get("/api/camera/positions", positions), web.get("/api/camera/motiontest", motiontest), web.post("/api/camera/picturecheck", picturecheck), web.get("/api/camera/sound", sound)]
+          web.post("/api/camera/settings", settings), web.post("/api/camera/crytest", camcry.crytest), web.get("/api/camera/level", camaudio.level), web.post("/api/camera/remove", remove), web.get("/api/camera/picture", picture), web.get("/api/camera/positions", positions), web.get("/api/camera/motiontest", motiontest), web.post("/api/camera/picturecheck", picturecheck), *camstream.ROUTES]
 
 
 def install(app: web.Application, db, ai_url: str = "") -> None:

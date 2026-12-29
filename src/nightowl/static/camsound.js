@@ -1,10 +1,12 @@
 import { make } from "./api.js";
 import { onTop, toast } from "./fold.js";
+import { isDirect, viaHome } from "./home.js";
+import { canStream, playStream } from "./stream.js";
 
 // Live sound from the camera, a few seconds behind. There is one player for the whole page, so every Listen button shows the same thing, and it plays on while the screen changes.
 // After a hiccup, or at the server's half-hour limit, it starts again by itself. If it cannot, it beeps and stays on screen saying so: silence would sound like a quiet room.
 const TRIES = 5, STEADY_MS = 30000, buttons = new Set();
-let audio = null, ac = null, timer = null, tries = 0, began = 0, played = false, bar = null;
+let audio = null, unhook = null, ac = null, timer = null, tries = 0, began = 0, played = false, bar = null;
 
 const paint = () => buttons.forEach((b) => { b.textContent = audio ? "Stop listening" : "Listen"; b.classList.toggle("on", !!audio); });
 
@@ -18,10 +20,16 @@ function beep() {
   }
 }
 
-function play() {
-  began = Date.now();
-  audio.src = `/api/camera/sound?t=${began}`;
-  audio.play().catch((e) => { if (e.name === "NotAllowedError") { stopSound(); toast("The browser would not play the sound"); } });   // anything else also arrives as an error event
+// At home the sound comes straight from the server, a second or so behind; otherwise the browser fetches it itself.
+async function play() {
+  const a = audio; began = Date.now(); unhook?.(); unhook = null;
+  if (isDirect() && canStream()) {
+    const r = await viaHome("/api/camera/sound", undefined, true);
+    if (audio !== a) return void r?.body?.cancel();   // stopped in the meantime
+    if (r?.ok) unhook = playStream(a, r, () => "audio/mpeg", 3, dropped);
+  }
+  if (!unhook) a.src = `/api/camera/sound?t=${began}`;
+  a.play().catch((e) => { if (e.name === "NotAllowedError") { stopSound(); toast("The browser would not play the sound"); } });   // anything else also arrives as an error event
 }
 
 function dropped() {
@@ -48,7 +56,7 @@ function start() {
 }
 
 export function stopSound() {
-  clearTimeout(timer);
+  clearTimeout(timer); unhook?.(); unhook = null;
   const a = audio; audio = null;
   if (a) { a.onended = a.onerror = a.onplaying = null; a.pause(); a.removeAttribute("src"); a.load(); }
   paint();

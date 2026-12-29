@@ -41,7 +41,7 @@ class Watcher(Noticing):
     def __init__(self, db, ai_url: str = ""):
         self.db, self._ai_url = db, ai_url   # ai_url: the starting choice from the environment; the one picked in the app wins
         self.notify = None   # the bell and phones (set at start)
-        self.listeners = 0   # phones listening to the live sound right now
+        self.listeners = self.viewers = 0   # phones listening to the live sound, and watching live video, right now
         self.meter = camaudio.Meter(self)   # the live sound meter's single listening connection
         self._lock, self._jobs = asyncio.Lock(), {}
         self.reason = ""   # "" running, "paused" switched off by hand, "charger" sock on the dock

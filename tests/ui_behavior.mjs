@@ -97,7 +97,7 @@ await pass(5000);
 assert.equal(label().visible, false);
 delete server.answers["/api/camera"];   // the connection to NightOwl is gone
 await pass(60_000);
-assert.ok(label().visible && /Not live: this picture is .* old \(can't reach NightOwl\)/.test(text(label())) && img.style.opacity < 1, "a frozen picture says so");
+assert.ok(label().visible && /Not live: this picture is .* old \(can't reach NightOwl\)/.test(text(label())) && img.parentElement.style.opacity < 1, "a frozen picture says so");
 server.answers["/api/camera"] = camera();
 await pass(5000); img.fire("load"); await pass(5000);
 assert.equal(label().visible, false, "and is live again by itself");

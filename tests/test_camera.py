@@ -283,9 +283,9 @@ class SoundTests(unittest.IsolatedAsyncioTestCase):
 
 
     async def test_a_phone_that_dropped_off_the_network_does_not_keep_its_place(self):
-        from nightowl import cam_routes
+        from nightowl import camstream
         camera.save(self.db, on="1", host="127.0.0.1:1", rtsp="/live")
-        with mock.patch.object(camera, "sound_input", lambda c, everything=False: ["-f", "lavfi", "-i", "sine=frequency=440:duration=36000"]), mock.patch.object(cam_routes, "SEND_S", 0.3):
+        with mock.patch.object(camera, "sound_input", lambda c, everything=False: ["-f", "lavfi", "-i", "sine=frequency=440:duration=36000"]), mock.patch.object(camstream, "SEND_S", 0.3):
             reader, writer = await asyncio.open_connection("127.0.0.1", self.server.port, limit=1024)
             writer.write(b"GET /api/camera/sound HTTP/1.1\r\nHost: x\r\n\r\n")   # asks for the sound, then never takes it
             for _ in range(100):

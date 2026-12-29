@@ -9,12 +9,13 @@ const load = () => { try { const v = JSON.parse(localStorage.getItem(KEY)); retu
 export const savedView = load;
 
 export function zoomable(img) {
-  const box = make("div", ""), frame = make("div", ""), v = load(), save = () => keep(KEY, JSON.stringify(v));
+  const box = make("div", ""), frame = make("div", ""), pic = make("div", ""), v = load(), save = () => keep(KEY, JSON.stringify(v));
   frame.style.cssText = "overflow:hidden;border-radius:12px;margin-top:8px;aspect-ratio:16/9;background:#000";
-  img.style.cssText = "width:100%;height:100%;object-fit:contain;display:block;transform-origin:var(--ox) var(--oy)";
+  pic.style.cssText = "position:relative;width:100%;height:100%;transform-origin:var(--ox) var(--oy)";   // around the picture, so live video laid over it moves along
+  img.style.cssText = "width:100%;height:100%;object-fit:contain;display:block";
   let mv = null;   // the "Move picture" button (touch screens only)
   const draw = () => {
-    img.style.setProperty("--ox", `${v.x * 100}%`); img.style.setProperty("--oy", `${v.y * 100}%`); img.style.transform = `scale(${v.z})`;
+    pic.style.setProperty("--ox", `${v.x * 100}%`); pic.style.setProperty("--oy", `${v.y * 100}%`); pic.style.transform = `scale(${v.z})`;
     if (mv) { mv.disabled = v.z <= 1; if (mv.disabled && moving) mv.onclick(); }   // nothing to move while the whole picture shows
   };
   const set = (z) => { v.z = Math.min(MAX, Math.max(1, z)); draw(); save(); };
@@ -38,7 +39,7 @@ export function zoomable(img) {
     mv = btn("Move picture", () => { moving = !moving; mv.textContent = moving ? "Done moving" : "Move picture"; mv.classList.toggle("on", moving); mv.setAttribute("aria-pressed", String(moving)); grab(); });
     mv.setAttribute("aria-pressed", "false"); row.append(mv);
   }
-  frame.append(img); box.append(frame, row, make("p", "sub", touch ? "Zoom in, then press Move picture and drag it to put the baby in view. Otherwise a finger on the picture scrolls the page. This is remembered." : "Zoom in, then drag the picture to put the baby in view. This is remembered."));
+  pic.append(img); frame.append(pic); box.append(frame, row, make("p", "sub", touch ? "Zoom in, then press Move picture and drag it to put the baby in view. Otherwise a finger on the picture scrolls the page. This is remembered." : "Zoom in, then drag the picture to put the baby in view. This is remembered."));
   addEventListener("nightowl-mine", () => { Object.assign(v, load()); draw(); });   // chosen on another phone
   grab();
   draw();
