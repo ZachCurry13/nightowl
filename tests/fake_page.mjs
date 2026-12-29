@@ -32,6 +32,8 @@ class El {
   get textContent() { return this.kids.map((k) => (k instanceof El ? k.textContent : k)).join(""); }
   set textContent(t) { this.replaceChildren(...(t === "" ? [] : [String(t)])); }
   append(...nodes) { for (const n of nodes) { if (n instanceof El) { n.remove(); n.parentElement = this; } this.kids.push(n instanceof El ? n : String(n)); } }
+  appendChild(n) { this.append(n); return n; }
+  after(...nodes) { const p = this.parentElement; for (const n of nodes) { n.remove(); n.parentElement = p; } p.kids.splice(p.kids.indexOf(this) + 1, 0, ...nodes); }
   replaceChildren(...nodes) { for (const k of this.children) k.parentElement = null; this.kids = []; this.append(...nodes); }
   remove() { if (this.parentElement) { this.parentElement.kids = this.parentElement.kids.filter((k) => k !== this); this.parentElement = null; } }
   setAttribute(k, v) { this.attrs[k] = String(v); if (k === "class") this.className = String(v); }
@@ -40,10 +42,12 @@ class El {
   addEventListener(k, fn) { (this.on[k] ||= []).push(fn); }
   fire(k, e = {}) { (this.on[k] || []).forEach((fn) => fn(e)); this["on" + k]?.(e); }
   get isConnected() { return this === document.body || !!this.parentElement?.isConnected; }
+  get clientWidth() { return this.width ?? 0; }
+  getBoundingClientRect() { return { left: 0, top: 0, width: this.width ?? 0, height: this.height ?? 0 }; }
   get offsetParent() { return this.isConnected && this.shown !== false ? document.body : null; }
   all(test) { return this.children.flatMap((c) => [...(test(c) ? [c] : []), ...c.all(test)]); }
   button(label) { return this.all((e) => e.tagName === "BUTTON" && e.textContent === label)[0]; }
-  querySelector(sel) { return this.all((e) => (sel[0] === "." ? e.classList.contains(sel.slice(1)) : e.tagName === sel.toUpperCase()))[0] || null; }
+  querySelector(sel) { const [tag, cls] = sel.split("."); return this.all((e) => (!tag || e.tagName === tag.toUpperCase()) && (!cls || e.classList.contains(cls)))[0] || null; }
   // What a person would see: not switched off by an attribute, here or further up.
   get visible() { return !("hidden" in this.attrs) && (!this.parentElement || this.parentElement === document.body || this.parentElement.visible); }
 }

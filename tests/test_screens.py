@@ -29,15 +29,18 @@ class ScreenTests(unittest.TestCase):
     STATIC = os.path.join(os.path.dirname(__file__), "..", "src", "nightowl", "static")
 
     @unittest.skipUnless(shutil.which("node"), "needs node")
-    def test_the_camera_screens_tell_the_truth_and_do_not_interrupt(self):
+    def test_what_the_screens_do(self):
+        """ui_behavior.mjs: the camera screens tell the truth and do not interrupt; ui_chart.mjs: reading a chart with a finger."""
         with tempfile.TemporaryDirectory() as d:
             for name in os.listdir(self.STATIC):
                 if name.endswith(".js"):
                     shutil.copy(os.path.join(self.STATIC, name), d)
             with open(os.path.join(d, "package.json"), "w") as f:
                 f.write('{"type": "module"}')
-            out = subprocess.run(["node", os.path.join(os.path.dirname(__file__), "ui_behavior.mjs")], capture_output=True, text=True, timeout=60, env={**os.environ, "UI": os.path.realpath(d)})
-        self.assertEqual((out.returncode, out.stdout.strip()), (0, "ok"), out.stderr)
+            for script in sorted(n for n in os.listdir(os.path.dirname(__file__)) if n.startswith("ui_")):
+                with self.subTest(script):
+                    out = subprocess.run(["node", os.path.join(os.path.dirname(__file__), script)], capture_output=True, text=True, timeout=60, env={**os.environ, "UI": os.path.realpath(d)})
+                    self.assertEqual((out.returncode, out.stdout.strip()), (0, "ok"), out.stderr)
 
     def test_the_share_page_only_needs_files_a_signed_out_visitor_can_load(self):
         from nightowl.share_routes import PUBLIC_FILES

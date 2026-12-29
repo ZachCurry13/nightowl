@@ -1,5 +1,5 @@
 // Hand-drawn SVG charts. Colors come from the theme through CSS variable names.
-import { enableReadout } from "./readout.js";
+import { clearReadout, enableReadout } from "./readout.js";
 
 const NS = "http://www.w3.org/2000/svg";
 export const css = (n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
@@ -18,6 +18,7 @@ export function label(svg, x, y, anchor, text, size = 12) {
 }
 
 export function emptyNote(svg, W, H, text) {
+  clearReadout(svg);
   label(svg, W / 2, H / 2, "middle", text, 15);
 }
 
@@ -35,7 +36,12 @@ export function linePath(points, x, y) {
   return d;
 }
 
-// lo is the value at the bottom of the chart; use a non-zero lo when the values stay in a narrow band.
+document.addEventListener("pointerdown", (e) => {   // a tap anywhere else puts a bar's figure away
+  if (e.target.closest?.("svg")?.querySelector(".bar-sel")) return;
+  document.querySelectorAll(".readout").forEach((t) => { t.hidden = true; });
+  document.querySelectorAll(".bar-sel").forEach((b) => b.classList.remove("bar-sel"));
+});
+
 // Tapping a bar shows its figure (and, if onPick is given, a link to open that night). It does not leave the page by itself.
 function barTip(svg, text, onPick, bar) {
   let tip = svg.parentElement.querySelector(":scope > .readout.bar-tip");
@@ -50,6 +56,7 @@ function barTip(svg, text, onPick, bar) {
   tip.style.top = `${Math.max(4, br.top - pr.top - tip.offsetHeight - 6)}px`;
 }
 
+// lo is the value at the bottom of the chart; use a non-zero lo when the values stay in a narrow band.
 export function barChart(svg, labels, values, color, fmt, lo = 0, onPick = null, name = "") {
   svg.replaceChildren();
   const W = svg.clientWidth || 500, H = W < 560 ? 180 : 200, B = 24, T = 8;

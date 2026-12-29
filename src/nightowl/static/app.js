@@ -40,11 +40,11 @@ function tile(parent, label, value, sub = "", cls = "") {
 }
 
 function fillLegend() {
-  const items = [["--line-heart", "Heart rate"], ["--line-oxygen", "Oxygen"], ["--sleep-deep", "Deep"], ["--sleep-light", "Light"], ["--sleep-awake", "Awake"]];
+  const items = [["--sleep-deep", "Deep sleep"], ["--sleep-light", "Light"], ["--sleep-awake", "Awake"], ["", "No reading"]];
   document.querySelectorAll("[data-legend]").forEach((box) => {
     for (const [v, name] of items) {
       const span = document.createElement("span"), i = document.createElement("i");
-      i.style.background = `var(${v})`;
+      i.style.background = v ? `var(${v})` : "repeating-linear-gradient(45deg, var(--text-muted) 0 1.5px, transparent 1.5px 4px)";
       span.append(i, name);
       box.appendChild(span);
     }
@@ -73,7 +73,7 @@ async function loadNight(date) {
   nightDate = data.date;
   $("#date").value = nightDate;
   $("#next").disabled = nightDate >= new Date().toLocaleDateString("en-CA");
-  $("#night-range").textContent = "A night runs from noon to noon. Tap the chart to read a moment.";
+  $("#night-range").textContent = "A night runs from noon to noon. Tap the chart, or slide a finger sideways on it, to read a moment.";
   nightChart($("#chart-night"), data);
   $("#night-gaps").textContent = gapsText(data.gaps);
   $("#night-sound").textContent = soundText(data.sound, data.room, SOUND_NAMES);

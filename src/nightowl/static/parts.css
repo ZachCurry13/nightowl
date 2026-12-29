@@ -41,7 +41,7 @@ nav svg { display: none; }
   .main2 .big { font-size: 46px; }
 }
 @media (min-width: 601px) { .more > [data-tab] { display: none; } #signout { display: none; } .icon-btn { margin-left: 0; } }
-/* Tap-to-read on charts */
+/* Reading a chart: a bar on Trends (a small box at the bar), or a moment in time (a bar of figures under the chart) */
 .readout { position: absolute; z-index: 4; pointer-events: none; background: var(--card); border: 1px solid var(--card-edge); border-radius: 10px; padding: 6px 10px; font-size: 12px; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); white-space: nowrap; }
 .card { position: relative; }
 svg.readable { touch-action: pan-y; cursor: crosshair; }
@@ -196,3 +196,14 @@ button:disabled { opacity: .4; cursor: default; }
 /* Picture check answers (Settings, Camera) */
 .res { display: grid; grid-template-columns: auto 1fr; gap: 4px 14px; font-size: 14px; margin: 8px 0; }
 .res b { font-weight: 600; }
+
+/* The picked moment, in a bar under the chart */
+.moment { margin-top: 10px; padding: 10px 12px; border-radius: 14px; background: var(--raised); }
+.moment-row { display: flex; align-items: center; gap: 8px; }
+.moment-time { min-width: 86px; text-align: center; font: 600 20px/1 var(--font-numbers); }
+.moment-row .chip { min-width: 48px; }
+.moment-row .chip:last-child { margin-left: auto; }
+.moment-text { display: flex; flex-wrap: wrap; gap: 2px 14px; margin-top: 8px; font-size: 14px; }
+.moment-text span:nth-child(-n+3) { font-weight: 600; }
+.moment[hidden] { display: none; }
+@media (hover: hover) { .moment[hidden] { display: block; visibility: hidden; } }   /* with a mouse the room is kept, so nothing jumps while you move over the chart */
