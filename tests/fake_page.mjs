@@ -43,7 +43,7 @@ class El {
   fire(k, e = {}) { (this.on[k] || []).forEach((fn) => fn(e)); this["on" + k]?.(e); }
   get isConnected() { return this === document.body || !!this.parentElement?.isConnected; }
   get clientWidth() { return this.width ?? 0; }
-  getBoundingClientRect() { return { left: 0, top: 0, width: this.width ?? 0, height: this.height ?? 0 }; }
+  getBoundingClientRect() { const w = this.width ?? 0, h = this.height ?? 0; return { left: 0, top: 0, width: w, height: h, right: w, bottom: h }; }
   get offsetParent() { return this.isConnected && this.shown !== false ? document.body : null; }
   all(test) { return this.children.flatMap((c) => [...(test(c) ? [c] : []), ...c.all(test)]); }
   button(label) { return this.all((e) => e.tagName === "BUTTON" && e.textContent === label)[0]; }
@@ -58,7 +58,7 @@ globalThis.document = { hidden: false, fullscreenElement: null, documentElement:
   fire: (k, e = {}) => (listeners[k] || []).forEach((fn) => fn(e)) };
 document.body = new El("body");
 Object.assign(globalThis, {
-  addEventListener() {}, HTMLCanvasElement: class {}, HTMLVideoElement: class {}, matchMedia: () => ({ matches: true }), getComputedStyle: () => ({ getPropertyValue: () => "" }),
+  addEventListener() {}, removeEventListener() {}, innerWidth: 400, innerHeight: 800, HTMLCanvasElement: class {}, HTMLVideoElement: class {}, matchMedia: () => ({ matches: true }), getComputedStyle: () => ({ getPropertyValue: () => "" }),
   IntersectionObserver: class { constructor(fn) { this.fn = fn; } observe() { this.fn([{ isIntersecting: true }]); } },
   localStorage: { m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } },
   location: { replace() {} }, sounds: [],

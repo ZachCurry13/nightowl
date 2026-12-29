@@ -27,13 +27,12 @@ export function pictureState({ cam, at, loaded, since }, now = Date.now()) {
 // The sock's numbers and state for a small overlay. items: what the person chose to see (camfullprefs.js); at: when the status came, in ms.
 export function vitals(status, at, items, now = Date.now()) {
   const s = aged(status, at, now);
-  if (!s) return { nums: [], right: [], alert: "", stale: true };
-  const r = s.latest, [cls, text, detail] = heroState(s), noReading = !r || r.hr == null, nums = [], right = [];
+  if (!s) return { nums: [], state: "", age: "", right: [], alert: "", stale: true };
+  const r = s.latest, [cls, text, detail] = heroState(s), noReading = !r || r.hr == null, nums = [];
   const alert = !items.alert ? "" : (now - at) / 1000 > LOST_S ? "Can't reach NightOwl" : cls === "good" || cls === "bad" ? alertText(s) : "";   // "on the charger" is not an alert
   if (items.hr && !noReading) nums.push([num(r.hr), "bpm"]);
   if (items.ox && r && r.ox != null) nums.push([num(r.ox), "%"]);
   const line = alert && alert === text ? detail : text;   // never say the same thing twice (as an alert and as text)
-  if ((items.sleep || noReading) && line) right.push(line);
-  if (s.latest_age != null && (noReading || items.updated)) right.push(`${noReading ? "Last reading" : "Updated"} ${ago(s.latest_age)}`);
-  return { nums, right, alert, stale: !r || !(s.latest_age <= 180) };
+  const state = items.sleep || noReading ? line : "", age = s.latest_age != null && (noReading || items.updated) ? `${noReading ? "Last reading" : "Updated"} ${ago(s.latest_age)}` : "";
+  return { nums, state, age, right: [state, age].filter(Boolean), alert, stale: !r || !(s.latest_age <= 180) };
 }
