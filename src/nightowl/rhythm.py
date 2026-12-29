@@ -4,7 +4,7 @@ It is a guess from the sock's own awake/asleep reading; compare it with the nigh
 import datetime as dt
 import statistics
 
-from . import stats
+from . import stats, stretches
 from .review import MIN_COVERED
 
 DAYS = 14
@@ -53,7 +53,7 @@ def summary(db, today: dt.date, tz) -> dict:
         runs = stats.sleep_runs(rows)
         if not runs:
             continue
-        nights.append({"bed": (runs[0][0] - start) // 60, "wakes": [(w - start) // 60 for w in wakeups(rows)], "longest": max(b - a for a, b in runs) // 60})
+        nights.append({"bed": (runs[0][0] - start) // 60, "wakes": [(w - start) // 60 for w in wakeups(rows)], "longest": stretches.of(rows)["longest_min"]})   # the same rule as the Night page
     if len(nights) < MIN_NIGHTS:
         return {"enough": False, "nights": len(nights), "need": MIN_NIGHTS}
     beds = [n["bed"] for n in nights]

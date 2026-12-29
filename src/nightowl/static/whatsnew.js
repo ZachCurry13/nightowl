@@ -2,6 +2,10 @@ import { make } from "./api.js";
 
 // Newest first. Plain words, no setup details. A test checks the first entry matches the running version, so add one with every release.
 export const NEWS = [
+  { v: "0.40.1", items: [
+    "Fixed: \"Longest stretch\" could join two sleeps into one. When the sock gave no sleep reading for a while in the night (off the foot, on the charger or out of reach), the sleep before and after was added together. A stretch now ends after more than 5 minutes without a sleep reading, so a parent is not told about hours of unbroken sleep that nobody saw.",
+    "The Longest stretch tile now says when it was, and Wakings says how many times the sleep reading stopped, so you can compare them with the night you remember.",
+    "Live, Night and Trends all use the new rule, for past nights too: some longest and average stretches get shorter than they were. Time asleep and wakings are unchanged. A night you shared before the update keeps its old numbers; share it again for the new ones. If the sock itself calls a feeding \"light sleep\", it still counts as sleep: tap Feeding on Live when you feed."] },
   { v: "0.40.0", items: [
     "Crying detection now starts at a limit of 30 (it was 50), chosen by testing it on public recordings of crying babies and of other home sounds in a camera's sound quality. It caught about 9 in 10 listens with crying at normal loudness and wrongly flagged about 4 in 100 listens of other sounds, mostly cats, creaking doors and laughing. A limit you saved yourself is unchanged.",
     "The test button in Settings, Camera now says whether crying was loud enough at the camera to be recognized. Crying that reads below about -36 dB there is often missed.",

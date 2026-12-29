@@ -53,6 +53,7 @@ No change is needed there. Keep NightOwl's own port reachable only on your local
 
 - **The NAS or the proxy is down while you are home:** the name points at it and nothing loads, even though the tunnel might work. Turn off Wi-Fi to use mobile data as a fallback, or remove the local record.
 - **The certificate expires:** the proxy renews it by itself; check it is set to.
+- **The browser says `ERR_ECH_FALLBACK_CERTIFICATE_INVALID` at home:** Cloudflare also publishes a second kind of DNS record for the name (type HTTPS), which the router's A record does not replace, so the browser can expect Cloudflare's own certificate from the NAS. People report two ways out: switch off "Encrypted Client Hello" (ECH) for the domain in Cloudflare, or have the home DNS server answer nothing for HTTPS-type records of that name. Neither was tried here.
 - **VLANs:** the phone's network must be allowed to reach the NAS on 443.
 - **Video and sound:** at home this keeps the camera picture and Listen off Cloudflare. Away from home they still go through it. Whether Cloudflare's rules allow that for video and audio has not been checked.
 

@@ -1,5 +1,5 @@
 // One night's figures and extra charts. Public (the share page uses it), so no login-only imports here.
-import { lineChart, stripChart } from "./charts.js";
+import { clock, lineChart, stripChart } from "./charts.js";
 import { hm, num, skinF } from "./format.js";
 
 const POS_COLORS = { back: "--sleep-light", side: "--sleep-deep", tummy: "--warning", off: "--sleep-awake", unsure: "--sleep-awake" };
@@ -27,10 +27,11 @@ export function nightTiles(tiles, data) {
   tile(tiles, "Time asleep", hm(m.asleep_min));
   tile(tiles, "Average heart rate", num(m.avg_hr), "bpm", "heart");
   if (m.stretch) {
+    const n = m.stretch.breaks, when = m.stretch.longest;   // both missing in a night saved on the phone by an older version
     tile(tiles, "Sleep between wakings", hm(m.stretch.avg_min), `average of ${m.stretch.count} stretch${m.stretch.count === 1 ? "" : "es"}`);
-    tile(tiles, "Longest stretch", hm(m.stretch.longest_min));
-    tile(tiles, "Wakings", String(m.stretch.wakings), "3 min or more");
-    tile(tiles, "Awake in the night", hm(m.stretch.awake_min), "between bedtime and wake");
+    tile(tiles, "Longest stretch", hm(m.stretch.longest_min), when ? `${clock(when[0])} to ${clock(when[1])}` : "");
+    tile(tiles, "Wakings", String(m.stretch.wakings), `3 min or more${n ? `, plus ${n} gap${n === 1 ? "" : "s"} with no sleep reading` : ""}`);
+    tile(tiles, "Awake in the night", hm(m.stretch.awake_min), `between bedtime and wake${n ? ", gaps included" : ""}`);
   }
   if (m.sleep_hr != null) tile(tiles, "Sleeping heart rate", num(m.sleep_hr), "bpm", "heart");
   tile(tiles, "Average oxygen", num(m.avg_ox), "%", "oxygen");
