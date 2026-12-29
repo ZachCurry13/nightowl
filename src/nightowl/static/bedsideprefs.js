@@ -1,4 +1,6 @@
-// Bedside screen choices, saved on this device only (a different phone can look different).
+import { keep } from "./mine.js";
+
+// Bedside screen choices.
 export const ITEMS = [
   { id: "cam", name: "Camera picture" }, { id: "level", name: "Sleep level" }, { id: "since", name: "Time in this level" }, { id: "vals", name: "Heart rate and oxygen" }, { id: "sound", name: "Sound lights" },
   { id: "awake", name: "Last awake" }, { id: "mon", name: "Monitoring and wakings" }, { id: "skin", name: "Skin temperature" }, { id: "clock", name: "Clock" },
@@ -47,7 +49,7 @@ export function load() {
   } catch { /* unreadable copy: use the defaults */ }
   return d;
 }
-export const save = ({ forced, ...p }) => { try { localStorage.setItem(KEY, JSON.stringify(p)); } catch { /* private mode: not saved */ } };
+export const save = ({ forced, ...p }) => keep(KEY, JSON.stringify(p));
 
 // A nearly square, small screen is taken to be a flip phone's cover screen (a guess: not checked on a real one).
 export const isCover = () => Math.max(innerWidth, innerHeight) <= 520 && Math.min(innerWidth, innerHeight) / Math.max(innerWidth, innerHeight) >= 0.8;

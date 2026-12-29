@@ -27,6 +27,11 @@ async def json_body(request: web.Request) -> dict:
     return data
 
 
+def text_of(body: dict, key: str, limit: int) -> str:
+    """A text from a request, cut at the limit. Half characters (JSON allows them) become question marks, or every later use would fail on them."""
+    return str(body.get(key, ""))[:limit].encode(errors="replace").decode()
+
+
 async def read_limited(stream, limit: int) -> bytes:
     """All the stream holds, up to limit + 1 bytes (one more than the limit, so a caller can tell it was too long).
     A single read(n) may return less than is there, which silently cut large uploads short."""

@@ -3,7 +3,7 @@ import asyncio
 
 from aiohttp import web
 
-from .auth import SESSIONS, cookie_name
+from .auth import SESSIONS, cookie_name, person_of
 from .webcommon import CFG, db_of, json_body, require_admin
 
 
@@ -33,7 +33,7 @@ async def session_post(request):
 
 async def signout_all(request):
     require_admin(request)
-    await asyncio.to_thread(request.app[SESSIONS].clear)
+    await asyncio.to_thread(request.app[SESSIONS].clear, person_of(request))   # the account from the settings file: everyone; someone else: their own devices
     resp = web.json_response({"ok": True})
     resp.del_cookie(cookie_name(request.app[CFG]), path="/")
     return resp

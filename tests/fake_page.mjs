@@ -53,22 +53,22 @@ class El {
   get visible() { return !("hidden" in this.attrs) && (!this.parentElement || this.parentElement === document.body || this.parentElement.visible); }
 }
 
-const listeners = {};
+const listeners = {}, onPage = {};
 globalThis.document = { hidden: false, fullscreenElement: null, documentElement: new El("html"), createElement: (t) => new El(t), createElementNS: (_, t) => new El(t, true),
   getElementById: (n) => document.body.all((e) => e.attrs.id === n)[0] || null, addEventListener: (k, fn) => { (listeners[k] ||= []).push(fn); }, removeEventListener: (k, fn) => { listeners[k] = (listeners[k] || []).filter((x) => x !== fn); },
   fire: (k, e = {}) => (listeners[k] || []).forEach((fn) => fn(e)) };
 document.body = new El("body");
 document.querySelector = (s) => (s[0] === "#" ? document.getElementById(s.slice(1)) : document.body.querySelector(s.replace(/\[.*/, "")));
 Object.assign(globalThis, {
-  addEventListener() {}, removeEventListener() {}, innerWidth: 400, innerHeight: 800, HTMLCanvasElement: class {}, HTMLVideoElement: class {}, matchMedia: () => ({ matches: true }), getComputedStyle: () => ({ getPropertyValue: () => "" }),
+  addEventListener: (k, fn) => { (onPage[k] ||= []).push(fn); }, removeEventListener: (k, fn) => { onPage[k] = (onPage[k] || []).filter((x) => x !== fn); }, dispatchEvent: (e) => (onPage[e.type] || []).forEach((fn) => fn(e)), innerWidth: 400, innerHeight: 800, HTMLCanvasElement: class {}, HTMLVideoElement: class {}, matchMedia: () => ({ matches: true }), getComputedStyle: () => ({ getPropertyValue: () => "" }),
   IntersectionObserver: class { constructor(fn) { this.fn = fn; } observe() { this.fn([{ isIntersecting: true }]); } },
   localStorage: { m: {}, getItem(k) { return this.m[k] ?? null; }, setItem(k, v) { this.m[k] = String(v); }, removeItem(k) { delete this.m[k]; } },
   location: { replace() {} }, sounds: [],
   Audio: class extends El { constructor() { super("audio"); this.playing = false; sounds.push(this); } play() { this.playing = true; return Promise.resolve(); } pause() { this.playing = false; } removeAttribute() {} load() {} },
   AudioContext: class { constructor() { this.currentTime = 0; } resume() {} createOscillator() { globalThis.beeps = (globalThis.beeps || 0) + 1; return { frequency: {}, connect() {}, start() {}, stop() {} }; } createGain() { return { gain: { setValueAtTime() {}, exponentialRampToValueAtTime() {} }, connect() {} }; } },
-  fetch: async (path) => {
+  fetch: async (path, opts = {}) => {
     const key = path.split("?")[0]; server.asked.push(key);
-    const a = typeof server.answers[key] === "function" ? server.answers[key]() : server.answers[key];
+    const a = typeof server.answers[key] === "function" ? server.answers[key](opts.body && JSON.parse(opts.body)) : server.answers[key];
     if (a === undefined) throw new TypeError("cannot reach the server");
     return { ok: true, status: 200, json: async () => structuredClone(a), text: async () => "" };
   },

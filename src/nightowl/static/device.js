@@ -20,6 +20,7 @@ import { eventsCard } from "./eventscard.js";
 import { quietCards } from "./quietcard.js";
 import { backupCard } from "./backupcard.js";
 import { signinCard } from "./signincard.js";
+import { peopleCards } from "./peoplecard.js";
 import { postestCard } from "./postestcard.js";
 
 const LABELS = ["back", "side", "tummy", "off", "unsure"];
@@ -85,8 +86,8 @@ export async function loadDevice() {
   const logs = await api("/api/logs?n=100"), box = make("details", "card");
   box.append(make("summary", "", `Recent log (${logs.length} lines)`));
   box.append(make("pre", "log", logs.map((l) => `${clockTime(l.ts)} ${l.level} ${l.msg}`).join("\n") || "Nothing logged yet."));
-  const [pos, nud, reps, skin, push, snd, evs, bak, ses] = await Promise.all([api("/api/position"), api("/api/nudges"), api("/api/reports"), skinCard(loadDevice), api("/api/push/state").catch(() => ({ phones: 0 })),
-    api("/api/sound"), api("/api/events"), api("/api/autobackup"), api("/api/session")]);
+  const [pos, nud, reps, skin, push, snd, evs, bak, ses, ppl, me] = await Promise.all([api("/api/position"), api("/api/nudges"), api("/api/reports"), skinCard(loadDevice), api("/api/push/state").catch(() => ({ phones: 0 })),
+    api("/api/sound"), api("/api/events"), api("/api/autobackup"), api("/api/session"), api("/api/people"), api("/api/me")]);
   const cam = cameraTab(await api("/api/camera"), loadDevice, push.phones > 0 || nud.url_set);
   const groups = {
     Device: [info, chargerCard(await api("/api/charger"), loadDevice), chartCard("Battery", "last 48 hours, %", dev.battery.map((p) => ({ t: p.t, v: p.v })), "--good", (v) => v.toFixed(0)),
@@ -96,7 +97,7 @@ export async function loadDevice() {
     Camera: cam.cards,
     Insights: [compareSettingsCard(await api("/api/compare/settings"), loadDevice), fold(aiCard(loadDevice), "Optional")],
     Data: [backupCard(bak, loadDevice), fold(dataCard(), "Export, import, backup")],
-    Access: [signinCard(ses, loadDevice), fold(reportsCard(reps), reps.length ? `${reps.length} open` : "None open"), keysCard(await api("/api/keys"), loadDevice), localCard(), offlineCard(loadDevice)],
+    Access: [...peopleCards(ppl, me, loadDevice), signinCard(ses, me, loadDevice), fold(reportsCard(reps), reps.length ? `${reps.length} open` : "None open"), keysCard(await api("/api/keys"), loadDevice), localCard(), offlineCard(loadDevice)],
   };
   const dots = { Camera: cam.dot, Device: st.state === "ok" || st.state === "paused" ? "good" : "warn", Sound: snd.on === "1" ? (snd.error ? "warn" : "good") : null, Alerts: nud.on ? (push.phones || nud.url_set ? "good" : "warn") : null, Access: reps.length ? "warn" : null };
   const bar = make("div", "chips tabs-bar");
