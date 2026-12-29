@@ -51,11 +51,15 @@ class Sessions:
                 self.db.run("INSERT INTO sessions (h, exp) VALUES (?, ?)", (h, exp))
         return token
 
+    def lives(self, key: str, now: float | None = None) -> bool:
+        return self._live.get(key, 0) > (time.time() if now is None else now)
+
     def valid(self, token: str | None, now: float | None = None) -> bool:
-        if not token:
-            return False
-        exp = self._live.get(_hash(token))
-        return exp is not None and exp > (time.time() if now is None else now)
+        return bool(token) and self.lives(_hash(token), now)
+
+    def key(self, token: str | None) -> str | None:
+        """What a valid sign-in is kept under here. It cannot be turned back into the cookie."""
+        return _hash(token) if self.valid(token) else None
 
     def person(self, token: str | None) -> int | None:
         """Whose sign-in this is; None when it is not valid."""

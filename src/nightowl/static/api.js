@@ -2,12 +2,15 @@ import { saved } from "./store.js";
 
 export const $ = (s) => document.querySelector(s);
 
+let shortcut = null;   // home.js: the answer from the server's address on the home network, or null when there is none
+export const setShortcut = (fn) => { shortcut = fn; };
+
 // ms: give up after this long (for things asked again and again, where a late answer is worse than none).
 export async function api(path, body, ms) {
   const opts = body === undefined ? { cache: "no-store" }
     : { method: "POST", headers: { "Content-Type": "application/json", "X-NightOwl": "1" }, body: JSON.stringify(body) };
   if (ms && AbortSignal.timeout) opts.signal = AbortSignal.timeout(ms);
-  const r = await fetch(path, opts);
+  const r = (body === undefined && (await shortcut?.(path, ms))) || await fetch(path, opts);
   if (r.status === 401) { saved.clear(); location.replace("/login"); throw new Error("signed out"); }
   if (!r.ok) {
     const text = await r.text();   // a proxy error page is HTML: show a plain line instead of the page

@@ -24,6 +24,7 @@ import { setupBell } from "./bell.js";
 import { watchForUpdates } from "./updatebar.js";
 import { watchLocal } from "./localbar.js";
 import { watchMine } from "./mine.js";
+import { watchHome } from "./home.js";
 import { announce, openNews } from "./whatsnew.js";
 import { openReport } from "./report.js";
 import { compareNightCard } from "./comparecard.js";
@@ -131,6 +132,7 @@ async function loadTrends() {
 // ---- Tabs and timers ----
 const loaders = { live: refreshLive, night: () => loadNight(nightDate), trends: loadTrends, review: loadReview, signal: loadSignal, device: loadDevice };
 let tab = "live";
+watchHome();
 setupBell();
 watchForUpdates();
 watchLocal();
@@ -142,6 +144,8 @@ announce(document.querySelector('meta[name="nightowl-version"]')?.content);
 document.getElementById("version").onclick = openNews;
 document.getElementById("version").onkeydown = (e) => { if (e.key === "Enter") openNews(); };
 const show = setupNav(loaders, (name) => { tab = name; });
+const back = sessionStorage.getItem("nightowl-open");   // a card in Settings had to load the page again: go back there
+if (back) { sessionStorage.removeItem("nightowl-open"); show(back); }
 $("#prev").addEventListener("click", () => loadNight(shift(nightDate, -1)));
 $("#next").addEventListener("click", () => loadNight(shift(nightDate, 1)));
 $("#date").addEventListener("change", (e) => e.target.value && loadNight(e.target.value));

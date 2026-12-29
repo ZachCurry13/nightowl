@@ -6,9 +6,9 @@ import time
 
 from aiohttp import web
 
-from . import __version__, auth, cache, camevents, estimate, feeding, insights, marks, pages, restarts, stats
+from . import __version__, auth, cache, camevents, estimate, feeding, home, home_routes, insights, marks, pages, restarts, stats
 from .api_routes import ROUTES
-from .secure import headers_mw
+from .secure import csp, headers_mw
 from .ai_routes import PULLER
 from .ai_routes import ROUTES as AI_ROUTES
 from .ai_setup import Puller
@@ -97,7 +97,9 @@ async def trends(request):
 
 
 async def index(request):
-    return pages.render(request, "index.html", versioned=True)
+    resp = pages.render(request, "index.html", versioned=True)
+    resp.headers["Content-Security-Policy"] = csp(await asyncio.to_thread(home_routes.page_opened, request))
+    return resp
 
 
 async def service_worker(request):
@@ -119,6 +121,7 @@ async def manifest(request):
 def make_app(cfg, db, status_obj, started: float = 0.0) -> web.Application:
     app = web.Application(middlewares=[headers_mw, auth.guard], client_max_size=64 * 1024)
     auth.install(app, cfg, db)
+    home.install(app)
     app[cache.CACHE] = cache.ResultCache()
     app[PULLER] = Puller()
     app[CFG], app[DBK], app[STATUS], app[STARTED] = cfg, db, status_obj, started
@@ -127,7 +130,7 @@ def make_app(cfg, db, status_obj, started: float = 0.0) -> web.Application:
     app.add_routes([
         web.get("/", index), web.get("/api/status", status),
         web.get("/api/night", night), web.get("/api/trends", trends),
-        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *AI_ROUTES, *EXTRA_ROUTES, *NUDGE_ROUTES, *PUSH_ROUTES, *EVENT_ROUTES, *sound_routes.ROUTES, *PACK_ROUTES, *ROOM_ROUTES, *POSTEST_ROUTES, *CHARGER_ROUTES, *MARK_ROUTES, *cam_routes.ROUTES, *BACKUP_ROUTES, *SESSION_ROUTES, *PEOPLE_ROUTES, web.get("/sw.js", service_worker), *auth.ROUTES,
+        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *AI_ROUTES, *EXTRA_ROUTES, *NUDGE_ROUTES, *PUSH_ROUTES, *EVENT_ROUTES, *sound_routes.ROUTES, *PACK_ROUTES, *ROOM_ROUTES, *POSTEST_ROUTES, *CHARGER_ROUTES, *MARK_ROUTES, *cam_routes.ROUTES, *BACKUP_ROUTES, *SESSION_ROUTES, *PEOPLE_ROUTES, *home_routes.ROUTES, web.get("/sw.js", service_worker), *auth.ROUTES,
         web.static(f"/static/v/{__version__}/", pages.STATIC), web.static("/static/", pages.STATIC), web.static(f"/themes/v/{__version__}/", pages.THEMES), web.static("/themes/", pages.THEMES),
     ])
     return app

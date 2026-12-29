@@ -6,14 +6,14 @@ import logging
 
 from aiohttp import web
 
-from . import __version__, pages, people, share_routes
+from . import __version__, home, pages, people, share_routes
 from .secure import client_ip, same_origin
 from .sessions import LoginGuard, Sessions
 from .webcommon import CFG, DBK, json_body, text_of
 
 log = logging.getLogger("nightowl")
 SESSIONS, LOGINS, CHECKING = web.AppKey("sessions"), web.AppKey("logins"), web.AppKey("checking")
-PUBLIC = {"/healthz", "/join", "/api/join", "/static/join.js", "/login", "/api/login", "/static/login.js", "/static/theme.js", "/static/icon-192.png", "/sw.js"} | set(share_routes.PUBLIC_FILES)
+PUBLIC = {"/healthz", home.HELLO, "/join", "/api/join", "/static/join.js", "/login", "/api/login", "/static/login.js", "/static/theme.js", "/static/icon-192.png", "/sw.js"} | set(share_routes.PUBLIC_FILES)
 
 
 def cookie_name(cfg) -> str:
@@ -50,9 +50,11 @@ async def guard(request: web.Request, handler):
         return web.Response(text="ok")
     if not cfg.web_ready:
         return web.Response(status=503, text="Set NIGHTOWL_USERNAME and NIGHTOWL_PASSWORD to open the dashboard.")
+    if (answer := home.knock(request)) is not None:
+        return answer
     if request.method not in ("GET", "HEAD") and not same_origin(request):
         return web.Response(status=403, text="Cross-site request blocked.")
-    if _public(cfg, request.path) or signed_in(request):
+    if _public(cfg, request.path) or signed_in(request) or home.may_read(request, request.app[SESSIONS]):
         return await handler(request)
     if request.path == "/":
         raise web.HTTPFound("/login")

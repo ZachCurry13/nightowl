@@ -7,7 +7,7 @@ import { aiCard } from "./aicard.js";
 import { nudgeCard } from "./nudgecard.js";
 import { chargerCard } from "./chargercard.js";
 import { phoneCard } from "./phonecard.js";
-import { localCard } from "./localbar.js";
+import { homeCard } from "./homecard.js";
 import { fold } from "./fold.js";
 import { cameraTab } from "./camsettings.js";
 import { offlineCard } from "./offlinecard.js";
@@ -97,7 +97,7 @@ export async function loadDevice() {
     Camera: cam.cards,
     Insights: [compareSettingsCard(await api("/api/compare/settings"), loadDevice), fold(aiCard(loadDevice), "Optional")],
     Data: [backupCard(bak, loadDevice), fold(dataCard(), "Export, import, backup")],
-    Access: [...peopleCards(ppl, me, loadDevice), signinCard(ses, me, loadDevice), fold(reportsCard(reps), reps.length ? `${reps.length} open` : "None open"), keysCard(await api("/api/keys"), loadDevice), localCard(), offlineCard(loadDevice)],
+    Access: [...peopleCards(ppl, me, loadDevice), signinCard(ses, me, loadDevice), fold(reportsCard(reps), reps.length ? `${reps.length} open` : "None open"), keysCard(await api("/api/keys"), loadDevice), homeCard(await api("/api/home"), loadDevice), offlineCard(loadDevice)],
   };
   const dots = { Camera: cam.dot, Device: st.state === "ok" || st.state === "paused" ? "good" : "warn", Sound: snd.on === "1" ? (snd.error ? "warn" : "good") : null, Alerts: nud.on ? (push.phones || nud.url_set ? "good" : "warn") : null, Access: reps.length ? "warn" : null };
   const bar = make("div", "chips tabs-bar");
