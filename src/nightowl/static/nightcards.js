@@ -2,8 +2,15 @@
 import { clock, lineChart, stripChart } from "./charts.js";
 import { hm, num, skinF } from "./format.js";
 
-const POS_COLORS = { back: "--sleep-light", side: "--sleep-deep", tummy: "--warning", off: "--sleep-awake", unsure: "--sleep-awake" };
+const POS_COLORS = { back: "--sleep-light", side: "--sleep-deep", "left side": "--sleep-deep", "right side": "--line-skin", tummy: "--warning", off: "--sleep-awake", unsure: "--sleep-awake" };
 const make = (tag, cls, text) => { const e = document.createElement(tag); e.className = cls; if (text != null) e.textContent = text; return e; };
+
+// How the baby lay through the night, going by the names given to the sock's position codes (labels). key: gets what each color means.
+export function positionStrip(svg, key, series, labels) {
+  const name = (p) => labels[String(p.bp)], used = new Set(series.map(name));
+  stripChart(svg, Object.keys(labels).length ? series : [], (p) => POS_COLORS[name(p)]);
+  key.replaceChildren(...Object.entries(POS_COLORS).filter(([n]) => used.has(n)).map(([n, color]) => { const s = make("span", "", n), i = make("i", ""); i.style.background = `var(${color})`; s.prepend(i); return s; }));
+}
 
 function tile(parent, label, value, sub = "", cls = "") {
   const card = make("div", "card");
@@ -52,8 +59,9 @@ export function nightCards(box, data) {
   lineChart(skinSvg, s.map((p) => ({ t: p.t, v: skinF(p.skin) })), "--line-skin", (v) => v.toFixed(1), "°F");
   const labels = data.bp_labels || {};
   if (Object.keys(labels).length) { // hidden until position codes are labeled, as the Night page does
-    const [pos, posSvg] = chartCard("Body position", "from the labels in Settings, Device", "Body position through the night");
+    const [pos, posSvg] = chartCard("Body position", "going by the sock", "Body position through the night"), key = make("div", "legend");
+    pos.append(key);
     box.append(pos);
-    stripChart(posSvg, s, (p) => POS_COLORS[labels[String(p.bp)]]);
+    positionStrip(posSvg, key, s, labels);
   }
 }

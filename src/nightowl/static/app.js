@@ -1,6 +1,6 @@
-import { barChart, lineChart, stripChart } from "./charts.js";
+import { barChart, lineChart } from "./charts.js";
 import { attachEstimate, nightChart } from "./nightchart.js";
-import { nightTiles } from "./nightcards.js";
+import { nightTiles, positionStrip } from "./nightcards.js";
 import { marksCard } from "./markscard.js";
 import { $, api } from "./api.js";
 import { hm, num, skinF, setSkinUnit } from "./format.js";
@@ -86,14 +86,13 @@ async function loadNight(date) {
   nightTiles($("#night-summary"), data);
 }
 
-const POS_COLORS = { back: "--sleep-light", side: "--sleep-deep", tummy: "--warning", off: "--sleep-awake", unsure: "--sleep-awake" };
 function nightExtras(data) {
   const s = data.series;
   lineChart($("#chart-move"), s.map((p) => ({ t: p.t, v: p.movement })), "--movement", (v) => v.toFixed(0));
   lineChart($("#chart-skin"), s.map((p) => ({ t: p.t, v: skinF(p.skin) })), "--line-skin", (v) => v.toFixed(1), "°F");
   const labeled = Object.keys(data.bp_labels).length > 0;
-  $("#pos-note").textContent = labeled ? "from the labels in Settings, Device" : "label the codes in Settings, Device to see this";
-  stripChart($("#chart-pos"), labeled ? s : [], (p) => POS_COLORS[data.bp_labels[String(p.bp)]]);
+  $("#pos-note").textContent = labeled ? "going by the sock" : "name the sock's position codes first: Settings, Camera or Device";
+  positionStrip($("#chart-pos"), $("#pos-key"), s, data.bp_labels);
 }
 
 // ---- Trends ----

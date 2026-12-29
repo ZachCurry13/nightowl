@@ -8,7 +8,7 @@ import { nudgeCard } from "./nudgecard.js";
 import { chargerCard } from "./chargercard.js";
 import { phoneCard } from "./phonecard.js";
 import { homeCard } from "./homecard.js";
-import { fold } from "./fold.js";
+import { fold, toast } from "./fold.js";
 import { cameraTab } from "./camsettings.js";
 import { offlineCard } from "./offlinecard.js";
 import { dataCard, skinCard } from "./datacard.js";
@@ -23,7 +23,7 @@ import { signinCard } from "./signincard.js";
 import { peopleCards } from "./peoplecard.js";
 import { postestCard } from "./postestcard.js";
 
-const LABELS = ["back", "side", "tummy", "off", "unsure"];
+const LABELS = ["back", "side", "left side", "right side", "tummy", "off", "unsure"];
 const ago = (s) => (s == null ? "never" : s < 90 ? `${s} s ago` : s < 5400 ? `${Math.round(s / 60)} min ago` : `${Math.round(s / 3600)} h ago`);
 
 function chartCard(title, sub, points, color, fmt) {
@@ -36,17 +36,18 @@ function chartCard(title, sub, points, color, fmt) {
 
 function positionCard(pos) {
   const card = make("div", "card");
-  card.append(make("h2", "", "Body position codes (not decoded yet)"),
-    make("p", "sub", "The sock reports a code called bp, possibly body position. If the baby is always put down on the back, the code seen most in the first 10 minutes of sleep is the best guess for \"back\". Label codes here once you are sure; the Night page then shows them."));
+  card.append(make("h2", "", "Body position codes"),
+    make("p", "sub", "The sock reports a code called bp, possibly body position. If the baby is always put down on the back, the code seen most in the first 10 minutes of sleep is the best guess for \"back\". Label codes here once you are sure; Live and the Night page then show the position. A camera with the position check on can work this out for you, for each foot: Settings, Camera."));
   if (pos.suggestion != null) card.append(make("p", "", `Best guess for "back": code ${pos.suggestion} (${Math.round(pos.share * 100)}% of first-10-minute readings over ${pos.nights} night${pos.nights === 1 ? "" : "s"}).`));
-  else card.append(make("p", "sub", `Not enough worn nights yet to guess (${pos.nights} night${pos.nights === 1 ? "" : "s"}, ${pos.samples} readings). Check again after a couple of nights.`));
+  else card.append(make("p", "sub", `Not enough yet to guess by itself which code is "back" (${pos.nights} night${pos.nights === 1 ? "" : "s"}, ${pos.samples} readings). Check again after a couple of nights.`));
   for (const code of Object.keys(pos.totals)) {
     const row = make("div", "test-row"), sel = make("select");
-    sel.append(Object.assign(make("option", "", "not labeled"), { value: "" }));
+    const feet = ["left", "right"].filter((f) => pos.by_foot[f][code] && pos.by_foot[f][code] !== pos.labels[code]).map((f) => ` · ${f} foot: ${pos.by_foot[f][code]}`).join("");
+    sel.append(Object.assign(make("option", "", feet ? "by foot" : "not labeled"), { value: "" }));
     for (const l of LABELS) sel.append(Object.assign(make("option", "", l), { value: l }));
     sel.value = pos.labels[code] || "";
-    sel.onchange = () => sel.value && api("/api/position", { code: Number(code), label: sel.value }).catch((e) => alert(e.message));
-    row.append(make("b", "", `Code ${code}`), make("span", "sub", `${pos.totals[code]} readings in 30 days`), sel);
+    sel.onchange = () => api("/api/position", { code: Number(code), label: sel.value }).then(() => toast("Saved for both feet")).catch((e) => alert(e.message));
+    row.append(make("b", "", `Code ${code}`), make("span", "sub", `${pos.totals[code]} readings in 30 days${feet}`), sel);
     card.append(row);
   }
   return card;
@@ -91,7 +92,7 @@ export async function loadDevice() {
   const cam = cameraTab(await api("/api/camera"), loadDevice, push.phones > 0 || nud.url_set);
   const groups = {
     Device: [info, chargerCard(await api("/api/charger"), loadDevice), chartCard("Battery", "last 48 hours, %", dev.battery.map((p) => ({ t: p.t, v: p.v })), "--good", (v) => v.toFixed(0)),
-      chartCard("Signal strength", "last 48 hours; scale unverified", dev.signal.map((p) => ({ t: p.t, v: p.v })), "--line-oxygen", (v) => v.toFixed(0)), fold(positionCard(pos), `${Object.keys(pos.labels).length} of ${Object.keys(pos.totals).length} codes labeled`), fold(postestCard(), "Guided moves, fast polling"), fold(skin, "Check the unit with a thermometer"), box],
+      chartCard("Signal strength", "last 48 hours; scale unverified", dev.signal.map((p) => ({ t: p.t, v: p.v })), "--line-oxygen", (v) => v.toFixed(0)), fold(positionCard(pos), `${Object.keys(pos.totals).filter((c) => pos.by_foot.left[c] || pos.by_foot.right[c]).length} of ${Object.keys(pos.totals).length} codes labeled`), fold(postestCard(), "Guided moves, fast polling"), fold(skin, "Check the unit with a thermometer"), box],
     Alerts: [await phoneCard(loadDevice), nudgeCard(nud, loadDevice), roomCard(await api("/api/room"), nud, loadDevice), ...quietCards(nud, loadDevice), eventsCard(evs, loadDevice)],
     Sound: ((a, b, c) => [a, ...whenCards(snd, loadDevice), b, c, packCard(snd, loadDevice)])(...soundCards(snd, loadDevice)),
     Camera: cam.cards,

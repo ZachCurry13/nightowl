@@ -28,6 +28,7 @@ class El {
     this.classList = { list: () => this.className.split(" ").filter(Boolean), contains: (c) => this.classList.list().includes(c), add: (c) => { if (!this.classList.contains(c)) this.className += ` ${c}`; },
       remove: (c) => { this.className = this.classList.list().filter((x) => x !== c).join(" "); }, toggle: (c, on = !this.classList.contains(c)) => { this.classList[on ? "add" : "remove"](c); return on; } };
   }
+  get firstChild() { return this.kids[0] ?? null; }
   get children() { return this.kids.filter((k) => k instanceof El); }
   get textContent() { return this.kids.map((k) => (k instanceof El ? k.textContent : k)).join(""); }
   set textContent(t) { this.replaceChildren(...(t === "" ? [] : [String(t)])); }
@@ -35,6 +36,7 @@ class El {
   appendChild(n) { this.append(n); return n; }
   prepend(...nodes) { const rest = this.kids; this.kids = []; this.append(...nodes); this.kids.push(...rest); }
   after(...nodes) { const p = this.parentElement; for (const n of nodes) { n.remove(); n.parentElement = p; } p.kids.splice(p.kids.indexOf(this) + 1, 0, ...nodes); }
+  replaceWith(...nodes) { this.after(...nodes); this.remove(); }
   replaceChildren(...nodes) { for (const k of this.children) k.parentElement = null; this.kids = []; this.append(...nodes); }
   remove() { if (this.parentElement) { this.parentElement.kids = this.parentElement.kids.filter((k) => k !== this); this.parentElement = null; } }
   setAttribute(k, v) { this.attrs[k] = String(v); if (k === "class") this.className = String(v); }
@@ -77,7 +79,7 @@ Object.assign(globalThis, {
     if (a === undefined) throw new TypeError("cannot reach the server");
     if (a.getReader) return { ok: true, status: 200, headers: {}, body: a };   // a stream
     const status = a.status_ ?? 200;   // status_: answer with this error instead
-    return { ok: status < 400, status, headers: {}, json: async () => structuredClone(a), text: async () => "", blob: async () => new Blob([JSON.stringify(a)]) };
+    return { ok: status < 400, status, headers: {}, json: async () => structuredClone(a), text: async () => a.text_ ?? "", blob: async () => new Blob([JSON.stringify(a)]) };
   },
 });
 Object.defineProperty(globalThis, "navigator", { value: {}, configurable: true });

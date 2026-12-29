@@ -35,3 +35,18 @@
 .mt-bars i { flex: 1; min-width: 3px; background: var(--text-muted); border-radius: 2px 2px 0 0; opacity: .6; }
 .mt-bars i.hit { background: var(--main-button); opacity: 1; }
 .mt-line { position: absolute; left: 0; right: 0; bottom: 50%; border-top: 1px dashed var(--warning); pointer-events: none; }
+
+/* Position check (Settings, Camera) */
+.in-use { color: var(--good); font-weight: 600; }
+.cam-shot { width: 100%; border-radius: 12px; display: block; margin: 10px 0; }
+.cam-shot[hidden] { display: none; }
+.cam-cmp { width: 100%; border-collapse: collapse; }
+.cam-cmp th { text-align: left; font-size: 13px; font-weight: 500; color: var(--text-muted); padding: 6px 8px 6px 0; }
+.cam-cmp td { padding: 10px 8px 10px 0; border-top: 1px solid var(--card-edge); }
+.cam-cmp td:first-child { font-weight: 600; }
+.cam-cmp tr.sub td { border-top: 0; padding-top: 0; font-weight: 400; }
+.cam-choice { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 10px 0; }
+.cam-choice .chip { min-height: 48px; }
+.cam-foot { margin: 14px 0 4px; font-weight: 600; }
+.test-row .ptbar { margin: 8px 0 2px; }
+.ptbar i.good { background: var(--good); }

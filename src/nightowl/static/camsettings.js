@@ -3,7 +3,9 @@ import { field, fold, saveOnChange, toast } from "./fold.js";
 import { button, fail, row, setup } from "./camsetup.js";
 import { ITEMS, loadFull, saveFull } from "./camfullprefs.js";
 import { movementTuning } from "./camtest.js";
+import { modelList } from "./cammodels.js";
 import { pictureCheck } from "./campicturecheck.js";
+import { teachCards } from "./camteach.js";
 import { cryCard } from "./camcry.js";
 
 // Settings, Camera tab: every camera switch lives here. Live only shows the picture.
@@ -16,16 +18,6 @@ function toggle(label, on, note, fn) {
   t.onclick = () => fn(!on);
   text.append(make("b", "", label), make("div", "sub", note));
   box.append(text, t);
-  return box;
-}
-
-// How the camera's word lines up with the sock's position code; counts only, not proof of either.
-function compareBox(d) {
-  const box = make("div", "");
-  if (d.ai) api("/api/camera/positions").then((p) => {
-    const lines = Object.entries(p.poses).map(([pose, codes]) => `Camera said ${pose} (${codes.reduce((a, [, n]) => a + n, 0)}): sock code ${codes.map(([c, n]) => `${c}${p.labels[c] ? ` (${p.labels[c]})` : ""} x${n}`).join(", ")}`);
-    box.append(help(lines.length ? `Last 14 days. ${lines.join(". ")}.` : "No position checks with a sock reading yet."));
-  }).catch(() => {});
   return box;
 }
 
@@ -72,8 +64,11 @@ export function cameraTab(d, reload, canNotify = true) {
     toggle("Use the camera's own movement events", d.onvif, "If they do not work, NightOwl compares pictures instead.", (v) => set({ onvif: v })),
     help(d.motion ? (d.motion_source === "camera" ? "Right now: movement comes from the camera's own events." : `Right now: movement is found by comparing pictures${d.onvif ? `, because the camera's events did not work yet${d.motion_error ? ` (${d.motion_error})` : ""}` : ""}.`) : ""), ...movementTuning(d, set)), src));
   cards.push(fold(cryCard(d, toggle, set, plain, canNotify), d.cry ? "On" : "Off"));
-  cards.push(fold(plain("Position check (local AI)", toggle("Check the baby's position", d.ai, "Uses your own AI server only. Answers are guesses: compare with what you see.", (v) => set({ ai: v })),
-    help(d.ai && !d.ai_server ? "AI is on but no AI server is chosen yet (Insights, AI)." : d.ai ? `Uses the "${d.ai_model}" model, which must be able to read pictures.` : ""), compareBox(d), ...pictureCheck(d, toggle, set)), d.ai ? "On" : "Off"));
+  cards.push(fold(plain("Position check (local AI)", toggle("Check the baby's position", d.ai, "Every 2 minutes a model on your own AI server is asked how the baby lies. Its answers are guesses.", (v) => set({ ai: v })), modelList(d, set)),
+    !d.ai ? "Off" : d.trouble.some((t) => /position check/i.test(t)) ? "On, but not working" : "On"));
+  if (d.ai_server) cards.push(fold(pictureCheck(d, toggle, set), "Which model is right about your camera's picture?"));
+  const [ask, codes] = teachCards(d.ai);
+  cards.push(fold(ask, "Tell the camera AI how the baby really lies"), fold(codes, "Nothing to use yet"));
   cards.push(fold(plain("Pause rules", toggle("Pause while the sock is on the charger", d.charger_pause, "Nothing is fetched while the sock is charging; it starts again by itself.", (v) => set({ charger_pause: v }))), d.charger_pause ? "Pause on charger: On" : "Pause on charger: Off"));
   cards.push(fullCard(reload), webhookCard(d, reload));
   const danger = plain("Danger zone", help("Forgets the camera and its password. Pictures are never saved, so nothing else is lost."),

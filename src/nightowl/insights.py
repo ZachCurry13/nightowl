@@ -4,7 +4,7 @@ import json
 
 from . import notes, stats
 
-LABELS = ("back", "side", "tummy", "off", "unsure")  # "off": sock not on the baby (real data: code 7 while charging)
+LABELS = ("back", "side", "left side", "right side", "tummy", "off", "unsure")  # "off": sock not on the baby (real data: code 7 while charging)
 
 
 def baseline(db, day: dt.date, tz, nights: int = 14, min_samples: int = 30) -> list[dict]:
@@ -47,21 +47,48 @@ def start_of_sleep_codes(db, today: dt.date, tz, nights: int = 30, minutes: int 
             "suggestion": suggestion, "share": round(counts[top] / total, 2) if top is not None else None}
 
 
-def get_labels(db) -> dict:
+def _names(db, key: str) -> dict:
     try:
-        data = json.loads(db.get_meta("bp_labels") or "{}")
+        data = json.loads(db.get_meta(key) or "{}")
     except ValueError:
         data = {}
     return {k: v for k, v in data.items() if v in LABELS} if isinstance(data, dict) else {}
 
 
-def set_label(db, code: int, label: str) -> dict:
-    if label not in LABELS:
+def get_labels(db, foot: str | None = None) -> dict:
+    """The names given to the codes for both feet; with a foot, also the names that count for that foot only (they come first)."""
+    return {**_names(db, "bp_labels"), **(_names(db, f"bp_labels_{foot}") if foot else {})}
+
+
+def set_label(db, code: int, label: str, foot: str | None = None) -> dict:
+    """Names a code for both feet or for one; an empty name takes it away again."""
+    if label and label not in LABELS:
         raise ValueError(f"label must be one of {', '.join(LABELS)}")
-    labels = get_labels(db)
-    labels[str(int(code))] = label
-    db.set_meta("bp_labels", json.dumps(labels))
-    return labels
+    if foot not in (None, "left", "right"):
+        raise ValueError("foot must be left or right")
+    code, both = str(int(code)), _names(db, "bp_labels")
+    one = {f: _names(db, f"bp_labels_{f}") for f in ("left", "right")}
+    if foot is None:
+        for names in (both, *one.values()):
+            names.pop(code, None)   # what is said about both feet replaces what was said about one
+        both.update({code: label} if label else {})
+    elif label:
+        one[foot][code] = label
+    else:
+        one[foot].pop(code, None)
+        if was := both.pop(code, None):   # it goes away for this foot only
+            one["right" if foot == "left" else "left"].setdefault(code, was)
+    for key, names in (("bp_labels", both), ("bp_labels_left", one["left"]), ("bp_labels_right", one["right"])):
+        db.set_meta(key, json.dumps(names))
+    return get_labels(db, foot)
+
+
+def position_now(db, latest: dict | None, now: float, tz) -> str | None:
+    """How the baby lies going by the sock alone: the name its code was given. None while that is unknown."""
+    if not latest or latest["bp"] is None or latest["hr"] is None or now - latest["ts"] > 180:
+        return None
+    name = get_labels(db, foot_of(db, stats.current_night(now, tz), tz)).get(str(latest["bp"]))
+    return None if name in ("off", "unsure") else name
 
 
 def foot_of(db, night: dt.date, tz=None) -> str:

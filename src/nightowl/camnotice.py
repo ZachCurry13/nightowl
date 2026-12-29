@@ -76,6 +76,8 @@ class Noticing:
             self.trouble["look"] = "The position check did not work: " + camlook.why(err, c["ai_model"])
             return
         self.trouble.pop("look", None)
+        if seen != "moving":
+            self.looked = (int(now), jpeg, seen)
         await asyncio.to_thread(camevents.add, self.db, "pose", seen, now)
         if c["hook"] and seen != "unclear":
             await self._hook(c, seen != "empty", now)

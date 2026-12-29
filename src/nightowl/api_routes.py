@@ -57,14 +57,14 @@ async def position_get(request):
     today = stats.current_night(now, cfg.tz)
     data = await asyncio.to_thread(insights.start_of_sleep_codes, db, today, cfg.tz)
     totals = await asyncio.to_thread(db.bp_counts, int(now) - 30 * 86400)
-    return web.json_response({**data, "labels": insights.get_labels(db), "totals": {str(k): v for k, v in sorted(totals.items())}})
+    return web.json_response({**data, "labels": insights.get_labels(db), "by_foot": {f: insights.get_labels(db, f) for f in ("left", "right")}, "totals": {str(k): v for k, v in sorted(totals.items())}})
 
 
 async def position_post(request):
     require_admin(request)
     body = await json_body(request)
     try:
-        labels = insights.set_label(db_of(request), body.get("code"), body.get("label"))
+        labels = insights.set_label(db_of(request), body.get("code"), body.get("label"), body.get("foot"))
     except (ValueError, TypeError) as err:
         _fail(err)
     return web.json_response({"labels": labels})

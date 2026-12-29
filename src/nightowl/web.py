@@ -52,6 +52,7 @@ async def status(request):
         "seconds_since_ok": None if st.last_ok is None else round(now - st.last_ok),
         "latest": _label(feeding.apply(db, [latest])[0] if latest else None), "estimate": await asyncio.to_thread(estimate.current, db, now),
         "latest_age": None if latest is None else round(now - latest["ts"]),
+        "position": await asyncio.to_thread(insights.position_now, db, latest, now, cfg.tz),
     })
 
 
@@ -63,11 +64,12 @@ async def night(request):
     except ValueError:
         raise web.HTTPBadRequest(text="date must be YYYY-MM-DD") from None
     db, start_end = db_of(request), stats.night_window(day, cfg.tz)
+    labels = await asyncio.to_thread(lambda: insights.get_labels(db, insights.foot_of(db, day, cfg.tz)))   # what the sock's codes mean depends on the foot
 
     def compute():
         data = stats.night(db, day, cfg.tz)
         data["band"] = insights.baseline(db, day, cfg.tz)
-        data["bp_labels"] = insights.get_labels(db)
+        data["bp_labels"] = labels
         data["gaps"] = restarts.gaps([p["t"] for p in data["series"]], restarts.recent(db, 100))
         data["sound"] = soundlog.within(db, *start_end)
         data["room"] = room.text(db, day.isoformat())
@@ -78,7 +80,7 @@ async def night(request):
 
     # the usual-range band looks 14 nights back, so the cached copy covers that span too
     text = await asyncio.to_thread(request.app[cache.CACHE].get_json, db, ("night", day), start_end[0] - 14 * 86400, start_end[1],
-                                   compute, (db.get_meta("bp_labels") or "") + (db.get_meta("restarts") or "") + (db.get_meta("sound_log") or "")
+                                   compute, str(labels) + (db.get_meta("restarts") or "") + (db.get_meta("sound_log") or "")
                                    + (db.get_meta("marks_rev") or "") + (db.get_meta("cam_rev") or "") + (db.get_meta("room_lo") or "") + (db.get_meta("room_hi") or "") + (db.get_meta(f"room_{day.isoformat()}") or ""))
     return cache.json_response(text)
 

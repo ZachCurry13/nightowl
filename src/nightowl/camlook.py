@@ -26,7 +26,7 @@ def why(err: Exception, model: str) -> str:
     if isinstance(err, TimeoutError):
         return "the AI server took too long to answer."
     if isinstance(err, LookupError):
-        return f'the model "{model}" is not installed on the AI server.'
+        return f'the model "{model}" is not installed on the AI server. Settings, Camera, Position check can install one.'
     if isinstance(err, json.JSONDecodeError):
         return "the AI server sent an answer that could not be read."
     return f"{err}." if isinstance(err, (RuntimeError, ValueError)) else "the AI server could not be reached."
