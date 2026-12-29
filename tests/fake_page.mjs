@@ -33,6 +33,7 @@ class El {
   set textContent(t) { this.replaceChildren(...(t === "" ? [] : [String(t)])); }
   append(...nodes) { for (const n of nodes) { if (n instanceof El) { n.remove(); n.parentElement = this; } this.kids.push(n instanceof El ? n : String(n)); } }
   appendChild(n) { this.append(n); return n; }
+  prepend(...nodes) { const rest = this.kids; this.kids = []; this.append(...nodes); this.kids.push(...rest); }
   after(...nodes) { const p = this.parentElement; for (const n of nodes) { n.remove(); n.parentElement = p; } p.kids.splice(p.kids.indexOf(this) + 1, 0, ...nodes); }
   replaceChildren(...nodes) { for (const k of this.children) k.parentElement = null; this.kids = []; this.append(...nodes); }
   remove() { if (this.parentElement) { this.parentElement.kids = this.parentElement.kids.filter((k) => k !== this); this.parentElement = null; } }
@@ -57,6 +58,7 @@ globalThis.document = { hidden: false, fullscreenElement: null, documentElement:
   getElementById: (n) => document.body.all((e) => e.attrs.id === n)[0] || null, addEventListener: (k, fn) => { (listeners[k] ||= []).push(fn); }, removeEventListener: (k, fn) => { listeners[k] = (listeners[k] || []).filter((x) => x !== fn); },
   fire: (k, e = {}) => (listeners[k] || []).forEach((fn) => fn(e)) };
 document.body = new El("body");
+document.querySelector = (s) => (s[0] === "#" ? document.getElementById(s.slice(1)) : document.body.querySelector(s.replace(/\[.*/, "")));
 Object.assign(globalThis, {
   addEventListener() {}, removeEventListener() {}, innerWidth: 400, innerHeight: 800, HTMLCanvasElement: class {}, HTMLVideoElement: class {}, matchMedia: () => ({ matches: true }), getComputedStyle: () => ({ getPropertyValue: () => "" }),
   IntersectionObserver: class { constructor(fn) { this.fn = fn; } observe() { this.fn([{ isIntersecting: true }]); } },

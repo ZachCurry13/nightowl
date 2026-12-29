@@ -158,7 +158,7 @@ window.addEventListener("resize", () => {
   }, 250);
 });
 
-$("#bedside-on").addEventListener("click", startBedside);
+$("#bedside-on").addEventListener("click", () => startBedside());
 for (const id of ["#report-btn", "#report-top"]) $(id).addEventListener("click", () => { document.querySelector("#more").hidden = true; openReport(tab); });
 fillLegend();
 api("/api/skin").then((s) => setSkinUnit(s.unit)).catch(() => {});

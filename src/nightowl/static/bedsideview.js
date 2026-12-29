@@ -26,11 +26,18 @@ function text(id, s, look) {
 }
 
 // Draw the chosen items in the chosen order. Elements are reused, so a change of level fades (CSS transition) instead of flashing.
-// peek: in the quiet screen only the sleep level (and the clock, if chosen) show until someone taps.
-export function draw(box, look, s, peeking) {
+// peek: in the quiet screen only the sleep level (and the clock, if chosen) show until someone taps. camera: gives the elements for the picture and the sound lights (bedsidecam.js).
+export function draw(box, look, s, peeking, camera) {
   const level = levelOf(s), old = new Map([...box.children].map((e) => [e.dataset.id, e])), shown = [];
   for (const it of look.items) {
     if (!it.on || (look.peek && !peeking && it.id !== "level" && !(it.id === "clock" && look.peekClock))) continue;
+    if (it.id === "cam" || it.id === "sound") {
+      const e = camera.element(it.id);
+      if (!e) continue;
+      e.dataset.id = it.id; e.className = `b-item s${it.size} b-${it.id}`;
+      shown.push(e);
+      continue;
+    }
     const t = text(it.id, s, look);
     if (t == null) continue;
     const e = old.get(it.id) || make("div", "", "");
@@ -42,5 +49,8 @@ export function draw(box, look, s, peeking) {
     e.style.setProperty("--shade", look.stateColor ? 1 : SHADE[level] ?? 1);
     shown.push(e);
   }
-  box.replaceChildren(...shown);
+  const now = [...box.children], cam = shown.find((e) => e.dataset.id === "cam");
+  if (now.length !== shown.length || shown.some((e, i) => e !== now[i])) box.replaceChildren(...shown);
+  box.classList.toggle("has-cam", !!cam);   // sideways, the picture stands on the left and everything else to the right of it
+  cam?.style.setProperty("--rows", Math.max(1, shown.length - 1));
 }

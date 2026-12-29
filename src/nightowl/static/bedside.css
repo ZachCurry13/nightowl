@@ -1,0 +1,46 @@
+/* Bedside screen: covers the page. Its colors come from the theme of the color chosen there (redlight, amberlight, greenlight, bluelight). Sizes use the short and long side of the
+   screen (vmin, vmax), because the screen can be turned by a setting. */
+#bedside { position: fixed; inset: 0; z-index: 50; background: var(--page); color: var(--text); overflow: hidden; }
+#bedside[hidden], #b-set[hidden], #b-controls[hidden], #b-alert[hidden] { display: none; }
+#b-rot { position: absolute; top: 50%; left: 50%; }   /* turned by bedside.js when Rotate is on; the buttons and settings turn with it */
+#b-stage { position: absolute; inset: 0; display: grid; place-items: center; opacity: var(--bright, 0.55); }
+#b-drift { display: flex; flex-direction: column; align-items: center; text-align: center; gap: 2.2vmin; transition: none; }
+#b-stage[data-wide="true"] #b-items { display: flex; flex-wrap: wrap; justify-content: center; gap: 2.2vmin 6vmin; max-width: 90vmax; }
+#b-items { width: 100%; }
+#b-stage:not([data-wide="true"]) #b-items { display: flex; flex-direction: column; align-items: center; gap: 2.2vmin; }
+.b-item { font-family: var(--font-numbers); line-height: 1.15; color: var(--text); transition: color 2.5s, opacity 2.5s; }
+.b-item.s1 { font-size: calc(max(14px, 4.4vmin) * var(--k, 1)); color: var(--text-muted); }
+.b-item.s2 { font-size: calc(max(18px, 8vmin) * var(--k, 1)); }
+.b-item.s3 { font-size: calc(max(28px, 14vmin) * var(--k, 1)); font-weight: 600; opacity: var(--shade, 1); }
+.b-item.st-deep { color: var(--state-deep); } .b-item.st-light { color: var(--state-light); } .b-item.st-awake { color: var(--state-awake); }
+.b-item.b-dimclock { opacity: .6; } .b-item.b-warn { color: var(--warning); }
+#b-alert { position: absolute; top: 5%; left: 0; right: 0; text-align: center; padding: 0 4%; font: 700 max(20px, 7vmin)/1.2 var(--font-body); color: var(--warning); }   /* separate from the dimmed screen so an alert can stand out without lighting everything */
+#b-controls { position: absolute; bottom: 4%; left: 0; right: 0; display: flex; gap: 12px; justify-content: center; }
+#b-set { position: absolute; inset: 0; overflow: auto; background: var(--page); padding: 16px; }
+#b-set.peek { background: transparent; }
+#b-set.peek .b-panel > :not(.b-bright) { visibility: hidden; }
+.b-panel { max-width: 560px; margin: 0 auto; display: grid; gap: 12px; }
+.b-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; } .b-row > b { min-width: 9em; }
+.b-card { background: var(--card); border: 1px solid var(--card-edge); border-radius: 14px; padding: 10px 12px; display: grid; gap: 8px; }
+.b-card .b-row { justify-content: space-between; flex-wrap: nowrap; }
+.b-card .chip { min-width: 44px; padding: 8px 12px; text-align: center; }
+.b-seg { display: flex; gap: 6px; }
+.b-prev { width: 40vw; height: 40vh; margin: 0 auto; overflow: hidden; border: 1px solid var(--card-edge); border-radius: 12px; background: #000; position: sticky; top: 0; z-index: 2; }
+.b-prev-in { width: 100vw; height: 100vh; transform: scale(.4); transform-origin: 0 0; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; gap: 2.2vmin; opacity: var(--bright, .55); pointer-events: none; }
+.b-note { color: var(--text-muted); font-size: 13px; }
+
+/* The camera picture (bedsidecam.js): turned gray, then laid under the text color, so it glows in the screen's own color and stays dark where the room is dark */
+.b-cam { position: relative; overflow: hidden; border-radius: 22px; isolation: isolate; background: var(--page); width: 92vmin; height: 42vmax; }
+.b-cam.s1 { height: 28vmax; } .b-cam.s3 { height: 58vmax; }
+.b-cam .cf-pic { filter: grayscale(1); }
+.b-cam::after { content: ""; position: absolute; inset: 0; background: var(--text); mix-blend-mode: multiply; pointer-events: none; }
+.b-cam .cf-old { background: var(--card); color: var(--text); z-index: 1; font-size: 15px; line-height: 1.3; }
+#b-stage[data-wide="true"] #b-items.has-cam { display: grid; grid-template-columns: auto auto; align-content: center; align-items: center; gap: 2vmin 5vmin; max-width: none; }
+#b-stage[data-wide="true"] .has-cam > * { grid-column: 2; }
+#b-stage[data-wide="true"] .has-cam > .b-cam { grid-column: 1; grid-row: 1 / span var(--rows, 1); width: 50vmax; height: 80vmin; }
+#b-stage[data-wide="true"] .has-cam > .b-cam.s1 { width: 36vmax; height: 60vmin; } #b-stage[data-wide="true"] .has-cam > .b-cam.s3 { width: 60vmax; height: 90vmin; }
+.b-sound .meter { margin: 0; justify-content: center; }
+.b-sound .meter i { width: calc(26px * var(--k, 1)); height: calc(9px * var(--k, 1)); }
+.b-sound.s2 .meter i { width: calc(40px * var(--k, 1)); height: calc(13px * var(--k, 1)); } .b-sound.s3 .meter i { width: calc(56px * var(--k, 1)); height: calc(18px * var(--k, 1)); }
+#b-controls .chip[hidden] { display: none; }
+.b-prev-in .b-cam { display: grid; place-items: center; background: var(--card); }   /* the small copy in the settings has no picture */
