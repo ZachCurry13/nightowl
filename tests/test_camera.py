@@ -246,6 +246,9 @@ class SoundTests(unittest.IsolatedAsyncioTestCase):
         from nightowl.webcommon import DBK
         self.db = DB(":memory:")
         self.addCleanup(self.db.close)
+        no_sign_in = mock.patch("nightowl.camstream.may_stay", lambda request: True)   # this small app has none; test_camlive has
+        no_sign_in.start()
+        self.addCleanup(no_sign_in.stop)
         app = web.Application()
         app[DBK] = self.db
         cam_routes.install(app, self.db)

@@ -83,6 +83,15 @@ class LiveVideoTests(unittest.IsolatedAsyncioTestCase):
         async with self.phone.get("/api/camera/live", headers={"Host": "192.168.1.20:8099", "Origin": outside["Origin"], "Authorization": f"Bearer {token}"}) as r:
             self.assertEqual((r.status, r.headers.get("Access-Control-Allow-Origin")), (200, outside["Origin"]))
 
+    async def test_it_ends_with_the_sign_in(self):
+        async with self.page.get("/api/camera/live") as r:
+            await r.content.readany()
+            await self.page.post("/api/session/signout-all", json={}, headers=WRITE)
+            async with asyncio.timeout(10):
+                while await r.content.readany():
+                    pass
+        self.assertTrue(await self.nobody())
+
     async def test_two_at_most_and_it_stops_when_the_camera_is_paused(self):
         self.w.viewers = 2
         self.assertEqual((await self.page.get("/api/camera/live")).status, 429)

@@ -131,6 +131,19 @@ class PeopleTests(unittest.IsolatedAsyncioTestCase):
         new, _ = await self.joined("Sam")
         self.assertNotEqual((await self.get(new, "/api/me"))["id"], number)   # a number is never used again
 
+    async def test_someone_removed_while_signing_in_does_not_get_in(self):
+        await self.joined()
+        check, loop, phone = people.check, asyncio.get_running_loop(), await self.phone()
+
+        def removed_meanwhile(*args):
+            person = check(*args)   # the password is right, and at this moment they are removed
+            asyncio.run_coroutine_threadsafe(self.post(self.owner, f"/api/people/{person}/remove"), loop).result(10)
+            return person
+        with mock.patch.object(people, "check", removed_meanwhile):
+            self.assertEqual((await phone.post("/api/login", json={"username": "Sam", "password": THEIRS}, headers=WRITE)).status, 401)
+        self.assertEqual((await phone.get("/api/status")).status, 401)
+        self.assertEqual(self.db.rows("SELECT h FROM session_people WHERE h IN (SELECT h FROM sessions)"), [])
+
     async def test_everyone_is_still_themselves_after_a_restart(self):
         sam, _ = await self.joined()
         cookie = {c.key: c.value for c in sam.session.cookie_jar}

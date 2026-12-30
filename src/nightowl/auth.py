@@ -29,6 +29,11 @@ def signed_in(request: web.Request) -> bool:
     return person_of(request) is not None
 
 
+def may_stay(request: web.Request) -> bool:
+    """Whether what this request came with still opens the door: a sign-in, or a page's pass for the home network. Video and sound that are already running ask again too."""
+    return signed_in(request) or home.may_read(request, request.app[SESSIONS])
+
+
 def _unversioned(path: str) -> str:
     """/static/v/<version>/x.js is the same file as /static/x.js, so it is public exactly when that one is."""
     for kind in ("static", "themes"):
@@ -54,7 +59,7 @@ async def guard(request: web.Request, handler):
         return answer
     if request.method not in ("GET", "HEAD") and not same_origin(request):
         return web.Response(status=403, text="Cross-site request blocked.")
-    if _public(cfg, request.path) or signed_in(request) or home.may_read(request, request.app[SESSIONS]):
+    if _public(cfg, request.path) or may_stay(request):
         return await handler(request)
     if request.path == "/":
         raise web.HTTPFound("/login")
@@ -91,7 +96,11 @@ async def login(request):
 async def welcome(request, person: int) -> web.Response:
     """The answer that signs this browser in."""
     cfg, sessions, resp = request.app[CFG], request.app[SESSIONS], web.json_response({"ok": True})
-    resp.set_cookie(cookie_name(cfg), await asyncio.to_thread(sessions.create, None, person), max_age=await asyncio.to_thread(sessions.days) * 86400, path="/",
+    token = await asyncio.to_thread(sessions.create, None, person)
+    if person and await asyncio.to_thread(people.name_of, request.app[DBK], person) is None:   # removed while the password was being checked
+        await asyncio.to_thread(sessions.revoke, token)
+        raise web.HTTPUnauthorized(text="This sign-in was removed.")
+    resp.set_cookie(cookie_name(cfg), token, max_age=await asyncio.to_thread(sessions.days) * 86400, path="/",
                     httponly=True, samesite="Lax", secure=cfg.https)
     return resp
 

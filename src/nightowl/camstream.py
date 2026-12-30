@@ -6,6 +6,7 @@ import time
 from aiohttp import web
 
 from . import camera, home
+from .auth import may_stay
 from .webcommon import CAM, db_of
 
 STREAM_MAX = 30 * 60   # seconds before one connection ends; a page that is still there starts a new one by itself
@@ -30,7 +31,7 @@ async def _pass_on(request, w, p, first: bytes, kind: str):
         await resp.prepare(request)
         await resp.write(first)
         end = time.monotonic() + STREAM_MAX
-        while time.monotonic() < end and not w.reason and (chunk := await asyncio.wait_for(p.stdout.read(65536), QUIET_S)):
+        while time.monotonic() < end and not w.reason and may_stay(request) and (chunk := await asyncio.wait_for(p.stdout.read(65536), QUIET_S)):
             await asyncio.wait_for(resp.write(chunk), SEND_S)
     except (asyncio.TimeoutError, ConnectionResetError):
         if request.transport:

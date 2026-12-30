@@ -6,6 +6,7 @@ a changed web password still signs everyone out, and the lockout counters stay i
 """
 import hashlib
 import secrets
+import threading
 import time
 
 MAX_SESSIONS = 50
@@ -21,6 +22,7 @@ def _hash(token: str) -> str:
 class Sessions:
     def __init__(self, days: int, db=None, fingerprint: str = ""):
         self.ttl, self._live, self._who, self.db = days * 86400, {}, {}, db
+        self._changing = threading.Lock()   # signing in writes the whole list again: at the same moment, a sign-in that was just ended would come back
         if db is not None and not db.read_only:
             if db.get_meta("sessions_fp") != fingerprint:   # the web password (or user) changed: nobody stays signed in
                 db.run("DELETE FROM sessions")
@@ -36,19 +38,19 @@ class Sessions:
         return int(self.db.get_meta("stay_days") or self.ttl // 86400) if self.db is not None else self.ttl // 86400
 
     def create(self, now: float | None = None, person: int = 0) -> str:
-        now = time.time() if now is None else now
-        self._live = {h: exp for h, exp in self._live.items() if exp > now}
-        while len(self._live) >= MAX_SESSIONS:
-            self._live.pop(min(self._live, key=self._live.get))   # drop the oldest
-        token = secrets.token_urlsafe(32)
-        self._live[_hash(token)] = now + self.days() * 86400
-        self._who = {h: p for h, p in {**self._who, _hash(token): person}.items() if h in self._live}
-        if self._keeps():
-            if person:   # before the sign-in itself: one without its person would be taken for number 0
-                self.db.run("INSERT INTO session_people (h, person) VALUES (?, ?)", (_hash(token), person))
-            self.db.run("DELETE FROM sessions")
-            for h, exp in self._live.items():
-                self.db.run("INSERT INTO sessions (h, exp) VALUES (?, ?)", (h, exp))
+        now, token = time.time() if now is None else now, secrets.token_urlsafe(32)
+        with self._changing:
+            self._live = {h: exp for h, exp in self._live.items() if exp > now}
+            while len(self._live) >= MAX_SESSIONS:
+                self._live.pop(min(self._live, key=self._live.get))   # drop the oldest
+            self._live[_hash(token)] = now + self.days() * 86400
+            self._who = {h: p for h, p in {**self._who, _hash(token): person}.items() if h in self._live}
+            if self._keeps():
+                if person:   # before the sign-in itself: one without its person would be taken for number 0
+                    self.db.run("INSERT INTO session_people (h, person) VALUES (?, ?)", (_hash(token), person))
+                self.db.run("DELETE FROM sessions")
+                for h, exp in self._live.items():
+                    self.db.run("INSERT INTO sessions (h, exp) VALUES (?, ?)", (h, exp))
         return token
 
     def lives(self, key: str, now: float | None = None) -> bool:
@@ -67,15 +69,17 @@ class Sessions:
 
     def revoke(self, token: str | None) -> None:
         if token:
-            self._live.pop(_hash(token), None)
-            if self.db is not None and not self.db.read_only:
-                self.db.run("DELETE FROM sessions WHERE h = ?", (_hash(token),))
+            with self._changing:
+                self._live.pop(_hash(token), None)
+                if self.db is not None and not self.db.read_only:
+                    self.db.run("DELETE FROM sessions WHERE h = ?", (_hash(token),))
 
     def clear(self, person: int = 0) -> None:
         """Sign one person out on every device; number 0 stands for everyone."""
-        self._live = {h: exp for h, exp in self._live.items() if person and self._who.get(h, 0) != person}
-        if self.db is not None and not self.db.read_only:
-            self.db.run("DELETE FROM sessions WHERE ? = 0 OR h IN (SELECT h FROM session_people WHERE person = ?)", (person, person))
+        with self._changing:
+            self._live = {h: exp for h, exp in self._live.items() if person and self._who.get(h, 0) != person}
+            if self.db is not None and not self.db.read_only:
+                self.db.run("DELETE FROM sessions WHERE ? = 0 OR h IN (SELECT h FROM session_people WHERE person = ?)", (person, person))
 
 
 class LoginGuard:

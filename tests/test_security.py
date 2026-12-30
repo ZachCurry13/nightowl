@@ -1,6 +1,7 @@
 """Login, sessions, lockout, headers and limits. Fakes only; the 1-second delay after a wrong password is skipped."""
 import os
 import sys
+import threading
 import unittest
 from unittest import mock
 from zoneinfo import ZoneInfo
@@ -44,6 +45,24 @@ class SessionUnitTests(unittest.TestCase):
         self.assertEqual(len(s._live), sessions.MAX_SESSIONS)
         self.assertFalse(s.valid(toks[0], now=1100))   # the oldest was dropped
         self.assertTrue(s.valid(toks[-1], now=1100))
+
+    def test_signed_out_stays_out_when_someone_signs_in_at_that_moment(self):
+        db, out = DB(":memory:"), []
+        self.addCleanup(db.close)
+        s, run = sessions.Sessions(30, db, "fp"), db.run
+        gone = s.create(person=1)
+
+        def slow(sql, args=()):
+            if sql.startswith("INSERT INTO sessions ") and not out:   # someone else's sign-in is being written, and now person 1 is signed out
+                out.append(threading.Thread(target=s.clear, args=(1,)))
+                out[0].start()
+                out[0].join(0.3)
+            return run(sql, args)
+        with mock.patch.object(db, "run", slow):
+            other = s.create(person=2)
+            out[0].join()
+        for now in (s, sessions.Sessions(30, db, "fp")):   # right away, and after a restart
+            self.assertEqual((now.valid(gone), now.person(other)), (False, 2))
 
     def test_lockout_window_and_reset(self):
         g = sessions.LoginGuard()

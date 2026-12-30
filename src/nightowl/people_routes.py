@@ -111,8 +111,9 @@ async def person_remove(request):
         raise web.HTTPBadRequest(text="Bad number.") from None
     if person == people.OWNER:
         raise web.HTTPBadRequest(text="That one is set up on the server.")
-    await asyncio.to_thread(request.app[SESSIONS].clear, person)   # first: from here on their phones are out
-    return web.json_response({"removed": await asyncio.to_thread(people.remove, db_of(request), person)})
+    removed = await asyncio.to_thread(people.remove, db_of(request), person)
+    await asyncio.to_thread(request.app[SESSIONS].clear, person)   # second: a phone that is signing in right now is either ended here, or finds nobody (auth.welcome)
+    return web.json_response({"removed": removed})
 
 
 async def join_page(request):
