@@ -54,6 +54,7 @@ CREATE TABLE IF NOT EXISTS cam_events (   -- what the camera saw or heard: motio
   id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, kind TEXT NOT NULL, value TEXT NOT NULL DEFAULT ''
 );
 CREATE INDEX IF NOT EXISTS cam_events_ts ON cam_events (ts);   -- with a note every few seconds this table grows to hundreds of thousands of rows
+CREATE TABLE IF NOT EXISTS room_temps (ts INTEGER PRIMARY KEY, f REAL NOT NULL);   -- the room's temperature in °F, measured by a Nest thermostat
 CREATE TABLE IF NOT EXISTS tests (   -- signal tests: one place, one time window
   id INTEGER PRIMARY KEY AUTOINCREMENT, location TEXT NOT NULL,
   start_ts INTEGER NOT NULL, end_ts INTEGER NOT NULL, stopped INTEGER NOT NULL DEFAULT 0

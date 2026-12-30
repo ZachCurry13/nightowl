@@ -15,6 +15,7 @@ import { dataCard, skinCard } from "./datacard.js";
 import { soundCards } from "./soundcard.js";
 import { packCard } from "./packcard.js";
 import { whenCards } from "./soundwhen.js";
+import { nestCard } from "./nestcard.js";
 import { roomCard } from "./roomcard.js";
 import { eventsCard } from "./eventscard.js";
 import { quietCards } from "./quietcard.js";
@@ -93,7 +94,7 @@ export async function loadDevice() {
   const groups = {
     Device: [info, chargerCard(await api("/api/charger"), loadDevice), chartCard("Battery", "last 48 hours, %", dev.battery.map((p) => ({ t: p.t, v: p.v })), "--good", (v) => v.toFixed(0)),
       chartCard("Signal strength", "last 48 hours; scale unverified", dev.signal.map((p) => ({ t: p.t, v: p.v })), "--line-oxygen", (v) => v.toFixed(0)), fold(positionCard(pos), `${Object.keys(pos.totals).filter((c) => pos.by_foot.left[c] || pos.by_foot.right[c]).length} of ${Object.keys(pos.totals).length} codes labeled`), fold(postestCard(), "Guided moves, fast polling"), fold(skin, "Check the unit with a thermometer"), box],
-    Alerts: [await phoneCard(loadDevice), nudgeCard(nud, loadDevice), roomCard(await api("/api/room"), nud, loadDevice), ...quietCards(nud, loadDevice), eventsCard(evs, loadDevice)],
+    Alerts: [await phoneCard(loadDevice), nudgeCard(nud, loadDevice), roomCard(await api("/api/room"), nud, loadDevice), nestCard(await api("/api/nest"), loadDevice), ...quietCards(nud, loadDevice), eventsCard(evs, loadDevice)],
     Sound: ((a, b, c) => [a, ...whenCards(snd, loadDevice), b, c, packCard(snd, loadDevice)])(...soundCards(snd, loadDevice)),
     Camera: cam.cards,
     Insights: [compareSettingsCard(await api("/api/compare/settings"), loadDevice), fold(aiCard(loadDevice), "Optional")],

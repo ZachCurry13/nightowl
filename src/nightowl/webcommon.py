@@ -3,6 +3,7 @@ from aiohttp import web
 
 CFG, DBK, STATUS, STARTED = (web.AppKey("cfg"), web.AppKey("db"), web.AppKey("status"), web.AppKey("started"))
 CAM = web.AppKey("camera_watcher")
+NEST = web.AppKey("nest")
 
 
 def db_of(request: web.Request):

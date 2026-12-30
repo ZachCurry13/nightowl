@@ -17,6 +17,7 @@ h2 { font-size: 18px; font-weight: 500; }
 .picker button { padding: 0 16px; background: var(--tonal); color: var(--on-tonal); font-size: 18px; }
 .wide { width: 100%; height: 48px; }
 .chip { border: 0; background: var(--tonal); color: var(--on-tonal); border-radius: 20px; height: 40px; padding: 0 20px; font-weight: 500; font-size: 14px; }
+a.chip { display: inline-flex; align-items: center; text-decoration: none; }
 .chip.on { background: var(--main-button); color: var(--main-button-text); }
 .theme-row .chip.on { color: var(--main-button-text); }
 button:not(:disabled):hover { filter: brightness(1.08); }

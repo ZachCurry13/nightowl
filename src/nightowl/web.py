@@ -22,7 +22,8 @@ from .people_routes import ROUTES as PEOPLE_ROUTES
 from .push_routes import ROUTES as PUSH_ROUTES
 from .session_routes import ROUTES as SESSION_ROUTES
 from .share_routes import ROUTES as SHARE_ROUTES
-from . import liveinfo, room, soundlog, sound_routes
+from . import liveinfo, nest, nest_routes, room, soundlog, sound_routes
+from .owlet import TokenStore
 from .postest_routes import ROUTES as POSTEST_ROUTES
 from .charger_routes import ROUTES as CHARGER_ROUTES
 from .mark_routes import ROUTES as MARK_ROUTES
@@ -30,7 +31,7 @@ from . import cam_routes
 from .room_routes import ROUTES as ROOM_ROUTES
 from .pack_routes import ROUTES as PACK_ROUTES
 from .stats import SLEEP_NAMES
-from .webcommon import CFG, DBK, STARTED, STATUS, db_of
+from .webcommon import CFG, DBK, NEST, STARTED, STATUS, db_of
 
 
 def _label(row):
@@ -45,7 +46,7 @@ async def status(request):
     db = db_of(request)
     extra = await asyncio.to_thread(liveinfo.compute, db, now, cfg.tz)
     return web.json_response({
-        **extra, "room": await asyncio.to_thread(room.text, db, stats.current_night(now, cfg.tz).isoformat()),
+        **extra, "room": await asyncio.to_thread(room.now_text, db, stats.current_night(now, cfg.tz).isoformat(), now, app[NEST].connected),
         "version": __version__, "state": st.state, "detail": st.detail, "poll_seconds": cfg.poll_seconds,
         "test_running": st.fast_until > now,
         "backfill": st.backfill, "has_history": await asyncio.to_thread(db_of(request).has_history),
@@ -72,7 +73,7 @@ async def night(request):
         data["bp_labels"] = labels
         data["gaps"] = restarts.gaps([p["t"] for p in data["series"]], restarts.recent(db, 100))
         data["sound"] = soundlog.within(db, *start_end)
-        data["room"] = room.text(db, day.isoformat())
+        data["room"] = room.text(db, day.isoformat(), *([data["series"][i]["t"] for i in (0, -1)] if data["series"] else ()))   # while the sock was on
         data["estimate"] = estimate.label_rows(db.between(*start_end), estimate.levels(db, time.time()))   # one label per series point, same readings
         data["marks"] = marks.between(db, *start_end)
         data["cam"] = camevents.between(db, *start_end)
@@ -129,10 +130,11 @@ def make_app(cfg, db, status_obj, started: float = 0.0) -> web.Application:
     app[CFG], app[DBK], app[STATUS], app[STARTED] = cfg, db, status_obj, started
     sound_routes.install(app, cfg, db)
     cam_routes.install(app, db, cfg.ollama_url)
+    app[NEST] = nest.Nest(db, TokenStore(os.path.join(cfg.config_dir, "nest.json")))
     app.add_routes([
         web.get("/", index), web.get("/api/status", status),
         web.get("/api/night", night), web.get("/api/trends", trends),
-        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *AI_ROUTES, *EXTRA_ROUTES, *NUDGE_ROUTES, *PUSH_ROUTES, *EVENT_ROUTES, *sound_routes.ROUTES, *PACK_ROUTES, *ROOM_ROUTES, *POSTEST_ROUTES, *CHARGER_ROUTES, *MARK_ROUTES, *cam_routes.ROUTES, *BACKUP_ROUTES, *SESSION_ROUTES, *PEOPLE_ROUTES, *home_routes.ROUTES, web.get("/sw.js", service_worker), *auth.ROUTES,
+        web.get("/manifest.webmanifest", manifest), *ROUTES, *SHARE_ROUTES, *KEY_ROUTES, *COMPARE_ROUTES, *AI_ROUTES, *EXTRA_ROUTES, *NUDGE_ROUTES, *PUSH_ROUTES, *EVENT_ROUTES, *sound_routes.ROUTES, *PACK_ROUTES, *ROOM_ROUTES, *nest_routes.ROUTES, *POSTEST_ROUTES, *CHARGER_ROUTES, *MARK_ROUTES, *cam_routes.ROUTES, *BACKUP_ROUTES, *SESSION_ROUTES, *PEOPLE_ROUTES, *home_routes.ROUTES, web.get("/sw.js", service_worker), *auth.ROUTES,
         web.static(f"/static/v/{__version__}/", pages.STATIC), web.static("/static/", pages.STATIC), web.static(f"/themes/v/{__version__}/", pages.THEMES), web.static("/themes/", pages.THEMES),
     ])
     return app
