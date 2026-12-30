@@ -15,14 +15,15 @@ export function nightChart(svg, data) {
   if (s.length < 2) { svg.setAttribute("viewBox", `0 0 ${W} 200`); return emptyNote(svg, W, 200, "No readings for this night"); }
   const t0 = s[0].t, t1 = s[s.length - 1].t, x = (t) => L + ((W - L - R) * (t - t0)) / (t1 - t0 || 1);
   const back = el(svg, "g"), seen = (list) => (list || []).filter((e) => e.ts >= t0 && e.ts <= t1 + 300).map((e) => ({ ...e, x: x(Math.min(e.ts, t1)) }));   // a note made just now is a little after the newest reading
+  const stripes = `no-reading-${svg.id}`;   // a name of its own: Live and Night are in one page, and a pattern inside the hidden one draws nothing
   let y = 2;
   const row = (title, height) => { label(svg, L, y + 12, "start", title, 12); const top = y + 20; y = top + height + 10; return top; };
-  const strip = (top, height) => el(svg, "rect", { x: L, y: top, width: W - L - R, height, fill: "url(#no-reading)" });
+  const strip = (top, height) => el(svg, "rect", { x: L, y: top, width: W - L - R, height, fill: `url(#${stripes})` });
   const axis = (top, height, hi, lo, ticks = [0, 1]) => { for (const f of ticks) { const yy = top + height * f; el(back, "line", { x1: L, x2: W - R, y1: yy, y2: yy, stroke: css("--card-edge") }); label(svg, L - 6, yy + 4, "end", Math.round(hi - (hi - lo) * f)); } return (v) => top + height * (1 - (v - lo) / (hi - lo)); };
   const line = (key, scale, color, width = 2) => el(svg, "path", { d: linePath(s.map((p) => ({ t: p.t, v: p[key] })), x, scale), fill: "none", stroke: css(color), "stroke-width": width, "stroke-linejoin": "round" });
   const all = (key) => s.map((p) => p[key]).filter((v) => v != null);
 
-  const hatch = el(el(svg, "defs"), "pattern", { id: "no-reading", width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });   // no sleep reading: striped, so it is not taken for awake
+  const hatch = el(el(svg, "defs"), "pattern", { id: stripes, width: 6, height: 6, patternUnits: "userSpaceOnUse", patternTransform: "rotate(45)" });   // no sleep reading: striped, so it is not taken for awake
   el(hatch, "line", { x1: 0, y1: 0, x2: 0, y2: 6, stroke: css("--text-muted"), "stroke-width": 1.8, opacity: 0.75 });
 
   const hrs = all("hr"), lo = hrs.length ? Math.floor((Math.min(...hrs) - 5) / 10) * 10 : 60, hi = hrs.length ? Math.ceil((Math.max(...hrs) + 5) / 10) * 10 : 180;
@@ -46,7 +47,8 @@ export function nightChart(svg, data) {
   if (estOn) blocks(slTop + 21, 9, (p) => guess[p.est]);
   let bottom = y - 10;
 
-  const cam = seen(data.cam), cells = (kinds) => { const n = new Map(); for (const c of cam) if (kinds.includes(c.kind)) { const k = Math.floor((c.x - L) / CELL); n.set(k, (n.get(k) || 0) + 1); } return n; };
+  const cam = seen(data.cam).filter((e) => ["motion", "sound", "cry"].includes(e.kind)),   // a position is only said in words, after a tap
+    cells = (kinds) => { const n = new Map(); for (const c of cam) if (kinds.includes(c.kind)) { const k = Math.floor((c.x - L) / CELL); n.set(k, (n.get(k) || 0) + 1); } return n; };
   if (cam.length) {
     const top = row("Camera: movement above, sound below (red: crying)", 21), most = Math.max(1, ...cells(["motion"]).values());
     for (const [k, n] of cells(["motion"])) el(svg, "rect", { x: L + k * CELL, y: top, width: CELL - 0.8, height: 9, rx: 1, fill: css("--line-oxygen"), opacity: 0.35 + (0.65 * n) / most });

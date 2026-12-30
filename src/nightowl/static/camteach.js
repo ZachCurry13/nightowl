@@ -6,6 +6,7 @@ import { ago, lying } from "./format.js";
 // The camera teaches the sock: you say whether the AI was right about a picture, and see what the sock's position codes mean so far. A code gets a name only when you press "Use this".
 const CHOICES = ["back", "left side", "right side", "tummy"], SAYS = { back: "on the back", side: "on one side", stomach: "on the tummy", empty: "no baby in the crib", unclear: "it cannot tell" };
 const status = (card, text) => { const line = card.querySelector(".fold-head")?.querySelector("small"); if (line) line.textContent = text; };
+const same = (c) => c.used === c.label || (c.label === "side" && /side$/.test(c.used || ""));   // the camera cannot tell left from right: "right side" chosen by hand stays
 const cap = (t) => t[0].toUpperCase() + t.slice(1), FRESH_MS = 20000;
 
 // on: whether the position check is switched on. Returns the two cards.
@@ -28,7 +29,7 @@ export function teachCards(on) {
   }
 
   function table(d) {
-    const rows = [], all = d.feet.flatMap((f) => f.codes), used = all.filter((c) => c.used).length, ready = all.filter((c) => !c.needs && c.used !== c.label).length;
+    const rows = [], all = d.feet.flatMap((f) => f.codes), used = all.filter((c) => c.used).length, ready = all.filter((c) => !c.needs && !same(c)).length;
     status(codes, used || ready ? [used && `${used} in use`, ready && `${ready} ready to use`].filter(Boolean).join(", ") : "Nothing to use yet");
     if (d.asked) {
       rows.push(make("p", "sub", `You looked at ${d.asked} of the camera's answers: ${d.right} ${d.right === 1 ? "was" : "were"} right.`));
@@ -37,10 +38,10 @@ export function teachCards(on) {
     for (const f of d.feet) {
       rows.push(make("p", "cam-foot", `${cap(f.foot)} foot · ${f.nights} night${f.nights === 1 ? "" : "s"}`));
       for (const c of f.codes) {
-        const r = make("div", "test-row"), text = make("div", "grow"), bar = make("div", "ptbar"), i = make("i", c.needs ? "" : "good"), used = c.used === c.label;
+        const r = make("div", "test-row"), text = make("div", "grow"), bar = make("div", "ptbar"), i = make("i", c.needs ? "" : "good"), used = same(c);
         const use = (label) => api("/api/position", { code: c.code, label, foot: f.foot }).then(() => { toast("Saved"); return load(); }).catch(fail);
         i.style.width = `${Math.round((100 * c.agree) / c.of)}%`; bar.append(i);
-        text.append(make("b", "", `Code ${c.code}: ${c.label}${c.needs ? "?" : ""}`), make("div", "sub", `${c.agree} of ${c.of} ${c.own ? "of your own answers" : "checks"} agree.${c.needs ? ` ${cap(c.needs)}.` : ""}${c.used && !used ? ` In use now as: ${c.used}.` : ""}`), bar);
+        text.append(make("b", "", `Code ${c.code}: ${used ? c.used : c.label}${c.needs ? "?" : ""}`), make("div", "sub", `${c.agree} of ${c.of} ${c.own ? "of your own answers" : "checks"} agree.${c.needs ? ` ${used ? `Not confirmed yet: ${c.needs}` : cap(c.needs)}.` : ""}${c.used && !used ? ` In use now as: ${c.used}.` : ""}`), bar);
         r.append(text, ...(used ? [make("span", "in-use", "✓ In use")] : c.needs ? [] : [button("Use this", () => use(c.label), "chip on")]), ...(c.used ? [button("Stop using it", () => use(""))] : []));
         rows.push(r);
       }

@@ -1,11 +1,11 @@
 import { api, make } from "./api.js";
-import { field, fold, toast } from "./fold.js";
+import { field, fold, saveOnChange, toast } from "./fold.js";
 import { homeOff, isDirect, isOn, tryHome } from "./home.js";
 
 // Settings, Access: at home, straight to the server. The address is kept on the server; whether a phone uses it is set on each phone, because its browser has to agree.
 const BAR = "nightowl-local";
 const WHY = "This phone did not reach the server there. Check that it is on the home Wi-Fi, that the address is right, and that you allowed the browser's question about devices on your network (to be asked again: the button left of the web address, then Permissions). "
-  + "It needs Chrome, or a browser built on it, version 142 or newer.";
+  + "It needs Chrome 142 or newer; other browsers may not allow it.";
 
 export function homeCard(d, reload) {
   const card = make("div", "card"), msg = make("p", "sub"), url = make("input"), row = make("div", "chips"), on = isOn(), bar = localStorage.getItem(BAR);
@@ -32,6 +32,7 @@ export function homeCard(d, reload) {
     } catch (e) { msg.textContent = e.message; }
     go.disabled = false;
   };
+  if (d.here && d.url) saveOnChange(go, url);
   row.append(go);
   if (on) row.append(chip("Turn off on this phone", () => { homeOff(); reload(); }));
   if (bar) row.append(chip("Turn off the bar with the home address", () => { localStorage.removeItem(BAR); reload(); }));

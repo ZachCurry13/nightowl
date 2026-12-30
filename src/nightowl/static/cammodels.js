@@ -29,6 +29,7 @@ export function modelList(d, set) {
       r.append(text, m.installed && mine ? make("span", "in-use", d.ai ? "✓ In use" : "✓ Chosen") : m.installed ? button("Use", () => set({ ai_model: m.name })) : Object.assign(button("Install", () => install(m, s.works), "chip on"), { disabled: busy }));
       return r;
     });
+    if (d.ai && !s.works && !busy) rows.unshift(make("p", "warn-text", `The check cannot work: the chosen model (${s.models.find((m) => m.name === s.model)?.label || s.model}) is not on your AI server. Install it, or use another one.`));
     if (p.model && (busy || p.error)) rows.push(note(p.error ? `Download of ${p.model} failed: ${p.error}` : `Downloading ${p.model}: ${p.status}${p.total ? `, ${gb(p.completed)} of ${gb(p.total)} GB` : ""}`));
     if (busy) {
       rows.push(Object.assign(make("progress", ""), { max: p.total || 1, value: p.completed || 0 }));

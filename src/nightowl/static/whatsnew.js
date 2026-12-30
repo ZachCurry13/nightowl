@@ -2,6 +2,17 @@ import { make } from "./api.js";
 
 // Newest first. Plain words, no setup details. A test checks the first entry matches the running version, so add one with every release.
 export const NEWS = [
+  { v: "0.41.0", items: [
+    "The night graph no longer draws a line when your finger scrolls past it. Tap it, or drag sideways, to pick a moment; the arrows under it step to the exact minute, and the ✕ shows the whole graph again. Every kind of note has its own row, so they do not cover each other any more.",
+    "Full-screen camera: drag the picture to put the baby in the middle, pinch to zoom, and double-tap a spot to center it. The numbers sit together in one panel, and the screen stays on.",
+    "New: Night, in the full-screen camera. A dim screen to sleep next to, with the picture, the sock's numbers and the sound lights.",
+    "Own sign-ins: Settings, Access, Add a person. How the screens look (camera zoom, full-screen choices, Bedside, colors) then follows each name to every phone, and is the same at home and away. This update signs nobody out.",
+    "At home, straight to the server: Settings, Access, Try it on this phone. The phone then finds out by itself whether it is at home and takes the short way, at the address you always use. Needs Chrome 142 or newer.",
+    "Live video at home (off until you switch it on): Settings, Camera, Picture and stream. Real video instead of a picture every few seconds, on phones that reach the server straight at home. Away from home you still get pictures.",
+    "Position check: Settings, Camera now installs a model that can read pictures, compares the ones you have on your own camera's picture, and says so when the chosen one is missing. The switches there also look right on a phone again (they were stretched into squares).",
+    "The camera teaches the sock: tell it whether it was right under Is this right?, and once enough checks agree NightOwl can say the position from the sock alone, for each foot. No name is used before you press Use this.",
+    "Room temperature from a Nest thermostat (optional): Settings, Alerts. It needs a Google project of your own; the guide is linked there.",
+    "Not tried with real phones, cameras or thermostats yet: the short way at home, live video, the Nest connection, how good the position models are at night, and keeping the screen on at a plain http address. All but the last are off until you switch them on."] },
   { v: "0.40.1", items: [
     "Fixed: \"Longest stretch\" could join two sleeps into one. When the sock gave no sleep reading for a while in the night (off the foot, on the charger or out of reach), the sleep before and after was added together. A stretch now ends after more than 5 minutes without a sleep reading, so a parent is not told about hours of unbroken sleep that nobody saw.",
     "The Longest stretch tile now says when it was, and Wakings says how many times the sleep reading stopped, so you can compare them with the night you remember.",

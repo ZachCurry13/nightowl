@@ -1,22 +1,64 @@
 # NightOwl handoff
 
-State as of release 0.40.1. Read this first when picking the project up.
+State as of release 0.41.0. Read this first when picking the project up.
 
 ## What exists
 Collector for the Owlet Smart Sock plus a local dashboard (Live, Night, Trends, Review, Signal, Settings with Device, Alerts, Sound, Camera, Insights, Data, Access), a camera
-(picture, movement, sound, crying, position), nursery sound on a Cast speaker, phone notifications, share links, session login, result cache, phone saved copy and offline copy,
-problem reports (copy-to-paste), and access keys for reading diagnostics.
+(picture, live video at home, movement, sound, crying, position), nursery sound on a Cast speaker, room temperature from a Nest thermostat, phone notifications, share links, own
+sign-ins, the short way to the server at home, result cache, phone saved copy and offline copy, problem reports (copy-to-paste), and access keys for reading diagnostics.
 
 ## Release
 - GitHub Actions runs the tests, builds the image, starts it once and runs the camera tests inside it. It publishes only when a `v*` tag is pushed (or a manual run with publish ticked).
 - One branch and one pull request per release; `whatsnew.js`, `__init__.py`, `docker-compose.yml` and the README name the version (a test checks the first two).
-- The database only ever gains tables and indexes (`CREATE ... IF NOT EXISTS` in `db.py`), so older versions can still open it.
+- The database only ever gains tables and indexes (`CREATE ... IF NOT EXISTS` in `schema.py`), so older versions can still open it.
 
 ## Not verified (tests and the build cannot prove these)
-- Real phones: the floating window, full screen, notifications waking an idle phone, the offline copy over https, listening through a tunnel.
-- The real camera: its own movement events, how it copes with a steady listen, whether it sends its sound alone (there is a fallback), and every movement, loudness and light limit.
-- How well crying detection works with the real camera in a real nursery (it was measured on public recordings, see 0.40.0), and how well the position check works.
-- Meaning of `bp`, `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes. No outside security review.
+- Real phones: the floating window, full screen, moving the picture with two fingers, the screen staying on at a plain http address, notifications waking an idle phone, the offline copy over https, listening through a tunnel, and the short way at home from an https page (Chrome asks a question there that no test can answer).
+- The real camera: its own movement events, how it copes with a steady listen, whether it sends its sound or its video alone, which kind of video it sends and how many connections it takes at once, and every movement, loudness and light limit.
+- How well crying detection works with the real camera in a real nursery (it was measured on public recordings, see 0.40.0), and how well the position check works: no model has been tried on a real picture.
+- A real Google account and Nest thermostat.
+- Meaning of `bp` (the camera can now gather evidence, see 0.41.0), `mrs`, `chg` and the sleep codes; skin temperature unit; how deep Owlet history goes. No outside security review.
+
+## 0.41.0 adds (one release, nine parts)
+Checked with tests and by eye in a browser at phone size, with made-up readings and a pretend camera, tunnel, AI server and Google. Nothing in it has met a real phone, camera, model, thermostat or home network.
+
+1. Night graph (`nightchart.js`, `readout.js`)
+- A finger that scrolls past it draws nothing. A tap or a sideways drag (from 8 px) picks a moment, and it stays. The bar under the chart has the figures, arrows that step one reading (hold to repeat) and a ✕. Lifting a finger nudges it, so after a drag the moment from 120 ms before counts.
+- Every kind of note has its own row with its own title: movement, sound and crying from the camera, and notes by hand on two lines. Camera notes closer than 5 px share one block that gets stronger. A time without a sleep reading is striped, so it does not look like awake. Hours are whole hours. Sounds use `--meter-mid`; in the light theme that was a red that looked like crying, so it is amber there now (this also changes the middle sound lights and the crying face).
+2. Full-screen camera (`camfull.js`, `pan.js`, `camfullprefs.js`)
+- Drag, pinch or wheel, double-tap to center, arrow keys. The view (`view.tall`, `view.wide` in `nightowl-fullscreen`) says which point of the picture is in the middle, so any spot can get there. Until it is moved, it follows the zoom chosen on Live.
+- One panel: numbers and state, sound lights and clock, small print. "The middle" is the middle of what the panel leaves free.
+- `awake.js` keeps the screen on, also for the Bedside screen: the browser's wake lock over https, and on plain http a black muted video made from a canvas, behind everything. A playing video keeps the screen on in general; on a real phone this was not tried.
+3. Night screen: a fourth Bedside look, "With camera" (`Camera` in `nightowl-bedside-v1`), opened by Night in Full screen (`bedsidecam.js`). It shows the same part of the picture, tinted with the look's text color, and the sound lights.
+4. Own sign-ins (`people.py`, `people_routes.py`, `/join`, `peoplecard.js`, `mine.js`; tables `people`, `invites`, `session_people`, `push_people`, `choices`)
+- Number 0 is the account from the environment settings. It is in no table, and only it invites and removes. At most 10 people and 5 open links. A link works once, for 24 hours; its secret is behind the `#`, so it is in no log. Passwords: scrypt, checked one at a time.
+- `choices` holds four things per person: camera view, full-screen choices, Bedside looks, theme. The page works from its own copy, sends changes 1.5 s later, and the last change wins. For number 0 that is off until it is switched on (meta `owner_keep`), because that sign-in is often shared at first.
+5. At home, straight to the server (`home.py`, `home_routes.py`, `home.js`, `homecard.js`)
+- The page stays at the outside address and reads from the home address when the right server answers there. It asks a question first (nonce and proof), so the pass never goes to a stranger. The pass is for GET on the list in `home.READS`, lives 12 hours at most, ends with the sign-in or a restart, and only counts without proxy headers and at a home address.
+- An https page may only do this with `targetAddressSpace: "local"` (Chrome 142 and later), and Chrome asks the person once. That is why it is switched on for each phone. The address also goes into the page's `connect-src`.
+- The older bar with the home address (`localbar.js`) is only offered where this fails.
+6. Live video at home (`camstream.py`, `stream.js`, `camlive.js`; meta `cam_live`, off by default)
+- ffmpeg copies the camera's H.264 into small MP4 pieces; the page plays them through `MediaSource`. Two viewers, 30 minutes per connection, and only for requests that come straight (`home.direct`), so never through a tunnel or proxy. Every viewer and listener is a connection of its own to the camera (marked `shortcut:`).
+- The still pictures go on underneath. When the video has not moved for 4 s, or lags more than 5 s, they take over, and it is tried again after 3, 10, 30 and then every 60 s. H.265 is not played.
+- The floating window still uses pictures.
+7. Position check: models (`cammodels.py`, `cammodels.js`)
+- The list (`CATALOG`, `CATALOG_DATE`) is written by hand: names and sizes from ollama.com, nothing measured. Switching the check on uses the chosen model, or else one that is there. "Compare on this picture" asks each installed model about the same picture.
+- Fixed on the way: on touch screens the switches in Settings, Camera (`.tg`) were stretched into squares by the rule that makes buttons 44 px tall, since 0.31.0.
+8. The camera teaches the sock's codes (`camposes.learned`, replaces `camposes.compare`; `camteach.js`)
+- For each foot it counts which code the sock showed within 2 minutes of a picture, lying still. A name is offered after 20 checks from 2 nights with 80 % the same, and 3 answers to "Is this right?" for that word with 80 % right; or after 3 answers of your own that are all the same. These limits are first guesses. Nothing is named until "Use this" is pressed.
+- Names per foot are in meta `bp_labels_left` and `bp_labels_right`; `bp_labels` (both feet, Settings, Device) counts where a foot has no name of its own. Live and Night then say the position "going by the sock". Diagnostics: `labels_by_foot`, `learned_from_camera`.
+- Which foot it is goes by the date unless it is noted, so a wrong foot mixes up two sets of codes.
+9. Room temperature from a Nest thermostat (`nest.py`, `nest_routes.py`, `nestcard.js`, `room.py`, table `room_temps`; guide `docs/nest-thermostat.md`)
+- Off until someone enters three codes of their own Google project. Asked every 5 minutes, up to an hour apart after failures. Google's permission is in `nest.json` (0600) in the config folder, never in the database, a backup, the log or a report; a damaged file is not replaced.
+- It is the temperature at the thermostat, which can hang in another room, and the screens always say so. The order for a night: typed by hand, then measured, then the usual range.
+
+Installed copies
+- The database gets new tables only, and nobody is signed out. The graph and the full screen change for everyone; own sign-ins, the short way at home, live video and Nest do nothing until someone sets them up, and no code gets a name before "Use this". The old choices on each phone are kept; someone who had "Fill the screen" starts with a picture that fills it. A bar with the home address stays until the short way works on that phone.
+- A position check that was on with a model that is not installed stays on. The card in Settings, Camera says at once that it cannot work and offers the list.
+- Tried on a made-up database, in turns: 0.40.1, 0.41.0, 0.40.1, 0.41.0. Sign-ins, code names, notes and the room temperature stayed.
+- Going back to 0.40.1 works, but it knows only one account: someone who was signed in with a name of their own then counts as that account until the sign-in ends, and cannot sign in with that name.
+
+Noticed, not changed: the section bar in Settings does not scroll to the chosen section; "Graphics memory seen" in AI setup is what the largest loaded model uses, not the size of the card, so "too big" can be wrong. Google also sends the humidity; it is not kept.
 
 ## 0.40.1: a stretch of sleep ends when the sleep reading stops
 - `stretches.of` cut only at wakings (awake for 3+ minutes), so sleep before and after a hole in the readings, or a time without a sleep state (sock off, charging, out of reach), was added together: 3 h, then 35 minutes without a state, then 2 h 15 m gave "Longest stretch 5 h 15 m". It was like that since 0.21.0. A part now also ends after more than `stats.MAX_GAP` (5 minutes) without an asleep reading; shorter hiccups still do not cut. The parts still add up to Time asleep.
@@ -63,7 +105,7 @@ How it is tested: `tests/fake_rtsp.py` is a pretend camera for the real ffmpeg; 
 Checked by eye in a browser at phone size with the pretend camera: Live, Full screen, an outage of the camera and of NightOwl, listening for a minute, both themes, every Settings section, a shared night signed out. The floating window was checked up to the last step (this browser cannot float one).
 
 ## After 0.29.0 (docs only, no release, no version change)
-- `docs/local-access-split-dns.md`: how to make one web address go straight to the NAS at home and through Cloudflare away from home (router DNS record plus a reverse proxy with a certificate), and the VPN alternative. Written from general knowledge, not tried on a real network; menu names are pointers only. Auto-switching to a secure local name inside NightOwl is not built.
+- `docs/local-access-split-dns.md`: how to make one web address go straight to the NAS at home and through Cloudflare away from home (router DNS record plus a reverse proxy with a certificate), and the VPN alternative. Written from general knowledge, not tried on a real network; menu names are pointers only. Auto-switching to a secure local name inside NightOwl is not built; 0.41.0 takes the short way at home without a second name.
 
 ## 0.39.0 adds
 - Live sound meter and crying face, off by default (`cam_meter`; `camaudio.py`, `meterlogic.js`, `metercard.js`, `meter.css`, theme names `--meter-low/-mid/-high`). Phones poll `GET /api/camera/level` once a second (only while the page is visible); the request keeps one ffmpeg audio connection (`camaudio.Meter`, 16 kHz s16le, 1 s chunks) open for 20 s after the last ask. It gives the dB level (lights by `meterlogic.LIMITS`, a first guess), loud-sound notes, and every 3 s a crying score (`camcry.check`, so notes and notifications behave as in 0.37.0). While it runs the separate 20/60 s listens are skipped. After a failure it waits 15 s before reconnecting (so a camera without sound is not hit every second). The face shows for 30 s after a score at or above the crying limit. Shown on the Live card, Full screen (item `meter`) and the floating window (drawn on the canvas).
@@ -71,7 +113,7 @@ Checked by eye in a browser at phone size with the pretend camera: Live, Full sc
 
 ## 0.38.0 adds
 - Float over apps (`campip.js`, `pipdraw.js`, button in `camcard.js`): picture-in-picture for a phone. Browsers only float a `<video>`, so the picture and vitals are drawn on a hidden 640x360 canvas every second (`pipdraw.paint`), `captureStream(5)` feeds a muted video, and `requestPictureInPicture()` floats it. The picture is re-fetched every 5 s and status every 15 s; it uses the saved zoom and the Full screen item choices. Red frame for two minutes after a `cry` note. The button is hidden when `document.pictureInPictureEnabled`, `captureStream` or `requestPictureInPicture` is missing. Drawing is tested by `tests/pip_logic.mjs` (fake canvas, run from `test_extras.py`).
-- NOT verified: the floating window itself. The browser pane has no picture-in-picture (the button correctly stayed hidden), so nothing was floated; only the canvas drawing was checked. Unknown on a real phone: whether Android Chrome keeps updating the canvas while the page is in the background (timers may be slowed or frozen), whether iPhone Safari accepts a canvas stream in picture-in-picture, and whether the window can be resized. No sound in the window; crying is meant to come through the 0.37.0 notification. A real-video version (Option B, ffmpeg turning the stream into video) is planned for the local network only, not built.
+- NOT verified: the floating window itself. The browser pane has no picture-in-picture (the button correctly stayed hidden), so nothing was floated; only the canvas drawing was checked. Unknown on a real phone: whether Android Chrome keeps updating the canvas while the page is in the background (timers may be slowed or frozen), whether iPhone Safari accepts a canvas stream in picture-in-picture, and whether the window can be resized. No sound in the window; crying is meant to come through the 0.37.0 notification. A real-video version of the window is not built (0.41.0 has live video on the page at home).
 
 ## 0.37.1 adds
 - Live camera card (`camview.js`): the picture frame was `touch-action:none`, so on a phone a scroll that started on the picture never reached the page. On touch screens (`pointer: coarse`) it is now `pan-y` and dragging the zoomed picture needs the Move picture button (`none` while on); mouse use is unchanged. Checked only with the browser pane's phone emulation, not by finger on a real phone.
@@ -81,7 +123,7 @@ Checked by eye in a browser at phone size with the pretend camera: Live, Full sc
 - New dependencies: `onnxruntime` and `numpy` (pinned in `requirements.txt`); `cry.available()` is false without them and the card says so. The Docker image grows by their size; the image was NOT built here (no docker on the dev computer), so the first CI/publish build is the first real build with them.
 - NOT proven: any accuracy on real crying (the 50 % limit was a guess, measured in 0.40.0; YAMNet scores are not probabilities), the camera's real audio format and sample rate (ffmpeg resamples to 16 kHz), CPU use on the NAS (one thread per scoring, about every 20 s), memory use of the loaded model. Needs real clips of crying and of quiet to tune.
 
-## 0.36.1 adds
+## 0.36.1 adds (the full screen was rebuilt in 0.41.0)
 - Full screen 'whole picture' mode: the image now sits in a centered 16:9 box (`.cf-box`) and the saved zoom is applied inside it; in 0.36.0 the zoom origin was the whole screen, so the picture sat at the top. Assumes the camera picture is 16:9. Checked only in a phone-sized browser view with a test picture.
 
 ## 0.36.0 adds
@@ -90,7 +132,7 @@ Checked by eye in a browser at phone size with the pretend camera: Live, Full sc
 - Full screen correction (made in this release): 0.35.0 made 'fill the screen' (cover) the default, but on a tall phone that crops away about three quarters of the picture and the saved zoom then magnified it again, so it looked like a blurry patch. The default is now the whole picture (contain, with the saved zoom); 'Fill the screen' is an opt-in switch that crops without the zoom. A tall phone held upright still has black above and below; turning the picture sideways to fill it is not built.
 - Untested: real Cloudflare error pages (only a stopped local server was tried), iOS Safari and Android over https, and a Cloudflare Access login in front of the app (its redirect cannot be saved).
 
-## 0.35.0 adds
+## 0.35.0 adds (the full screen was rebuilt in 0.41.0)
 - Picture check (`POST /api/camera/picturecheck`, `camlook.describe`, `static/campicturecheck.js`): sends one current picture to the chosen local AI server (local addresses only, as for the position check) with short questions and returns the answers plus the model and seconds. Nothing is saved or noted. The extra switch `cam_look_more` (default off) adds face covered / blanket / other things; it only affects this test. All answers are guesses; accuracy on real nursery pictures, and at night, is unmeasured.
 - Full screen (`camfull.js`, `camfull.css`): picture fills the screen by default (`object-fit: cover`, position from the saved zoom); 'Show the whole picture' (`fit` in `nightowl-fullscreen`) uses contain. Stats are a top bar and a bottom bar; no reading shows 'text + Last reading X ago' instead of dashes; only `heroState` classes other than 'note' and active alerts make the red bar, and an alert is not repeated as text. Unverified on real phones; the cover crop with a saved zoom is unchecked.
 
@@ -144,10 +186,10 @@ Not tried with NightOwl: read from one camera, nothing here is wired in.
 - `camera.probe` no longer gives up at the first refused web login: it carries on through the other picture paths and the stream paths, and only reports a wrong password if nothing worked. Reason: a Thingino camera was reported to work in Protect but NightOwl said wrong login. Cause is a guess (different web and stream logins); not tried on the real camera.
 
 ## 0.27.0 adds
-- Camera picture zoom/pan on the page (`static/camview.js`, localStorage `nightowl-cam-view`). Live sound: `GET /api/camera/sound` runs ffmpeg on the RTSP stream to mono 48 kbps MP3 (`camera.sound_args`), 30 min and 2 listeners at most, stops while paused. Local-address bar (`static/localbar.js`, localStorage `nightowl-local`, Settings > Access). Not tried with a real camera stream with audio, on a phone, through Cloudflare, or at home on a real network; the bar cannot probe the local address from an https page (mixed content), so it only offers it. The AI position check still gets the whole picture, not the zoomed crop.
+- Camera picture zoom/pan on the page (`static/camview.js`, localStorage `nightowl-cam-view`). Live sound: `GET /api/camera/sound` runs ffmpeg on the RTSP stream to mono 48 kbps MP3 (`camera.sound_args`), 30 min and 2 listeners at most, stops while paused. Local-address bar (`static/localbar.js`, localStorage `nightowl-local`, Settings > Access; since 0.41.0 only offered where the short way at home does not work). Not tried with a real camera stream with audio, on a phone, through Cloudflare, or at home on a real network; the bar cannot probe the local address from an https page (mixed content), so it only offers it. The AI position check still gets the whole picture, not the zoomed crop.
 
 ## 0.26.0 adds
-- Camera AI check now returns one word (`camlook.pose`: back, stomach, side, empty, or `moving` when a movement note is under 60 s old, or `unclear`), stored as `cam_events` kind `pose` (older `look` rows just age out). `camposes.compare` pairs each pose with the nearest sock `bp` within 2 minutes (off the charger) for the card. Optional webhook (`camhook.py`, meta `cam_hook`, `cam_hook_key`, local addresses only, 2 checks in a row, retried while it fails). Not tried with a real camera, model or UniFi; the model's accuracy is unmeasured.
+- Camera AI check now returns one word (`camlook.pose`: back, stomach, side, empty, or `moving` when a movement note is under 60 s old, or `unclear`), stored as `cam_events` kind `pose` (older `look` rows just age out). `camposes.compare` (since 0.41.0 `camposes.learned`) pairs each pose with the nearest sock `bp` within 2 minutes (off the charger) for the card. Optional webhook (`camhook.py`, meta `cam_hook`, `cam_hook_key`, local addresses only, 2 checks in a row, retried while it fails). Not tried with a real camera, model or UniFi; the model's accuracy is unmeasured.
 
 ## 0.25.0 adds
 
@@ -332,7 +374,8 @@ Material 3 look on every screen (pill bottom bar, tonal cards, switches, outline
 Compare to typical for the age (off by default, birthdate kept in the database only), optional local-AI explanation (off by default, own-network addresses only, untested against a real model), version in the page footer. Heart-rate table not checked against the original manual.
 
 ## Not built
-Import of Owlet's own nightly summaries, local AI recap (would ship off by default), GitHub-issue reporting option.
+Import of Owlet's own nightly summaries, local AI recap (would ship off by default), GitHub-issue reporting option. Notes added to a past night, sound lights that adapt to the room (see 0.40.0), one camera connection shared by several viewers, room temperature on the Night and full screens.
 
 ## After updating, check
 Sign in, open Device, make and revoke a test key, press Report a problem, confirm Live shows fresh readings.
+After 0.41.0 also: scroll past the graph and step with its arrows; move the picture in Full screen and see whether the phone stays on for longer than its own screen timeout, at the home address too; join with a link on a second phone; "Try it on this phone" at the outside address (and look at the card again on mobile data); switch on live video and watch for a few minutes; compare two picture models at night.

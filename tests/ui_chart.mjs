@@ -51,10 +51,21 @@ svg.onclick({ clientX: 200 });
 nightChart(svg, { ...night(T0, 300), series: [] });
 assert.equal(bar.visible, false, "a night without readings has no moment");
 
+// ---- two graphs in one page ----
+svg.id = "one"; other.id = "two";
+const stripes = (chart) => { nightChart(chart, night(T0, 300)); return chart.all((e) => e.tagName === "PATTERN")[0].getAttribute("id"); };
+assert.notEqual(stripes(svg), stripes(other), "each graph has stripes of its own: with one name for both, the Night page used the hidden ones and showed a gap without stripes");
+assert.ok(svg.all((e) => e.tagName === "RECT").some((e) => e.getAttribute("fill") === `url(#${stripes(svg)})`), "and draws with them");
+
 // ---- the words ----
 nightChart(svg, night(T0, 300));
 const labels = svg.all((e) => e.tagName === "TEXT").map(text);
 for (const want of ["Heart rate (bpm)", "Oxygen (%)", "Restlessness", "Sleep", "Camera: movement above, sound below (red: crying)", "Your notes", "feeding"]) assert.ok(labels.includes(want), `${want} in ${labels.join(" | ")}`);
+nightChart(svg, { ...night(T0, 300), cam: [{ ts: T0 + 600, kind: "pose", value: "back" }] });
+assert.ok(!svg.all((e) => e.tagName === "TEXT").some((e) => text(e).startsWith("Camera")), "no empty camera row when the camera only noted positions");
+svg.onclick({ clientX: 34 + (356 * 600) / 17940 });
+assert.match(text(bar), /camera: /, "a tap still says the position");
+nightChart(svg, night(T0, 300));
 const said = () => { svg.onclick({ clientX: 0 + 34 }); return text(bar); };
 assert.match(said(), /no sleep reading/, "no sleep reading is said in words, not drawn as awake");
 await pass(10);

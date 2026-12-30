@@ -15,7 +15,7 @@ const risks = (look) => {
   return out;
 };
 
-// The settings panel over the bedside screen. Every change applies at once and is saved on this device.
+// The settings panel over the bedside screen. Every change applies at once and is saved, here and with the sign-in if that is on.
 export function openSettings(prefs, getStatus, changed) {
   const panel = document.getElementById("b-set"), lights = meterBar(), sample = { cam: make("div", "", "Camera"), sound: make("div", "") };   // stand-ins for the small copy
   lights.set({ db: -40 }); lights.el.hidden = false; sample.sound.append(lights.el);

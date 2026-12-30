@@ -15,6 +15,7 @@ const models = (o = {}, there = []) => ({ server: true, reachable: true, model: 
 server.answers["/api/camera/models"] = models();
 const list = modelList({ ai: true }, set); document.body.append(list);
 await pass(10);
+assert.match(list.textContent, /^The check cannot work: the chosen model \(Moondream\) is not on your AI server/, "said at once, not after the next check");
 const posts = [];
 server.answers["/api/ai/install"] = (b) => { posts.push(["install", b]); return {}; };
 server.answers["/api/camera/settings"] = (b) => { posts.push(["settings", b]); return {}; };
@@ -27,10 +28,12 @@ server.answers["/api/camera/models"] = models({ model: "gemma3:4b", pull: { mode
 install("Gemma").onclick(); await pass(10);
 assert.deepEqual(posts, [["install", { model: "gemma3:4b", confirm: true }], ["settings", { ai_model: "gemma3:4b" }]]);
 assert.match(list.textContent, /Downloading gemma3:4b: pulling, 1\.0 of 3\.0 GB/);
+assert.doesNotMatch(list.textContent, /cannot work/, "it is on its way");
 assert.ok(install("Moondream").disabled, "one download at a time");
 server.answers["/api/camera/models"] = models({ model: "gemma3:4b", works: true, pull: { model: "gemma3:4b", status: "done", done: true, error: "" } }, ["gemma3:4b"]);
 await pass(2000);
 assert.match(list.textContent, /3\.4 GB · already on your AI server✓ In use/, "it notices by itself when the download is done");
+assert.doesNotMatch(list.textContent, /cannot work/);
 // ---- one works: installing another does not switch to it, and it can be chosen ----
 posts.length = 0; install("Moondream").onclick(); await pass(10);
 assert.deepEqual(posts, [["install", { model: "moondream", confirm: true }]]);
@@ -85,5 +88,9 @@ assert.match(codes.textContent, /✓ In useStop using it/);
 codes.button("Stop using it").onclick(); await pass(10);
 assert.deepEqual(posts[1], { code: 4, label: "", foot: "left" });
 assert.ok(codes.button("Use this"));
+state.feet[0].codes[1].used = "right side"; await pass(20_000);
+assert.match(codes.textContent, /6 of 9 checks agree\. Not confirmed yet: needs more\.✓ In use/, "a name given by hand is in use, and it says that the camera has not confirmed it");
+Object.assign(state.feet[0].codes[1], { label: "side", agree: 27, of: 29, needs: "" }); await pass(20_000);
+assert.match(codes.textContent, /Code 9: right side27 of 29 checks agree\.✓ In use/, "the camera only knows \"side\", so it does not offer to replace the exact name");
 console.log("ok");
 process.exit(0);
