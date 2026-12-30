@@ -1,6 +1,7 @@
 import { make } from "./api.js";
-import { activeName, COLORS, DIMS, ITEMS, LOOKS, ROTATIONS, isCover } from "./bedsideprefs.js";
+import { activeName, COLORS, DIMS, ITEMS, LOOKS, LOOK_NAMES, ROTATIONS, isCover } from "./bedsideprefs.js";
 import { draw as drawItems } from "./bedsideview.js";
+import { meterBar } from "./metercard.js";
 
 const SIZES = [["", ""], [1, "S"], [2, "M"], [3, "L"]];
 const SAMPLE = { latest: { hr: 112, ox: 98, sleep_name: "deep" }, latest_age: 5, run: { minutes: 42 }, since_awake_min: 95, monitoring_min: 300, wakings: 1, skin: { now_f: 91.2, note: "about usual", delta_f: 0.3 }, state: "ok" };
@@ -14,17 +15,18 @@ const risks = (look) => {
   return out;
 };
 
-// The settings panel over the bedside screen. Every change applies at once and is saved on this device.
+// The settings panel over the bedside screen. Every change applies at once and is saved, here and with the sign-in if that is on.
 export function openSettings(prefs, getStatus, changed) {
-  const panel = document.getElementById("b-set");
+  const panel = document.getElementById("b-set"), lights = meterBar(), sample = { cam: make("div", "", "Camera"), sound: make("div", "") };   // stand-ins for the small copy
+  lights.set({ db: -40 }); lights.el.hidden = false; sample.sound.append(lights.el);
   const draw = () => {
-    const look = prefs.looks[prefs.look], box = make("div", "b-panel");
+    const chosen = prefs.forced || prefs.look, look = prefs.looks[chosen], box = make("div", "b-panel");
     const prevIn = make("div", "b-prev-in"), prev = make("div", "b-prev");
     prev.append(prevIn);
     const refresh = () => {   // a small copy of the real screen, with sample numbers if there are no real ones yet
       const s = getStatus(), real = s && s.latest && s.latest_age <= 180 && s.latest.hr != null;
       prevIn.style.setProperty("--k", look.scale / 100); prevIn.style.setProperty("--bright", look.bright / 100);
-      drawItems(prevIn, look, real ? s : SAMPLE, true);
+      drawItems(prevIn, look, real ? s : SAMPLE, true, { element: (id) => sample[id] });
     };
     const ch = (...a) => { changed(...a); refresh(); notes(); };
     const row = (label, ...kids) => { const r = make("div", "b-row"); r.append(make("b", "", label), ...kids); return r; };
@@ -35,11 +37,12 @@ export function openSettings(prefs, getStatus, changed) {
     };
     const note = make("p", "b-note"), notes = () => { const r = risks(look); note.textContent = r.length ? "Burn-in check: " + r.join(" ") : "Burn-in check: nothing stands out."; };
 
-    box.append(prev, row("Look to edit", ...LOOKS.map((n) => chip(n === "Cover" ? "Cover screen" : n, n === prefs.look, () => { prefs.look = n; }))));
+    box.append(prev, row("Look to edit", ...LOOKS.map((n) => chip(LOOK_NAMES[n], n === chosen, () => { if (prefs.forced) prefs.forced = n; else prefs.look = n; }))),
+      make("p", "sub", "With camera is what Night opens in the full-screen camera. It shows the part of the picture you chose there."));
     const auto = make("input"); auto.type = "checkbox"; auto.checked = prefs.auto_cover;
     auto.onchange = () => { prefs.auto_cover = auto.checked; changed(); };
     const autoL = make("label", "check"); autoL.append("Use the Cover look on a small, nearly square screen (a guess, not checked on a real flip phone)", auto);
-    box.append(autoL, make("p", "sub", `Showing now: ${activeName(prefs) === "Cover" ? "Cover screen" : activeName(prefs)}${isCover() ? " (this screen looks like a cover screen)" : ""}`));
+    box.append(autoL, make("p", "sub", `Showing now: ${LOOK_NAMES[activeName(prefs)]}${isCover() ? " (this screen looks like a cover screen)" : ""}`));
     box.append(row("Color", ...Object.keys(COLORS).map((c) => chip(c[0].toUpperCase() + c.slice(1), look.color === c, () => { look.color = c; }))));
     box.append(check("Color the sleep level by state (deep is dimmest, awake is brightest)", "stateColor"));
 

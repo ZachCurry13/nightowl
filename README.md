@@ -14,8 +14,8 @@ SQLite file, and shows live values, each night, and trends over days and weeks.
 - Status of testing: it has been run on TrueNAS SCALE with real nights from one sock. The numbers have not been
   compared with medical equipment, and other hosts have not been tried. The Docker image is built by GitHub Actions, and each build is
   started once and has to answer before it is published.
-  The sock also sends a `bp` value (maybe body position). It is saved, and you can label its
-  codes yourself in Settings, Device, but its meaning is unverified.
+  The sock also sends a `bp` value (maybe body position) that Owlet does not explain. You can name its
+  codes yourself in Settings, Device, or let a camera work out what they mean (see **Camera**).
   Sleep-state names (awake, light, deep) are unverified guesses kept in one place, `src/nightowl/stats.py`.
 
 ## Settings
@@ -28,7 +28,7 @@ into the image.
 | `OWLET_EMAIL`, `OWLET_PASSWORD` | Your Owlet account (email and password; "Sign in with Apple/Google" accounts have no password) | required |
 | `OWLET_REGION` | `world` (US and most countries) or `europe` | `world` |
 | `POLL_SECONDS` | How often to read, 30 to 600 | `60` |
-| `NIGHTOWL_USERNAME`, `NIGHTOWL_PASSWORD` | Login for the dashboard. Without them the dashboard stays locked | required |
+| `NIGHTOWL_USERNAME`, `NIGHTOWL_PASSWORD` | The first sign-in for the dashboard. It can let others in (Settings, Access). Without it the dashboard stays locked | required |
 | `TZ` | Your time zone. A "night" runs noon to noon in this zone | `UTC` |
 | `PORT` | Dashboard port inside the container | `8080` |
 | `BACKFILL` | `on` imports Owlet's stored past readings once; `off` skips it | `on` |
@@ -43,7 +43,8 @@ into the image.
 Two mounted folders, both writable by the container user:
 
 - `/data` holds `nightowl.db`, the readings. Back this folder up to keep your history.
-- `/config` holds `tokens.json`, the remembered Owlet login (mode 0600). Delete it to force a fresh sign-in.
+- `/config` holds `tokens.json`, the remembered Owlet login (mode 0600). Delete it to force a fresh sign-in. The key for phone notifications (`vapid.pem`)
+  and, with a Nest thermostat, Google's permission (`nest.json`, mode 0600) are kept there too.
 
 No cache folder is needed. Nothing important lives only inside the container.
 
@@ -67,10 +68,12 @@ Imported rows are marked `history` in the database; live rows are never overwrit
 
 What the app does: the dashboard needs a sign-in (a random session cookie that scripts cannot read and other sites cannot send),
 five wrong passwords lock that address for 15 minutes (and a spread-out guessing attack slows everyone down), the password check
-takes the same time whichever part is wrong, sessions can be ended on the server (Sign out), a changed password signs
-everyone out, only hashes of session cookies and share-link codes are kept, pages send strict security headers (no inline scripts,
-no framing, no referrer), changes must come from the app's own page, and request sizes are capped. Credentials are read from
-environment variables only and never logged.
+takes the same time whichever part is wrong, sessions can be ended on the server (Sign out), a changed `NIGHTOWL_PASSWORD`
+signs everyone out, only hashes of session cookies and share-link codes are kept, pages send strict security headers (no inline scripts,
+no framing, no referrer), changes must come from the app's own page, and request sizes are capped. The Owlet login and the first
+sign-in are read from environment variables only. Of the passwords of people you add, only a salted, slow hash (scrypt) is kept, and an
+invitation works once, for 24 hours. No password is ever logged. Everyone who can sign in sees everything and can change the settings;
+only the first sign-in adds or removes people.
 
 To put it online safely:
 
@@ -93,15 +96,17 @@ files or environment can read your settings. Share links are open to anyone who 
 
 ## Camera (optional)
 
-Any camera that gives a picture over HTTP or an RTSP stream works, for example one running Thingino or Wyze's RTSP firmware. In Settings, open the Camera tab: NightOwl looks for ONVIF cameras on your network, you pick one (or type its address), enter the camera's own username and password, and it is added as soon as a picture comes back (Remove camera undoes it). It shows a picture every few seconds while the card is on screen, and notes movement and loud sound on the night chart. Only short notes are saved, never video, sound or pictures. It is a second pair of eyes, not a replacement for a baby monitor or the Owlet app's alarms.
+Any camera that gives a picture over HTTP or an RTSP stream works, for example one running Thingino or Wyze's RTSP firmware. In Settings, open the Camera tab: NightOwl looks for ONVIF cameras on your network, you pick one (or type its address), enter the camera's own username and password, and it is added as soon as a picture comes back (Remove camera undoes it). It shows a picture every few seconds (or live video at home, see below) while the card is on screen, and notes movement and loud sound on the night chart. Only short notes are saved, never video, sound or pictures. It is a second pair of eyes, not a replacement for a baby monitor or the Owlet app's alarms.
 - **A picture that is not live says so.** When no new picture has come for 20 seconds, it is dimmed and shows how old it is, on Live, in Full screen and in the floating window. A camera that did not answer for half a minute or more leaves a line in the log.
 - **Finding cameras by itself needs host networking** (`network_mode: host` in the compose file; on TrueNAS, the app's "host network" option). Without it, type the address. With host networking the app listens on `PORT` directly, and `host.docker.internal` no longer exists, so use `127.0.0.1` or the real address for an AI server on the same machine.
-- **Check the baby's position** is off by default. Every couple of minutes it sends a picture to the AI server you chose (on your own network only) and notes one word: back, stomach, side, moving or empty. It needs a model that can read pictures; the default name is `moondream`. It is not checked that this model gives good answers on a real nursery picture. The card lists how the camera's words line up with the sock's position code.
+- **Live video at home (off by default):** Settings, Camera, Picture and stream. A phone that reaches NightOwl straight over the home network (opened at the home address, or with **At home, straight to the server** below) gets the camera's own video on Live and in Full screen instead of a picture every few seconds, two phones at most. The page says "Live" only while it really is; when the video stops, freezes or falls behind, the pictures take over and it tries again. Away from home, and through a tunnel or reverse proxy, you get pictures: the terms of Cloudflare's normal plans do not allow video. The video is passed on as the camera sends it, so it needs H.264 (a camera that sends H.265 keeps the pictures) and `ffmpeg`. It was only tried with a pretend camera.
+- **Check the baby's position** is off by default. Every couple of minutes it sends a picture to the AI server you chose (on your own network only) and notes one word: back, stomach, side, moving or empty. It needs a model that can read pictures. The card lists a few small ones and installs the one you pick on your AI server; to be quick, a model needs its size plus about 1.5 GB of free graphics memory. The list is written by hand and shows its date. None of them was measured on a crib at night: **Compare on this picture** asks every installed one about the same picture, so you can see which is right with your camera.
+- **The camera teaches the sock.** Each time the camera's AI says how the baby lies, NightOwl notes which position code the sock shows at that moment, for the left and the right foot apart. **Is this right?** shows you the picture and takes your answer. When at least 20 checks from 2 nights agree well enough, and you have looked at three of the AI's answers of that kind and found them right, **Use this** gives the code its name (three answers of your own that agree are enough too). From then on Live and the Night page say the position going by the sock alone, also while the camera is off. Nothing is named by itself. The limits are first guesses, and nobody has tried this with a real baby yet; it is a hint, not a way to check that a baby lies safely.
 - **Movement** comes from the camera's own motion events (ONVIF, using the camera's stream login) when it offers them, and from comparing pictures when it does not. The card says which. Events are not checked against a real camera yet; if they fail, the picture comparison takes over by itself. The camera's clock should be right, because the ONVIF login includes the time.
 - **Smaller stream** is a switch in Settings, Camera (off by default). It pulls the camera's other, smaller stream, which is lighter on the camera and its Wi-Fi but lower resolution, so a zoomed-in picture is blockier. It is not measured how much lighter it is. It works when the camera lists a second stream over ONVIF.
-- **Zoom** is on the page: Zoom in, then drag the picture to the baby (on a touch screen press Move picture first, so a finger on the picture still scrolls the page). The view is remembered on that device. The camera and server are not touched, so it is just a crop.
-- **Full screen** shows the picture with see-through stats on top; what shows is chosen in Settings, Camera, and kept on each device. **Float over apps** shows the same in a small window over other apps, where the browser can do that (Chrome on Android and on computers; not Firefox). It is not checked on a real phone.
-- **Listen** plays the camera's sound live, a few seconds behind, for two phones at most. It starts again by itself after a hiccup; if it cannot, it beeps and says that you are not listening any more. It needs a camera stream with sound and ffmpeg. It is not checked over a tunnel such as Cloudflare, whose rules may not allow audio or video; use the local address or a VPN for that.
+- **Zoom** is on the page: Zoom in, then drag the picture to the baby (on a touch screen press Move picture first, so a finger on the picture still scrolls the page). The view is remembered. The camera and server are not touched, so it is just a crop.
+- **Full screen** shows the picture with one see-through panel of numbers; what shows is chosen in Settings, Camera. Drag the picture to put the baby in the middle, pinch (or turn the mouse wheel) to zoom, double-tap a spot to center it; a phone held upright and one held sideways are remembered apart. The screen stays on while it is open. **Night** opens a dim screen to sleep next to, with the same part of the picture, the sock's numbers and the sound lights (the "With camera" look of the Bedside screen). **Float over apps** shows the same in a small window over other apps, where the browser can do that (Chrome on Android and on computers; not Firefox). It is not checked on a real phone.
+- **Listen** plays the camera's sound live, a few seconds behind, for two phones at most. It starts again by itself after a hiccup; if it cannot, it beeps and says that you are not listening any more. It needs a camera stream with sound and ffmpeg. It is not checked over a tunnel such as Cloudflare, whose rules may not allow audio; with **At home, straight to the server** it does not go through the tunnel while you are home.
 - **Sound meter (off by default):** five lights that follow the camera's sound while a page is open. One green light means it is listening and quiet; no light means there is no sound to measure. The levels are untested first guesses.
 - **Crying detection (off by default):** a small sound model (YAMNet, Apache-2.0, included in the image) scores the camera's sound on this computer. Crying puts a red dot on the night chart, a face over the picture and, if switched on, a message on your phone (one every 10 minutes at most, also in quiet hours). The sound is never saved or sent anywhere. It was measured on 40 clips from 18 public recordings of crying babies and 160 clips of other home sounds, in a camera's telephone-quality sound: at the default limit of 30 it caught about 9 in 10 three-second listens with crying at normal loudness (7 in 10 from far away) and wrongly flagged about 4 in 100 listens of other sounds, mostly cats, creaking doors and laughing. Crying that is soft at the camera is often missed (the test button in Settings says when it is), and a noise-like nursery sound playing near the camera hides crying: one as loud as the crying hid nearly all of it. Not measured with a real camera in a real nursery, and it never replaces listening yourself.
 - For all of these the camera is asked for its sound only, not its video, which is far less work for it.
@@ -112,9 +117,9 @@ Any camera that gives a picture over HTTP or an RTSP stream works, for example o
 ## Signal test, nights and problem reports
 
 - **Signal tab:** put the base station in a spot, name it ("Living room", "Nursery"), pick 5 to 60 minutes and start. NightOwl polls every 30 seconds during the test and scores the spot by dropouts (gaps over 2 minutes), coverage, and the sock's signal number. The signal number's scale is not verified, so dropouts count first. A test needs 80% coverage to count. Spots are compared once there are two.
-- **Night tab extras:** restlessness (movement), skin temperature in °F, a shaded usual heart-rate range from the previous 14 nights, sleep between wakings with the longest stretch and when it was (a stretch ends at a waking of 3 minutes or more, or when the sock gave no sleep reading for more than 5 minutes, because nobody knows whether the baby slept then), and body position once codes are labeled. Dots on the chart are your own notes and the camera's; tap the chart to read them. Trends adds bedtime and wake time.
-- **Body position:** the sock reports a code `bp`; its meaning is not known. Settings, Device suggests which code means "back" from the first 10 minutes of sleep (if the baby is always put down on the back) and lets you label codes. Real data so far: code 7 appears while the sock is off, so label it "off".
-- **Bedside button:** a black screen with the items you pick, made to be glanced at in a dark room and gentle on an OLED phone. Tap it for Settings: three looks (Night, Nap, and Cover screen, which is used on its own on a small, nearly square screen), a color (red, amber, green or blue), brightness, dimming when nothing changes, rotating the picture sideways (even when the phone's auto-rotate is off, or "long side, always"), a quiet mode that shows only the sleep level (and, if you like, the clock) until you tap, text size, 24-hour clock, sleep-level text colored by state, a dimmed clock, a live preview, a burn-in check, and for each item (sleep level, time in this level, heart rate and oxygen, last awake, monitoring time and wakings, skin, clock) on or off, a size and an order. The picture drifts a few pixels every 30 seconds so no pixel stays lit in one spot, and an alert (sock off, low battery, no readings) shows as its own bright line while the rest of the screen keeps your brightness. Choices are saved on that phone only. The screen stays on only where the browser allows it (usually needs https) and is requested again when you return to the page; keep the phone plugged in. A Full screen setting (on by default) asks the browser to hide its own bars; phones that do not allow it keep them. Reduces burn-in risk, does not remove it.
+- **Night tab extras:** restlessness (movement), skin temperature in °F, a shaded usual heart-rate range from the previous 14 nights, sleep between wakings with the longest stretch and when it was (a stretch ends at a waking of 3 minutes or more, or when the sock gave no sleep reading for more than 5 minutes, because nobody knows whether the baby slept then), and body position once codes have names. Your own notes and the camera's are marks on the chart, each kind in its own row. Scrolling past the chart never draws on it: tap it, or drag sideways, to pick a moment, step to the exact minute with the arrows under it, and ✕ shows the whole chart again. Trends adds bedtime and wake time.
+- **Body position:** the sock reports a code `bp`; Owlet does not say what it means. Settings, Device suggests which code means "back" from the first 10 minutes of sleep (if the baby is always put down on the back) and lets you label codes for both feet at once; a camera can work them out for each foot (see **Camera**). Which foot it is goes by the date (odd days left, even days right) unless you note it on Live or on the night. Real data so far: code 7 appears while the sock is off, so label it "off".
+- **Bedside button:** a black screen with the items you pick, made to be glanced at in a dark room and gentle on an OLED phone. Tap it for Settings: four looks (Night, Nap, Cover screen, which is used on its own on a small, nearly square screen, and With camera, which the Night button of the full-screen camera opens), a color (red, amber, green or blue), brightness, dimming when nothing changes, rotating the picture sideways (even when the phone's auto-rotate is off, or "long side, always"), a quiet mode that shows only the sleep level (and, if you like, the clock) until you tap, text size, 24-hour clock, sleep-level text colored by state, a dimmed clock, a live preview, a burn-in check, and for each item (camera picture, sleep level, time in this level, heart rate and oxygen, sound lights, last awake, monitoring time and wakings, skin, clock) on or off, a size and an order. The picture drifts a few pixels every 30 seconds so no pixel stays lit in one spot, and an alert (sock off, low battery, no readings) shows as its own bright line while the rest of the screen keeps your brightness. Choices are saved on that phone, or with your sign-in (Settings, Access). The screen stays on while it is open: over https the browser has a switch for that, and on a plain http address a black video that you cannot see does it (not checked on a real phone yet). Keep the phone plugged in. A Full screen setting (on by default) asks the browser to hide its own bars; phones that do not allow it keep them. Reduces burn-in risk, does not remove it.
 - **Problem reports:** press **Report a problem** (More menu on a phone, the warning icon on a computer), add a note, and press **Copy report**, then paste it to Claude. The report holds the app version and status, counts, the last 60 log lines (secrets scrubbed, no readings), and the page's details (tab, browser, screen size, last few script errors). Over plain http a browser may refuse to copy, so the text is shown selected to copy by hand. Settings, Access lists reports to copy again, download, or clear once fixed. Five failed polls in a row open a report automatically (one open report per kind, with a counter). Nothing is sent anywhere by the app.
 
 - **Month in review (Review tab):** swipeable cards for one calendar month: average night, longest and shortest, heart rate against last month, lowest oxygen, bedtime and wake time, calmest and toughest nights. Only nights with at least an hour of readings count, and a month with fewer than three such nights gets no review. Imported history is sparse, so early months may be thin.
@@ -148,10 +153,10 @@ What this does not do: it never swaps or updates models by itself, the suggested
 
 ## Owlet summaries and body position (for diagnosing)
 
-Two read-only extras appear in `GET /api/access/diagnostics`:
+These read-only extras appear in `GET /api/access/diagnostics`:
 
 - `owlet_properties`: the names, types, sizes and (for JSON text) key names of everything the sock's cloud account exposes, never values. It is recorded while polling. Its purpose is to learn whether Owlet's own nightly summaries are reachable at all; they are not imported yet because their format is unknown.
-- `body_position`: for each `bp` code, how often a heart rate is present, average heart rate and movement, and how often asleep, plus which codes show first at the start of the night. Totals only, no readings. This is the evidence for naming the codes (the labels are still set by hand in Settings, Device).
+- `body_position`: for each `bp` code, how often a heart rate is present, average heart rate and movement, and how often asleep, plus which codes show first at the start of the night. Totals only, no readings. This is the evidence for naming the codes. It also lists the names in use for each foot and what the camera's checks say about each code. A name is only used after someone set it (Settings, Device) or pressed **Use this** (Settings, Camera).
 
 ## Which version am I on?
 
@@ -174,7 +179,9 @@ The page footer shows `NightOwl <version>` once Live has loaded. A phone's insta
 - **Events to other apps (off by default):** Settings, Alerts. NightOwl calls a web address with a short JSON message (`source`, `event`, `time`) when the baby falls asleep or wakes (after 3 minutes in the new state) or an alert fires, each with its own switch. No readings are sent. A "dim red light" option adds `"hint": "dim_red_light"` to the wake-up message so a Home Assistant webhook automation can turn on a night light. MQTT now also announces an "Asleep" on/off sensor.
 - **Quiet hours and morning summary:** Settings, Alerts. Quiet hours hold back phone messages such as a low battery until they end; crying, a sock that came off or went quiet, warm skin and a rejected login still come through, and the bell keeps everything. The morning summary is one message a day, "Last night's summary is ready.", with no numbers in it.
 - **Automatic backup (off by default):** Settings, Data. One database backup a day in a `backups` folder inside the data folder, keeping the newest few (default 7). Files are mode 0600 but hold everything, so keep the folder private.
-- **Stay signed in:** Settings, Access. On by default: sign-ins survive an update or restart for the chosen number of days (only hashes are saved). Changing the web password signs everyone out. "Sign out everywhere" ends all sign-ins.
+- **Own sign-ins:** Settings, Access, People. **Add a person** makes a link that works once, for 24 hours; whoever opens it picks a name and a password. Everyone sees the same baby and the same nights and can change the settings. How the screens look (camera zoom, full-screen choices, Bedside looks, colors) then follows the name: the same on every phone, and at the home and the outside address. For the first sign-in that is a switch (**Save them with my sign-in**), off at first, because with one name on two phones each would change the other. Removing a person signs them out at once and stops notifications on their phones.
+- **Room temperature:** Settings, Alerts takes the nursery's usual temperature, typed by hand, and the Night page a different one for one night. With a Nest thermostat NightOwl can show what it measures instead, always marked "at the thermostat": [how to set it up](docs/nest-thermostat.md). That is off by default, needs a Google project of your own (US$5 once, paid to Google) and was not tried with a real thermostat yet.
+- **Stay signed in:** Settings, Access. On by default: sign-ins survive an update or restart for the chosen number of days (only hashes are saved). Changing `NIGHTOWL_PASSWORD` signs everyone out. A button there ends all sign-ins at once, or only your own if someone else let you in.
 - **More than one sock:** `OWLET_SOCK=2` follows the second sock on the Owlet account (default 1). The app still follows one sock at a time; to watch two babies, run two copies, each with its own data folder.
 
 ## Run with Docker Compose
@@ -189,11 +196,11 @@ Open `http://<host>:8080`. `/healthz` answers `ok` without a login.
 
 ## TrueNAS SCALE (menu names vary by version)
 
-The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.40.1`.
+The image is published to GitHub's container registry as `ghcr.io/zachcurry13/nightowl:0.41.0`.
 
 1. Nothing to build: the compose file already points at the published image.
-   (To build it yourself instead: `docker build -t nightowl:0.40.1 .`, `docker save nightowl:0.40.1 | gzip > nightowl.tar.gz`,
-   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.40.1`.)
+   (To build it yourself instead: `docker build -t nightowl:0.41.0 .`, `docker save nightowl:0.41.0 | gzip > nightowl.tar.gz`,
+   copy it to the NAS, `docker load < nightowl.tar.gz`, and change `image:` to `nightowl:0.41.0`.)
 2. Check that the image can be pulled before continuing.
 3. Create two folders (datasets) for `/config` and `/data` and give your chosen user and group write access
    (TrueNAS docs use `568:568`, the `apps` user). Do not open the folder to everyone.
@@ -246,6 +253,12 @@ published upstream (the same ones Owlet's own app uses; they are not your secret
 
 MIT, see `LICENSE`.
 
-## Local address
+## At home, straight to the server
 
-Settings, Access, "Local address" saves an address on one device. While that device is on a different address (for example the outside one), a bar offers to switch, so at home or on a VPN nothing goes through the internet. A web page cannot test whether the local address works from where you are, so the bar only offers it; away from home it will not load. Each address keeps its own sign-in.
+If you open NightOwl at an outside address (a tunnel or a proxy), everything takes a detour over the internet, also while you are at home. Settings, Access, **At home, straight to the server** avoids that. Enter the server's address at home once, then press **Try it on this phone** on each phone; the browser asks once whether the page may reach devices on your network. From then on the phone finds out by itself whether it is at home. At home, numbers, pictures, sound and live video come straight from the server; away from home everything goes the usual way. You stay at one address with one sign-in. Changes and settings always go the usual way.
+
+- It needs Chrome 142 or newer. A browser that is built on the same version should work too, but its own version number is a different one, and none was checked. Other browsers do not let a secure page ask a plain http address.
+- The page first checks that it is really your server that answers at home, and only then uses a pass. The pass opens a few read-only addresses, ends with your sign-in, and is accepted only straight over the home network. As with every plain http address, someone on your home network could read along.
+- It was tried on one computer with a pretend tunnel, not on a phone in a real home network yet. Where it does not work, the card offers an older way: a bar with the home address, kept on that device.
+
+Doing the same with your router and a reverse proxy, for every browser: [docs/local-access-split-dns.md](docs/local-access-split-dns.md).

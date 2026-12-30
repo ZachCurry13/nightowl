@@ -10,7 +10,7 @@ from collections import deque
 from aiohttp import web
 
 from . import camcry, camera, cry
-from .webcommon import db_of
+from .webcommon import CAM, db_of
 
 log = logging.getLogger("nightowl")
 CHUNK = 32000    # one second of 16 kHz mono 16-bit sound
@@ -81,7 +81,6 @@ class Meter:
 
 async def level(request):
     """The latest sound level (and crying score) for the live meter. Asking keeps the listening connection open for a little while."""
-    from .cam_routes import CAM   # late: cam_routes imports this module
     w = request.app[CAM]
     c = await asyncio.to_thread(camera.get, db_of(request))
     if c["meter"] != "1" or c["on"] != "1" or w.reason or not (camera.FFMPEG and c["rtsp"]):

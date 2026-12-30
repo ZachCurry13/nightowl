@@ -3,6 +3,7 @@ import { faceShown, lights } from "./meterlogic.js";
 
 // The live sound meter (five lights, like a baby monitor) and the crying face. Phones only ask the server for a small number once a second;
 // the server holds the connection to the camera, and only while someone is asking.
+const WORDS = ["", "quiet", "a little sound", "some noise", "noisy", "loud"];   // for no light up to all five
 export function meterBar() {
   const el = make("div", "meter"), cells = [1, 2, 3, 4, 5].map(() => make("i", "")), say = make("small", "");
   cells.forEach((c) => c.setAttribute("aria-hidden", "true"));
@@ -10,7 +11,7 @@ export function meterBar() {
   return { el, set(l) {
     const n = lights(l.db);
     cells.forEach((c, i) => { c.className = i < n ? `l${i + 1}` : ""; });
-    say.textContent = l.error || (l.db == null ? "Starting the sound meter..." : "");   // in words: on a phone there is no tooltip, and dark lights alone would look like a quiet room
+    say.textContent = l.error || (l.db == null ? "Starting the sound meter..." : faceShown(l) ? "crying" : WORDS[n]);   // in words: on a phone there is no tooltip, and dark lights alone would look like a quiet room
     el.title = l.db == null ? "" : `${Math.round(l.db)} dB`; el.setAttribute("aria-label", l.db == null ? "" : `Sound level ${n} of 5`);
   } };
 }

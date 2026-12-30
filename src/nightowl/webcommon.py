@@ -2,6 +2,8 @@
 from aiohttp import web
 
 CFG, DBK, STATUS, STARTED = (web.AppKey("cfg"), web.AppKey("db"), web.AppKey("status"), web.AppKey("started"))
+CAM = web.AppKey("camera_watcher")
+NEST = web.AppKey("nest")
 
 
 def db_of(request: web.Request):
@@ -25,6 +27,11 @@ async def json_body(request: web.Request) -> dict:
     if not isinstance(data, dict):
         raise web.HTTPBadRequest(text="Body must be a JSON object.")
     return data
+
+
+def text_of(body: dict, key: str, limit: int) -> str:
+    """A text from a request, cut at the limit. Half characters (JSON allows them) become question marks, or every later use would fail on them."""
+    return str(body.get(key, ""))[:limit].encode(errors="replace").decode()
 
 
 async def read_limited(stream, limit: int) -> bytes:

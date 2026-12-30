@@ -44,7 +44,7 @@ def _snapshot(db, cfg, body) -> tuple[str, str, dict]:
         return "review", title, data
     day = dt.date.fromisoformat(str(body.get("date")))
     data = stats.night(db, day, cfg.tz)
-    labels = insights.get_labels(db)
+    labels = insights.get_labels(db, insights.foot_of(db, day, cfg.tz))
     keep = KEEP + ("bp",) if labels else KEEP   # the position code goes out only once the user has labeled codes
     data["series"] = [{k: p[k] for k in keep} for p in data["series"]]
     data["skin_unit"] = db.get_meta("skin_unit") or "celsius"   # a viewer is not signed in, so the copy carries the unit

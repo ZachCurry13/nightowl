@@ -5,6 +5,7 @@ import { soundButton, stopSound } from "./camsound.js";
 import { openFull } from "./camfull.js";
 import { openPip, pipSupported } from "./campip.js";
 import { cameraFeed } from "./camfeed.js";
+import { liveTrouble } from "./camlive.js";
 import { camNotes } from "./camstate.js";
 import { faceEl, meterBar, show as showLevel, watchLevels } from "./metercard.js";
 
@@ -21,7 +22,7 @@ export function camCard(openSettings) {
 
   // The latest word from the camera, also shown under the status line at the top of Live.
   const topLine = (t) => { const e = document.getElementById("h-cam"); if (e) e.textContent = t; };
-  const draw = (...nodes) => { stopLevels?.(); stopLevels = feed = null; topLine(""); body.replaceChildren(...nodes); };
+  const draw = (...nodes) => { stopLevels?.(); feed?.close(); stopLevels = feed = null; topLine(""); body.replaceChildren(...nodes); };
   const setPaused = (paused) => api("/api/camera/settings", { paused }).then(apply).catch(fail);
 
   function render(d) {
@@ -34,7 +35,7 @@ export function camCard(openSettings) {
     const view = zoomable(img), m = meterBar(), face = faceEl("cam-face");
     view.style.position = "relative"; view.append(face, old);   // these sit over the picture
     draw(view, m.el, latest, row(button("Pause", () => setPaused(true)), ...(d.rtsp ? [listen] : []), button("Full screen", openFull), ...(pipSupported() ? [button("Float over apps", () => openPip().catch(fail))] : [])));
-    feed = cameraFeed(img);
+    feed = cameraFeed(img, img.parentElement, paint);
     if (d.meter) stopLevels = watchLevels((l) => showLevel(m, face, l), seen);
   }
 
@@ -44,7 +45,7 @@ export function camCard(openSettings) {
       feed.next(d);
       const notes = camNotes(d, clockTime, " at ");
       topLine(notes.length ? `Camera: ${notes.join("; ")}` : "");
-      latest.textContent = [notes.length ? `Latest: ${notes.join("; ")}.` : "Nothing noticed in the last 12 hours.", ...d.trouble].join(" ");
+      latest.textContent = [notes.length ? `Latest: ${notes.join("; ")}.` : "Nothing noticed in the last 12 hours.", ...d.trouble, liveTrouble()].filter(Boolean).join(" ");
     } else if (d.on && !d.reason) fetch("/api/camera/picture").catch(() => {});   // asking for a picture is what makes the server look again, so a camera that is back clears its own message
     paint();
   }
@@ -52,10 +53,11 @@ export function camCard(openSettings) {
   function paint() {
     if (!feed) return;
     const s = feed.state();
-    old.textContent = s.text; old.hidden = !s.text; img.style.opacity = s.dim ? 0.4 : "";
+    old.textContent = s.live ? "Live" : s.text; old.hidden = !old.textContent; old.classList.toggle("live", !!s.live); img.parentElement.style.opacity = s.dim ? 0.4 : "";
   }
 
-  const seen = () => !document.hidden && card.offsetParent && onScreen;   // pictures are only fetched while the card can be seen: each one costs the camera
+  const under = () => { const night = document.getElementById("bedside"); return !!document.querySelector(".cf") || !!(night && !night.hidden); };   // Full screen or the Night screen lies over the card
+  const seen = () => !document.hidden && card.offsetParent && onScreen && !under();   // pictures are only fetched while the card can be seen: each one costs the camera
   async function tick() {
     if (busy || (shown !== null && !seen())) return;
     busy = true;

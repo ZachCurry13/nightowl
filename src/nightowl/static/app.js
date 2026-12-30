@@ -1,6 +1,6 @@
-import { barChart, lineChart, stripChart } from "./charts.js";
+import { barChart, lineChart } from "./charts.js";
 import { attachEstimate, nightChart } from "./nightchart.js";
-import { nightTiles } from "./nightcards.js";
+import { nightTiles, positionStrip } from "./nightcards.js";
 import { marksCard } from "./markscard.js";
 import { $, api } from "./api.js";
 import { hm, num, skinF, setSkinUnit } from "./format.js";
@@ -23,6 +23,8 @@ import { setupNav } from "./nav.js";
 import { setupBell } from "./bell.js";
 import { watchForUpdates } from "./updatebar.js";
 import { watchLocal } from "./localbar.js";
+import { watchMine } from "./mine.js";
+import { watchHome } from "./home.js";
 import { announce, openNews } from "./whatsnew.js";
 import { openReport } from "./report.js";
 import { compareNightCard } from "./comparecard.js";
@@ -40,11 +42,11 @@ function tile(parent, label, value, sub = "", cls = "") {
 }
 
 function fillLegend() {
-  const items = [["--line-heart", "Heart rate"], ["--line-oxygen", "Oxygen"], ["--sleep-deep", "Deep"], ["--sleep-light", "Light"], ["--sleep-awake", "Awake"]];
+  const items = [["--sleep-deep", "Deep sleep"], ["--sleep-light", "Light"], ["--sleep-awake", "Awake"], ["", "No reading"]];
   document.querySelectorAll("[data-legend]").forEach((box) => {
     for (const [v, name] of items) {
       const span = document.createElement("span"), i = document.createElement("i");
-      i.style.background = `var(${v})`;
+      i.style.background = v ? `var(${v})` : "repeating-linear-gradient(45deg, var(--text-muted) 0 1.5px, transparent 1.5px 4px)";
       span.append(i, name);
       box.appendChild(span);
     }
@@ -73,7 +75,7 @@ async function loadNight(date) {
   nightDate = data.date;
   $("#date").value = nightDate;
   $("#next").disabled = nightDate >= new Date().toLocaleDateString("en-CA");
-  $("#night-range").textContent = "A night runs from noon to noon. Tap the chart to read a moment.";
+  $("#night-range").textContent = "A night runs from noon to noon. Tap the chart, or slide a finger sideways on it, to read a moment.";
   nightChart($("#chart-night"), data);
   $("#night-gaps").textContent = gapsText(data.gaps);
   $("#night-sound").textContent = soundText(data.sound, data.room, SOUND_NAMES);
@@ -84,14 +86,13 @@ async function loadNight(date) {
   nightTiles($("#night-summary"), data);
 }
 
-const POS_COLORS = { back: "--sleep-light", side: "--sleep-deep", tummy: "--warning", off: "--sleep-awake", unsure: "--sleep-awake" };
 function nightExtras(data) {
   const s = data.series;
   lineChart($("#chart-move"), s.map((p) => ({ t: p.t, v: p.movement })), "--movement", (v) => v.toFixed(0));
   lineChart($("#chart-skin"), s.map((p) => ({ t: p.t, v: skinF(p.skin) })), "--line-skin", (v) => v.toFixed(1), "°F");
   const labeled = Object.keys(data.bp_labels).length > 0;
-  $("#pos-note").textContent = labeled ? "from the labels in Settings, Device" : "label the codes in Settings, Device to see this";
-  stripChart($("#chart-pos"), labeled ? s : [], (p) => POS_COLORS[data.bp_labels[String(p.bp)]]);
+  $("#pos-note").textContent = labeled ? "going by the sock" : "name the sock's position codes first: Settings, Camera or Device";
+  positionStrip($("#chart-pos"), $("#pos-key"), s, data.bp_labels);
 }
 
 // ---- Trends ----
@@ -130,9 +131,11 @@ async function loadTrends() {
 // ---- Tabs and timers ----
 const loaders = { live: refreshLive, night: () => loadNight(nightDate), trends: loadTrends, review: loadReview, signal: loadSignal, device: loadDevice };
 let tab = "live";
+watchHome();
 setupBell();
 watchForUpdates();
 watchLocal();
+watchMine();
 startOffline();
 $("#marks-card").append(marksCard());
 $("#cam-card").append(camCard(() => { openSection("Camera"); show("device"); }));
@@ -140,6 +143,8 @@ announce(document.querySelector('meta[name="nightowl-version"]')?.content);
 document.getElementById("version").onclick = openNews;
 document.getElementById("version").onkeydown = (e) => { if (e.key === "Enter") openNews(); };
 const show = setupNav(loaders, (name) => { tab = name; });
+const back = sessionStorage.getItem("nightowl-open");   // a card in Settings had to load the page again: go back there
+if (back) { sessionStorage.removeItem("nightowl-open"); show(back); }
 $("#prev").addEventListener("click", () => loadNight(shift(nightDate, -1)));
 $("#next").addEventListener("click", () => loadNight(shift(nightDate, 1)));
 $("#date").addEventListener("change", (e) => e.target.value && loadNight(e.target.value));
@@ -158,7 +163,7 @@ window.addEventListener("resize", () => {
   }, 250);
 });
 
-$("#bedside-on").addEventListener("click", startBedside);
+$("#bedside-on").addEventListener("click", () => startBedside());
 for (const id of ["#report-btn", "#report-top"]) $(id).addEventListener("click", () => { document.querySelector("#more").hidden = true; openReport(tab); });
 fillLegend();
 api("/api/skin").then((s) => setSkinUnit(s.unit)).catch(() => {});

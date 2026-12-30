@@ -41,7 +41,7 @@ class Watcher(Noticing):
     def __init__(self, db, ai_url: str = ""):
         self.db, self._ai_url = db, ai_url   # ai_url: the starting choice from the environment; the one picked in the app wins
         self.notify = None   # the bell and phones (set at start)
-        self.listeners = 0   # phones listening to the live sound right now
+        self.listeners = self.viewers = 0   # phones listening to the live sound, and watching live video, right now
         self.meter = camaudio.Meter(self)   # the live sound meter's single listening connection
         self._lock, self._jobs = asyncio.Lock(), {}
         self.reason = ""   # "" running, "paused" switched off by hand, "charger" sock on the dock
@@ -54,6 +54,7 @@ class Watcher(Noticing):
         self.stop_jobs()
         self.jpeg, self.ts, self.error, self._retry_at = None, 0.0, "", 0.0   # error: why there is no picture
         self._down = None   # (first, latest) failed try since the last good picture
+        self.tested = self.looked = None   # (time, picture) of the last Picture check; (time, picture, word) of the last position check
         self.trouble: dict[str, str] = {}   # what is wrong with an extra (AI, webhook, crying). It never hides the picture
         self.motion_source, self.motion_error = "", ""   # "camera" when the camera's own events work, else "pictures"
         self.events_ok, self._sub, self._sub_at, self._sub_retry = False, "", 0.0, 0.0

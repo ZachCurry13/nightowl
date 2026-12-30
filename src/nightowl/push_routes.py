@@ -5,6 +5,7 @@ import time
 from aiohttp import web
 
 from . import webpush
+from .auth import person_of
 from .push_send import push_all
 from .webcommon import CFG, db_of, json_body, require_admin
 
@@ -46,6 +47,7 @@ async def subscribe_post(request):
     except ValueError as err:
         raise web.HTTPBadRequest(text=str(err)) from None
     await asyncio.to_thread(db.run, "INSERT OR REPLACE INTO push_subs (endpoint, p256dh, auth, created) VALUES (?, ?, ?, ?)", (endpoint, p256dh, auth, int(time.time())))
+    await asyncio.to_thread(db.run, "INSERT OR REPLACE INTO push_people (endpoint, person) VALUES (?, ?)", (endpoint, person_of(request)))   # a person who is removed takes their phones along
     return web.json_response({"ok": True})
 
 

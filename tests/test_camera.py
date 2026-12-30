@@ -202,14 +202,16 @@ class PositionTests(unittest.IsolatedAsyncioTestCase):
             self.assertEqual(camlook.word(said), want, said)
 
     def test_camera_word_is_lined_up_with_the_nearest_sock_code(self):
+        import zoneinfo
         from nightowl import camposes
-        from tests.test_sound import row
-        full = {"skin": None, "ox10": None, "base_on": 1, "signal": None, "sock_conn": None, "alerts": "", "src": "live", "raw": None}
-        self.db.insert_many([{**row(1000, 1, hr=130, charging=0), **full, "bp": 6}, {**row(1050, 1, hr=130, charging=0), **full, "bp": 4}, {**row(5000, 1, hr=130, charging=1), **full, "bp": 9}])
-        camevents.add(self.db, "pose", "back", 1040)    # nearest reading is 1050 (code 4)
-        camevents.add(self.db, "pose", "side", 5000)    # only a charging reading is near: no pairing
-        camevents.add(self.db, "pose", "back", 100000)  # no reading near
-        self.assertEqual(camposes.compare(self.db, 1100, 14)["poses"], {"back": [(4, 1)]})
+        from tests.test_features import rows_every
+        self.db.insert_many([*rows_every(1000, 1, bp=6), *rows_every(1050, 1, bp=4), *rows_every(5000, 1, bp=9, charging=1)])
+        for ts in (1040, 1041, 1042):
+            camevents.add(self.db, "pose", "back", ts)    # nearest reading is 1050 (code 4)
+        camevents.add(self.db, "pose", "side", 5000)      # only a charging reading is near: no pairing
+        camevents.add(self.db, "pose", "back", 100000)    # no reading near
+        got = camposes.learned(self.db, 1100, zoneinfo.ZoneInfo("UTC"))["feet"]
+        self.assertEqual([(c["code"], c["label"], c["agree"], c["of"]) for f in got for c in f["codes"]], [(4, "back", 3, 3)])
 
     async def test_webhook_needs_two_matching_checks_and_never_leaves_the_network(self):
         from nightowl import camhook, camwatch
@@ -244,6 +246,9 @@ class SoundTests(unittest.IsolatedAsyncioTestCase):
         from nightowl.webcommon import DBK
         self.db = DB(":memory:")
         self.addCleanup(self.db.close)
+        no_sign_in = mock.patch("nightowl.camstream.may_stay", lambda request: True)   # this small app has none; test_camlive has
+        no_sign_in.start()
+        self.addCleanup(no_sign_in.stop)
         app = web.Application()
         app[DBK] = self.db
         cam_routes.install(app, self.db)
@@ -283,9 +288,9 @@ class SoundTests(unittest.IsolatedAsyncioTestCase):
 
 
     async def test_a_phone_that_dropped_off_the_network_does_not_keep_its_place(self):
-        from nightowl import cam_routes
+        from nightowl import camstream
         camera.save(self.db, on="1", host="127.0.0.1:1", rtsp="/live")
-        with mock.patch.object(camera, "sound_input", lambda c, everything=False: ["-f", "lavfi", "-i", "sine=frequency=440:duration=36000"]), mock.patch.object(cam_routes, "SEND_S", 0.3):
+        with mock.patch.object(camera, "sound_input", lambda c, everything=False: ["-f", "lavfi", "-i", "sine=frequency=440:duration=36000"]), mock.patch.object(camstream, "SEND_S", 0.3):
             reader, writer = await asyncio.open_connection("127.0.0.1", self.server.port, limit=1024)
             writer.write(b"GET /api/camera/sound HTTP/1.1\r\nHost: x\r\n\r\n")   # asks for the sound, then never takes it
             for _ in range(100):

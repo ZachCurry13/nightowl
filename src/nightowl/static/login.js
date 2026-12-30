@@ -1,5 +1,5 @@
-// Arriving here means signed out, so erase the saved copy of the data (same key as store.js).
-try { localStorage.removeItem("nightowl-saved-v1"); } catch { /* nothing to do */ }
+// Arriving here means signed out, so erase the saved copy of the data and the pass for the home address (same keys as store.js).
+try { localStorage.removeItem("nightowl-saved-v1"); localStorage.removeItem("nightowl-home-pass"); } catch { /* nothing to do */ }
 // Already signed in? (Opening NightOwl from a link or a notification can land here even with a valid sign-in.) Then go straight in.
 fetch("/api/status", { cache: "no-store" }).then((r) => { if (r.ok) location.replace("/"); }).catch(() => {});
 const form = document.getElementById("form"), err = document.getElementById("err"), pw = document.getElementById("p");

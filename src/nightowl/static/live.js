@@ -1,5 +1,5 @@
 import { $, api, make } from "./api.js";
-import { ago, hm, num, skinF } from "./format.js";
+import { ago, hm, lying, num, skinF } from "./format.js";
 import { lineChart } from "./charts.js";
 import { attachEstimate, nightChart } from "./nightchart.js";
 import { cyclesText } from "./cycles.js";
@@ -18,7 +18,7 @@ export function renderStatus(s, band, extra = "") {
   $("#live").classList.toggle("stale", !!r && !(s.latest_age <= 180));   // old numbers are dimmed so they are not mistaken for now
   $("#h-state").parentElement.className = "card hero " + cls;
   $("#h-text").textContent = text;
-  $("#h-detail").textContent = detail + (s.backfill ? ` · ${s.backfill}` : "") + (extra ? ` · ${extra}` : "");
+  $("#h-detail").textContent = detail + (s.position && cls === "good" ? ` · ${lying(s.position)}, going by the sock` : "") + (s.backfill ? ` · ${s.backfill}` : "") + (extra ? ` · ${extra}` : "");
   const note = $("#history-note");
   if (note) note.hidden = !s.has_history;
   setBig("#t-hr", r ? num(r.hr) : "—", "bpm");

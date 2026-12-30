@@ -6,10 +6,11 @@ import time
 
 from aiohttp import web
 
-from . import changes, charger, fieldactivity, insights, keys, marks, notes, positiontest, prewake, reports, restarts, rhythm, scoring, signal_test, stalls, stats
+from . import camposes, changes, charger, fieldactivity, insights, keys, marks, notes, positiontest, prewake, reports, restarts, rhythm, room, scoring, signal_test, stalls, stats
 from .auth import LOGINS
+from .logstore import scrub
 from .secure import client_ip
-from .webcommon import CFG, STARTED, STATUS, db_of, json_body, require_admin
+from .webcommon import CFG, NEST, STARTED, STATUS, db_of, json_body, require_admin
 
 PREFIX = "/api/access/"   # reachable without a login cookie; every handler below checks the key itself
 
@@ -71,11 +72,12 @@ def _diagnostics(request) -> dict:
     out["open_reports"] = open_reports
     today = stats.current_night(now, app[CFG].tz)
     out["body_position"] = {"start_of_sleep": insights.start_of_sleep_codes(db, today, app[CFG].tz), "by_code": insights.code_profile(db, today, app[CFG].tz),
-                            "labels": insights.get_labels(db), "recent_codes": insights.recent_codes(db, now),
+                            "labels": insights.get_labels(db), "labels_by_foot": {f: insights.get_labels(db, f) for f in ("left", "right")}, "learned_from_camera": camposes.learned(db, now, app[CFG].tz), "recent_codes": insights.recent_codes(db, now),
                             "by_code_and_foot": {f: insights.code_profile(db, today, app[CFG].tz, foot=f) for f in ("left", "right")}}   # [time, code, movement, sleep] for the last 90 minutes
     out["field_activity"] = fieldactivity.activity(db, now)   # how often each sock field changes (last 12 hours)
     out["position_tests"] = [positiontest.analyze(db, r) for r in positiontest.runs(db)[-3:]]
     out["charger"] = charger.settings(db)
+    out["nest"] = {"connected": app[NEST].connected, "error": scrub(app[NEST].error, []), "newest": room.newest(db)}   # Google's own words can name the project
     out["marks"] = marks.recent(db, 60)   # what really happened, noted by hand (newest first)
     out["sleep_scores"] = scoring.scores(db, now)   # the sock and the NightOwl guess against the marks
     out["pre_waking"] = prewake.summary(db, now)   # the 30 minutes before each recent waking

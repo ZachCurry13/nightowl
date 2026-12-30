@@ -11,7 +11,7 @@ def _changed(db) -> None:
     db.set_meta("marks_rev", str(int(time.time() * 1000)))   # the night chart's cache watches this
 
 
-def add(db, kind, value, ago, now: float) -> dict:
+def _check(kind, value) -> str:
     if kind not in KINDS:
         raise ValueError("Unknown mark")
     if kind == "position":
@@ -22,12 +22,25 @@ def add(db, kind, value, ago, now: float) -> dict:
             raise ValueError("Choose left or right foot")
     else:
         value = ""
+    return value
+
+
+def add(db, kind, value, ago, now: float) -> dict:
+    value = _check(kind, value)
     if ago not in AGO:
         raise ValueError("Choose now, 5 or 10 minutes ago")
     ts = int(now - ago * 60)
     db.run("INSERT INTO marks (ts, kind, value) VALUES (?, ?, ?)", (ts, kind, value))
     _changed(db)
     return {"ts": ts, "kind": kind, "value": value}
+
+
+def put(db, kind, value, ts: int) -> None:
+    """What was so at one exact moment, in place of what was said about it before."""
+    value = _check(kind, value)
+    db.run("DELETE FROM marks WHERE kind = ? AND ts = ?", (kind, ts))
+    db.run("INSERT INTO marks (ts, kind, value) VALUES (?, ?, ?)", (ts, kind, value))
+    _changed(db)
 
 
 def undo(db) -> bool:

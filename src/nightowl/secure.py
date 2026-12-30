@@ -5,7 +5,7 @@ from aiohttp import web
 
 from .webcommon import CFG
 
-CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self'; "
+CSP = ("default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; "
        "connect-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'")
 COMPRESSIBLE = ("text/", "application/json", "application/javascript", "image/svg", "application/manifest")
 BASE = {
@@ -13,6 +13,11 @@ BASE = {
     "Referrer-Policy": "no-referrer", "Cross-Origin-Opener-Policy": "same-origin", "Cross-Origin-Resource-Policy": "same-origin",
     "Permissions-Policy": "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
 }
+
+
+def csp(home: list[str]) -> str:
+    """For the main page: it may also ask the server at its address on the home network. Other pages do not mention that address."""
+    return CSP.replace("connect-src 'self'", " ".join(["connect-src 'self'", *home]))
 
 
 def client_ip(request: web.Request) -> str:

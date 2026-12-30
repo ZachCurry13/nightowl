@@ -1,5 +1,7 @@
 # Reaching NightOwl without going through the internet at home ("split DNS")
 
+**Try the built-in way first.** Since 0.41.0 NightOwl can take the short way at home by itself: Settings, Access, "At home, straight to the server" (Chrome 142 or newer). This page is for browsers that cannot do that, or when changes and settings should stay at home as well.
+
 Goal: the same web address works everywhere. At home it goes straight to the NAS on the local network. Away from home it goes through Cloudflare, as it does now. No second address, no bar, and you stay signed in.
 
 Placeholders used below: `nightowl.example.com` (the name you use through Cloudflare), `<NAS_IP>` (the NAS's local address), `<PORT>` (the port NightOwl listens on).
@@ -55,12 +57,12 @@ No change is needed there. Keep NightOwl's own port reachable only on your local
 - **The certificate expires:** the proxy renews it by itself; check it is set to.
 - **The browser says `ERR_ECH_FALLBACK_CERTIFICATE_INVALID` at home:** Cloudflare also publishes a second kind of DNS record for the name (type HTTPS), which the router's A record does not replace, so the browser can expect Cloudflare's own certificate from the NAS. People report two ways out: switch off "Encrypted Client Hello" (ECH) for the domain in Cloudflare, or have the home DNS server answer nothing for HTTPS-type records of that name. Neither was tried here.
 - **VLANs:** the phone's network must be allowed to reach the NAS on 443.
-- **Video and sound:** at home this keeps the camera picture and Listen off Cloudflare. Away from home they still go through it. Whether Cloudflare's rules allow that for video and audio has not been checked.
+- **Video and sound:** at home this keeps the camera picture and Listen off Cloudflare. Away from home they still go through it; the terms of Cloudflare's normal plans do not allow video, and whether they allow Listen is not clear. "Live video at home" does not work this way: NightOwl sends video only to a phone that reaches it without anything in between, and a reverse proxy is something in between.
 
 ## Alternative: a VPN
 
-A VPN back into your network (for example the router's own) makes the local address work from anywhere. NightOwl's per-device "Local address" bar (Settings, Access) then offers the switch. It is simpler to set up and does not need a certificate, but it needs the VPN turned on and the local address is plain http.
+A VPN back into your network (for example the router's own) makes the local address work from anywhere, so "At home, straight to the server" should find the server through it too (not tried). It is simpler to set up and does not need a certificate, but it needs the VPN turned on and the local address is plain http.
 
 ## If you go this way
 
-NightOwl could then switch to the local name by itself, because a secure local name can be tested from a secure page. That is not built.
+Leave "At home, straight to the server" switched off: the usual address is then already the short way.

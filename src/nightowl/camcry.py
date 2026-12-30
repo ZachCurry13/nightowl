@@ -4,7 +4,7 @@ import asyncio
 from aiohttp import web
 
 from . import camera, cry
-from .webcommon import db_of, require_admin
+from .webcommon import CAM, db_of, require_admin
 
 PUSH_GAP = 600   # at most one crying notification per this many seconds
 RUN = 2          # listens in a row above the threshold before a notification (the dot needs only one)
@@ -50,7 +50,6 @@ async def check(w, c: dict, pcm: bytes, now: float) -> None:
 
 async def crytest(request):
     """Listen for 3 seconds right now and say how much like crying it sounded. Nothing is saved."""
-    from .cam_routes import CAM   # late: cam_routes imports this module
     require_admin(request)
     c = await asyncio.to_thread(camera.get, db_of(request))
     if not (cry.available() and camera.FFMPEG and c["rtsp"]):

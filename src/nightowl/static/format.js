@@ -2,8 +2,10 @@
 
 // What the camera noticed, in a few words. A crying score is the sound model's own number, not a chance in percent.
 export const camText = (c) => ({ motion: "movement", sound: "loud sound", cry: `crying (score ${c.value})`, pose: `position ${c.value}` }[c.kind] || c.value);
+// A position by name, in a few words. "side" is all the camera can tell.
+export const lying = (name) => (name === "side" ? "on one side" : `on the ${name}`);
 // A note made by hand, in a few words, for the night chart and the note card.
-export const markText = (m) => (m.kind === "position" ? (m.value === "held" ? "held" : `on the ${m.value}`) : m.kind === "foot" ? `sock on the ${m.value} foot` : { rocking: "rocking", asleep: "asleep", woke: "woke up", feeding: "feeding", fed: "done feeding" }[m.kind]);
+export const markText = (m) => (m.kind === "position" ? (m.value === "held" ? "held" : lying(m.value)) : m.kind === "foot" ? `sock on the ${m.value} foot` : { rocking: "rocking", asleep: "asleep", woke: "woke up", feeding: "feeding", fed: "done feeding" }[m.kind]);
 
 export const hm = (min) => { if (min == null) return "—"; const t = Math.round(min); return `${Math.floor(t / 60)} h ${String(t % 60).padStart(2, "0")} m`; };
 
